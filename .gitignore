@@ -4,6 +4,9 @@
 # Local git worktrees
 .worktrees/
 
+# Agent workflow scratch files
+.superpowers/
+
 # Log file
 *.log
 
