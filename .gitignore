@@ -1,6 +1,9 @@
 # Compiled class file
 *.class
 
+# Local git worktrees
+.worktrees/
+
 # Log file
 *.log
 
