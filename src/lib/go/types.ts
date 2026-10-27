@@ -4,3 +4,23 @@ export type Point = { x: number; y: number };
 export type Board = { size: BoardSize; intersections: Stone[][] };
 export type GroupStatus = 'alive' | 'dead' | 'ambiguous';
 export type Ruleset = 'chinese' | 'japanese';
+export type CapturedStones = { black: number; white: number };
+export type PlayerScore = {
+  stones: number;
+  territory: number;
+  prisoners: number;
+  total: number;
+};
+export type ScoreResult = {
+  black: PlayerScore;
+  white: PlayerScore & { komi: number };
+  neutral: Point[];
+  winner: 'black' | 'white' | 'tie';
+  margin: number;
+};
+export type ScoreOptions = {
+  ruleset: Ruleset;
+  komi: number;
+  deadPoints?: Point[];
+  captured?: CapturedStones;
+};

@@ -18,6 +18,7 @@ test-results/
 !.env.example
 
 # Editors and operating systems
+.idea/
 .DS_Store
 *.swp
 

@@ -1,0 +1,216 @@
+import { describe, expect, it } from 'vitest';
+import { removeDeadStones, scorePosition } from './scoring';
+import type { Board, BoardSize, Point, ScoreResult, Stone } from './types';
+
+describe('removeDeadStones', () => {
+  it('removes each dead stone once and preserves the original board', () => {
+    const board = embed(`
+      #####
+      #O###
+      #####
+      #####
+      #####
+    `);
+    const dead = { x: 1, y: 1 };
+    const result = removeDeadStones(board, [dead, dead, { x: 8, y: 8 }]);
+
+    expect(board.intersections[1][1]).toBe('white');
+    expect(result.board.intersections[1][1]).toBeNull();
+    expect(result.board.intersections[0][0]).toBe('black');
+    expect(result.removed).toEqual({ black: 0, white: 1 });
+  });
+});
+
+describe('scorePosition', () => {
+  it('counts a 5×5 black eye as black territory under both rules', () => {
+    const board = embed(`
+      #####
+      #.###
+      #####
+      #####
+      #####
+    `);
+
+    const chinese = scorePosition(board, { ruleset: 'chinese', komi: 7.5 });
+    const japanese = scorePosition(board, { ruleset: 'japanese', komi: 0.5 });
+
+    expect(chinese.black).toEqual({ stones: 24, territory: 57, prisoners: 0, total: 81 });
+    expect(chinese.white).toEqual({
+      stones: 0,
+      territory: 0,
+      prisoners: 0,
+      komi: 7.5,
+      total: 7.5
+    });
+    expect(chinese.neutral).toEqual([]);
+    expect(chinese.winner).toBe('black');
+    expect(chinese.margin).toBe(73.5);
+
+    expect(japanese.black).toEqual({ stones: 24, territory: 57, prisoners: 0, total: 57 });
+    expect(japanese.white).toEqual({
+      stones: 0,
+      territory: 0,
+      prisoners: 0,
+      komi: 0.5,
+      total: 0.5
+    });
+    expect(japanese.winner).toBe('black');
+    expect(japanese.margin).toBe(56.5);
+  });
+
+  it('scores a shared black-white boundary as dame', () => {
+    const board = embed(`
+      #O...
+      .....
+      .....
+      .....
+      .....
+    `);
+    const result = scorePosition(board, { ruleset: 'chinese', komi: 7.5 });
+
+    expect(result.black.territory).toBe(0);
+    expect(result.white.territory).toBe(0);
+    expect(result.neutral).toHaveLength(79);
+    expect(result.black.total).toBe(1);
+    expect(result.white.total).toBe(8.5);
+    expect(result.winner).toBe('white');
+    expect(result.margin).toBe(7.5);
+  });
+
+  it('leaves seki liberties neutral and does not award them to either player', () => {
+    const board = embed(`
+      ##OO#
+      #..O#
+      ##OO#
+      #####
+      #####
+    `);
+    const result = scorePosition(board, { ruleset: 'japanese', komi: 6.5 });
+
+    expect(result.neutral).toEqual([
+      { x: 1, y: 1 },
+      { x: 2, y: 1 }
+    ]);
+    expect(result.black.territory).toBe(56);
+    expect(result.white.territory).toBe(0);
+    expect(result.black.stones).toBe(18);
+    expect(result.white.stones).toBe(5);
+    expect(result.black.total).toBe(56);
+    expect(result.white.total).toBe(6.5);
+  });
+
+  it('counts a removed dead chain once under Chinese and Japanese rules', () => {
+    const board = embed(`
+      #####
+      #O###
+      #####
+      #####
+      #####
+    `);
+    const dead = [{ x: 1, y: 1 }];
+    const captured = { black: 4, white: 2 };
+    const chinese = scorePosition(board, {
+      ruleset: 'chinese',
+      komi: 7.5,
+      deadPoints: dead,
+      captured
+    });
+    const japanese = scorePosition(board, {
+      ruleset: 'japanese',
+      komi: 7.5,
+      deadPoints: dead,
+      captured
+    });
+
+    expect(chinese.black).toEqual({ stones: 24, territory: 57, prisoners: 0, total: 81 });
+    expect(chinese.white.stones).toBe(0);
+    expect(chinese.white.prisoners).toBe(0);
+    expect(chinese.white.total).toBe(7.5);
+
+    expect(japanese.black).toEqual({ stones: 24, territory: 57, prisoners: 3, total: 60 });
+    expect(japanese.white).toEqual({
+      stones: 0,
+      territory: 0,
+      prisoners: 4,
+      komi: 7.5,
+      total: 11.5
+    });
+    expect(japanese.black.total).toBe(japanese.black.territory + japanese.black.prisoners);
+    expect(japanese.white.total).toBe(
+      japanese.white.territory + japanese.white.prisoners + japanese.white.komi
+    );
+    expect(accountedPoints(board, dead, chinese)).toBe(81);
+    expect(accountedPoints(board, dead, japanese)).toBe(81);
+  });
+
+  it('scores an empty board as a komi tie-break', () => {
+    const board = embed(`
+      .....
+      .....
+      .....
+      .....
+      .....
+    `);
+    const tied = scorePosition(board, { ruleset: 'chinese', komi: 0 });
+    const komi = scorePosition(board, {
+      ruleset: 'japanese',
+      komi: 0.5,
+      captured: { black: 3, white: 2 }
+    });
+
+    expect(tied.neutral).toHaveLength(81);
+    expect(tied.winner).toBe('tie');
+    expect(tied.margin).toBe(0);
+    expect(komi.black.total).toBe(2);
+    expect(komi.white.total).toBe(3.5);
+    expect(komi.winner).toBe('white');
+    expect(komi.margin).toBe(1.5);
+  });
+});
+
+function embed(diagram: string): Board {
+  const pattern = diagram
+    .trim()
+    .split('\n')
+    .map((row) => row.trim());
+  if (pattern.length !== 5 || pattern.some((row) => row.length !== 5)) {
+    throw new Error('expected a 5×5 diagram');
+  }
+
+  const rows = [...pattern.map((row) => `${row}....`), ...'....'.split('').map(() => '.........')];
+  return boardFromRows(rows);
+}
+
+function boardFromRows(rows: string[]): Board {
+  const size = rows.length as BoardSize;
+  const intersections = rows.map((row) => [...row].map(stoneFromSymbol));
+  return { size, intersections };
+}
+
+function stoneFromSymbol(symbol: string): Stone {
+  if (symbol === '#') return 'black';
+  if (symbol === 'O') return 'white';
+  if (symbol === '.') return null;
+  throw new Error(`unknown board symbol ${symbol}`);
+}
+
+function accountedPoints(board: Board, deadPoints: Point[], result: ScoreResult): number {
+  const { board: cleaned, removed } = removeDeadStones(board, deadPoints);
+  const stoneCount = cleaned.intersections.flat().filter((stone) => stone !== null).length;
+  const originalStones = board.intersections.flat().filter((stone) => stone !== null).length;
+
+  expect(removed.black + removed.white).toBe(deadPoints.length);
+  expect(result.black.stones + result.white.stones).toBe(stoneCount);
+  expect(stoneCount + removed.black + removed.white).toBe(originalStones);
+  expect(result.black.territory + result.white.territory + result.neutral.length).toBe(
+    cleaned.size * cleaned.size - stoneCount
+  );
+
+  return (
+    result.black.stones +
+    result.white.stones +
+    result.black.territory +
+    result.white.territory +
+    result.neutral.length
+  );
+}
