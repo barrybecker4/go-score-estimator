@@ -1,5 +1,7 @@
 <script lang="ts">
   import BoardEditor from '#lib/components/BoardEditor.svelte';
+  import PhotoCapture from '#lib/components/PhotoCapture.svelte';
+  import ScorePanel from '#lib/components/ScorePanel.svelte';
   import { createBoard, selectBoardSize } from '#lib/go/board';
   import type { Board, BoardSize } from '#lib/go/types';
 
@@ -34,16 +36,21 @@
   <title>Go Score Estimator</title>
   <meta
     name="description"
-    content="Create and correct a Go board position in a mobile-friendly editor."
+    content="Photograph a Go board, correct the position, and show the score."
   />
 </svelte:head>
 
 <main>
   <header>
-    <p class="eyebrow">Manual position editor</p>
+    <p class="eyebrow">Photo alignment and scoring</p>
     <h1>Go Score Estimator</h1>
-    <p class="instructions">Tap an intersection to cycle through black, white, and empty.</p>
+    <p class="instructions">
+      Tap an intersection to cycle through black, white, and empty. Show the score for the position
+      in the editor.
+    </p>
   </header>
+
+  <PhotoCapture boardSize={board.size} />
 
   <section class="controls" aria-label="Board controls">
     <fieldset>
@@ -70,6 +77,7 @@
   </section>
 
   <BoardEditor {board} onchange={updateBoard} />
+  <ScorePanel {board} />
 </main>
 
 <style>

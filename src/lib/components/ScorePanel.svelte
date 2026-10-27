@@ -1,0 +1,249 @@
+<script lang="ts">
+  import { scorePosition } from '#lib/go/scoring';
+  import type { Board, Ruleset } from '#lib/go/types';
+
+  let { board }: { readonly board: Board } = $props();
+
+  let visible = $state(false);
+  let ruleset = $state<Ruleset>('chinese');
+  let komi = $state(7.5);
+  let capturedBlack = $state(0);
+  let capturedWhite = $state(0);
+
+  const result = $derived(
+    visible
+      ? scorePosition(board, {
+          ruleset,
+          komi,
+          captured: { black: capturedBlack, white: capturedWhite }
+        })
+      : null
+  );
+
+  function setNumber(value: string, fallback = 0): number {
+    const next = Number(value);
+    return Number.isFinite(next) ? next : fallback;
+  }
+
+  function formatPoints(value: number): string {
+    return Number.isInteger(value) ? String(value) : value.toFixed(1);
+  }
+
+  const outcome = $derived.by(() => {
+    if (!result) return '';
+    if (result.winner === 'tie') return 'The game is a tie';
+    const winner = result.winner === 'black' ? 'Black' : 'White';
+    return `${winner} wins by ${formatPoints(result.margin)}`;
+  });
+</script>
+
+<section class="score" aria-label="Score">
+  <button type="button" onclick={() => (visible = !visible)}>
+    {visible ? 'Hide score' : 'Show score'}
+  </button>
+
+  {#if result}
+    <div class="details">
+      <fieldset>
+        <legend>Rules</legend>
+        <label>
+          <input
+            type="radio"
+            name="rules"
+            value="chinese"
+            checked={ruleset === 'chinese'}
+            onchange={() => (ruleset = 'chinese')}
+          />
+          Chinese area
+        </label>
+        <label>
+          <input
+            type="radio"
+            name="rules"
+            value="japanese"
+            checked={ruleset === 'japanese'}
+            onchange={() => (ruleset = 'japanese')}
+          />
+          Japanese territory
+        </label>
+      </fieldset>
+
+      <label class="field">
+        Komi
+        <input
+          type="number"
+          step="0.5"
+          value={komi}
+          oninput={(event) => (komi = setNumber(event.currentTarget.value, 0))}
+        />
+      </label>
+
+      {#if ruleset === 'japanese'}
+        <label class="field">
+          Captured black stones
+          <input
+            type="number"
+            min="0"
+            step="1"
+            value={capturedBlack}
+            oninput={(event) =>
+              (capturedBlack = Math.max(0, Math.trunc(setNumber(event.currentTarget.value))))}
+          />
+        </label>
+        <label class="field">
+          Captured white stones
+          <input
+            type="number"
+            min="0"
+            step="1"
+            value={capturedWhite}
+            oninput={(event) =>
+              (capturedWhite = Math.max(0, Math.trunc(setNumber(event.currentTarget.value))))}
+          />
+        </label>
+      {/if}
+
+      <p class="outcome">{outcome}</p>
+      <dl>
+        <div>
+          <dt>Black</dt>
+          <dd>{formatPoints(result.black.total)}</dd>
+        </div>
+        <div>
+          <dt>White</dt>
+          <dd>{formatPoints(result.white.total)}</dd>
+        </div>
+        <div>
+          <dt>Stones</dt>
+          <dd>{result.black.stones} black, {result.white.stones} white</dd>
+        </div>
+        <div>
+          <dt>Territory</dt>
+          <dd>{result.black.territory} black, {result.white.territory} white</dd>
+        </div>
+        <div>
+          <dt>Prisoners</dt>
+          <dd>{result.black.prisoners} black, {result.white.prisoners} white</dd>
+        </div>
+        <div>
+          <dt>Komi</dt>
+          <dd>{formatPoints(result.white.komi)}</dd>
+        </div>
+        <div>
+          <dt>Neutral points</dt>
+          <dd>{result.neutral.length}</dd>
+        </div>
+      </dl>
+      <p class="note">
+        Stones on the board are counted as alive. Clear a dead stone in the editor before scoring.
+        {#if ruleset === 'japanese'}
+          Japanese scoring also needs the captured stones from the bowls; a photo does not show
+          them.
+        {/if}
+      </p>
+    </div>
+  {/if}
+</section>
+
+<style>
+  .score {
+    margin-top: 1rem;
+  }
+
+  button,
+  input {
+    font: inherit;
+  }
+
+  button,
+  input[type='number'] {
+    min-height: 2.75rem;
+    border: 1px solid #8c7656;
+    border-radius: 0.5rem;
+    background: #fffdf8;
+    color: #241c12;
+  }
+
+  button {
+    padding: 0 1rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  button:focus-visible,
+  input:focus-visible {
+    outline: 3px solid #1872c9;
+    outline-offset: 2px;
+  }
+
+  .details {
+    margin-top: 0.75rem;
+    padding: 0.9rem;
+    border: 1px solid #d8c7aa;
+    border-radius: 0.75rem;
+    background: #fffdf8;
+  }
+
+  fieldset {
+    margin: 0 0 0.75rem;
+    padding: 0;
+    border: 0;
+  }
+
+  legend {
+    margin-bottom: 0.35rem;
+    font-weight: 700;
+  }
+
+  fieldset label {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 2.25rem;
+  }
+
+  .field {
+    display: grid;
+    gap: 0.25rem;
+    margin-bottom: 0.75rem;
+    font-weight: 700;
+  }
+
+  input[type='number'] {
+    width: 7rem;
+    padding: 0 0.5rem;
+  }
+
+  .outcome {
+    margin: 0.25rem 0 0.75rem;
+    font-size: 1.25rem;
+    font-weight: 750;
+  }
+
+  dl {
+    display: grid;
+    gap: 0.35rem;
+    margin: 0;
+  }
+
+  div {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  dt {
+    color: #5f5547;
+  }
+
+  dd {
+    margin: 0;
+    font-weight: 700;
+  }
+
+  .note {
+    margin: 0.75rem 0 0;
+    color: #5f5547;
+    line-height: 1.45;
+  }
+</style>
