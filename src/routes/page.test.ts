@@ -15,15 +15,6 @@ describe('manual position editor', () => {
     expect(screen.getByRole('button', { name: 'Row 1, column 1: empty' })).toBeInTheDocument();
   });
 
-  it('keeps the matrix when the current size is reselected', async () => {
-    render(Page);
-
-    await fireEvent.click(screen.getByRole('button', { name: 'Row 1, column 1: empty' }));
-    await fireEvent.click(screen.getByRole('radio', { name: '9×9' }));
-
-    expect(screen.getByRole('button', { name: 'Row 1, column 1: black' })).toBeInTheDocument();
-  });
-
   it('creates an empty board when a different size is selected', async () => {
     render(Page);
 

@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/svelte';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createBoard } from '#lib/go/board';
 import type { BoardSize } from '#lib/go/types';
 import BoardEditor from './BoardEditor.svelte';
@@ -20,20 +20,72 @@ describe.each([
 });
 
 it('cycles a point when it is activated', async () => {
-  render(BoardEditor, { board: createBoard(9) });
+  const board = createBoard(9);
+  const onchange = vi.fn();
+  render(BoardEditor, { board, onchange });
 
   const point = screen.getByRole('button', { name: 'Row 1, column 1: empty' });
   await fireEvent.click(point);
 
-  expect(screen.getByRole('button', { name: 'Row 1, column 1: black' })).toBeInTheDocument();
+  expect(onchange).toHaveBeenCalledWith(
+    expect.objectContaining({ intersections: expect.arrayContaining([expect.any(Array)]) })
+  );
+  expect(onchange.mock.calls[0][0].intersections[0][0]).toBe('black');
+  expect(board.intersections[0][0]).toBeNull();
 });
 
 it('cycles a focused point from the keyboard', async () => {
-  render(BoardEditor, { board: createBoard(9) });
+  const onchange = vi.fn();
+  render(BoardEditor, { board: createBoard(9), onchange });
 
   const point = screen.getByRole('button', { name: 'Row 1, column 1: empty' });
   point.focus();
   await fireEvent.keyDown(point, { key: 'Enter' });
 
-  expect(screen.getByRole('button', { name: 'Row 1, column 1: black' })).toBeInTheDocument();
+  expect(onchange.mock.calls[0][0].intersections[0][0]).toBe('black');
+});
+
+it('exposes exactly one intersection in the tab order', () => {
+  render(BoardEditor, { board: createBoard(19) });
+
+  const points = screen.getAllByRole('button');
+  expect(points.filter((point) => point.getAttribute('tabindex') === '0')).toHaveLength(1);
+  expect(points.filter((point) => point.getAttribute('tabindex') === '-1')).toHaveLength(360);
+});
+
+it('moves focus between intersections with arrow keys', async () => {
+  render(BoardEditor, { board: createBoard(9) });
+
+  const first = screen.getByRole('button', { name: 'Row 1, column 1: empty' });
+  first.focus();
+
+  await fireEvent.keyDown(first, { key: 'ArrowRight' });
+  const right = screen.getByRole('button', { name: 'Row 1, column 2: empty' });
+  expect(right).toHaveFocus();
+  expect(right).toHaveAttribute('tabindex', '0');
+  expect(first).toHaveAttribute('tabindex', '-1');
+
+  await fireEvent.keyDown(right, { key: 'ArrowDown' });
+  expect(screen.getByRole('button', { name: 'Row 2, column 2: empty' })).toHaveFocus();
+});
+
+it('clamps arrow navigation at the board edge', async () => {
+  render(BoardEditor, { board: createBoard(9) });
+
+  const first = screen.getByRole('button', { name: 'Row 1, column 1: empty' });
+  first.focus();
+  await fireEvent.keyDown(first, { key: 'ArrowLeft' });
+
+  expect(first).toHaveFocus();
+});
+
+it('keeps one tab stop when the board becomes smaller', async () => {
+  const { rerender } = render(BoardEditor, { board: createBoard(19) });
+  screen.getByRole('button', { name: 'Row 19, column 19: empty' }).focus();
+
+  await rerender({ board: createBoard(9) });
+
+  expect(
+    screen.getAllByRole('button').filter((point) => point.getAttribute('tabindex') === '0')
+  ).toHaveLength(1);
 });

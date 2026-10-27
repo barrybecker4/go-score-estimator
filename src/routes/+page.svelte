@@ -1,6 +1,6 @@
 <script lang="ts">
   import BoardEditor from '#lib/components/BoardEditor.svelte';
-  import { createBoard } from '#lib/go/board';
+  import { createBoard, selectBoardSize } from '#lib/go/board';
   import type { Board, BoardSize } from '#lib/go/types';
 
   const boardSizes: BoardSize[] = [9, 13, 19];
@@ -14,9 +14,10 @@
   }
 
   function selectSize(size: BoardSize) {
-    if (size === board.size) return;
+    const nextBoard = selectBoardSize(board, size);
+    if (nextBoard === board) return;
 
-    board = createBoard(size);
+    board = nextBoard;
     history = [];
   }
 
@@ -101,6 +102,7 @@
 
   main {
     width: min(100%, 42rem);
+    min-width: 0;
     min-height: 100dvh;
     margin: 0 auto;
     padding: 1.25rem 1rem 2rem;
