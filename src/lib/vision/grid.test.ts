@@ -13,7 +13,10 @@ describe('board grid', () => {
     [19, 0.5, 480],
     [19, 0.8, 480],
     [19, 0.2, 480],
-    [9, 1.2, 360]
+    [9, 1.2, 360],
+    [19, 4, 480],
+    [13, 4, 480],
+    [9, 4, 360]
   ] as const)('finds a %i board with margin %s', (size, margin, side) => {
     const image = drawGrid(size, side, margin, []);
     const grid = locateGrid(image);

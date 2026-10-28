@@ -3,6 +3,7 @@ export type BoardSize = 9 | 13 | 19;
 export type Point = { x: number; y: number };
 export type Board = { size: BoardSize; intersections: Stone[][] };
 export type GroupStatus = 'alive' | 'dead' | 'ambiguous';
+export type GroupMark = GroupStatus | 'unsure-alive' | 'unsure-dead';
 export type Ruleset = 'chinese' | 'japanese';
 export type CapturedStones = { black: number; white: number };
 export type PlayerScore = {

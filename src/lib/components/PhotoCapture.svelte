@@ -9,7 +9,7 @@
     warpSide,
     type Quadrilateral
   } from '#lib/vision/geometry';
-  import { gridOutline, locateGrid } from '#lib/vision/grid';
+  import { gridFrame, gridOutline, locateGrid } from '#lib/vision/grid';
   import { decodePhoto } from '#lib/vision/image';
   import { loadOpenCv } from '#lib/vision/opencv';
   import { warpBoard } from '#lib/vision/warp';
@@ -58,9 +58,10 @@
       const cv = await loadOpenCv();
       message = 'Finding the board…';
       const detected = detectBoardCorners(cv, photo.imageData);
-      corners = detected.corners;
+      const framed = gridFrame(photo.imageData);
+      corners = framed ?? detected.corners;
       status = 'ready';
-      if (detected.confident) {
+      if (detected.confident || framed) {
         message = 'Board outline found.';
         await straighten();
       } else {
@@ -88,11 +89,23 @@
     try {
       const cv = await loadOpenCv();
       const side = warpSide(19);
-      let warped = warpBoard(cv, imageData, current, side);
-      const snapped = snapCorners(warped, current, side);
+      let active = current;
+      let warped = warpBoard(cv, imageData, active, side);
+      let snapped = snapCorners(warped, active, side);
+      if (snapped && !snapWithinReach(snapped, active, imageData.width, imageData.height)) {
+        snapped = null;
+      }
+      if (!snapped) {
+        const framed = gridFrame(imageData);
+        if (framed && framed !== active) {
+          active = framed;
+          warped = warpBoard(cv, imageData, active, side);
+          snapped = snapCorners(warped, active, side) ?? framed;
+        }
+      }
       if (snapped) {
         corners = snapped;
-        warped = warpBoard(cv, imageData, snapped, side);
+        if (snapped !== active) warped = warpBoard(cv, imageData, snapped, side);
       }
       warpedUrl = imageUrl(warped);
       try {
@@ -120,6 +133,19 @@
     }
   }
 
+  function snapWithinReach(
+    next: Quadrilateral,
+    current: Quadrilateral,
+    width: number,
+    height: number
+  ): boolean {
+    const limit = Math.max(width, height) * 0.22;
+    return next.every(
+      (corner, index) =>
+        Math.hypot(corner.x - current[index].x, corner.y - current[index].y) <= limit
+    );
+  }
+
   function snapCorners(
     warped: ImageData,
     current: Quadrilateral,
@@ -127,6 +153,9 @@
   ): Quadrilateral | null {
     const grid = locateGrid(warped);
     if (!grid) return null;
+    if (grid.xs.at(-1)! - grid.xs[0] < side * 0.5 || grid.ys.at(-1)! - grid.ys[0] < side * 0.5) {
+      return null;
+    }
     const outline = orderCorners(
       gridOutline(grid).map((point) => mapFromSquare(current, side, point))
     );

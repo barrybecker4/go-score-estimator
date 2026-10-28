@@ -2,8 +2,18 @@
   import BoardEditor from '#lib/components/BoardEditor.svelte';
   import PhotoCapture from '#lib/components/PhotoCapture.svelte';
   import ScorePanel from '#lib/components/ScorePanel.svelte';
+  import { assessChains } from '#lib/go/assess';
   import { createBoard, selectBoardSize } from '#lib/go/board';
-  import type { Board, BoardSize } from '#lib/go/types';
+  import {
+    chainKey,
+    deadPoints,
+    decisionsWithOverrides,
+    scoringStatus,
+    toggledStatus,
+    type ChainDecision
+  } from '#lib/go/life-death';
+  import type { Board, BoardSize, GroupMark, GroupStatus, Point } from '#lib/go/types';
+  import { readOwnership } from '#lib/workers/ownership-client';
   import { recognitionBoard, type StoneSample } from '#lib/vision/classify';
 
   const boardSizes: BoardSize[] = [9, 13, 19];
@@ -18,12 +28,39 @@
   let history = $state<EditorSnapshot[]>([]);
   let manual = $state<string[]>([]);
   let uncertain = $state<string[]>([]);
+  let chains = $state<ChainDecision[] | null>(null);
+  let overrides = $state<Record<string, GroupStatus>>({});
+  let reviewing = $state(false);
+  let analysisMessage = $state('');
+  let analysisController: AbortController | null = null;
+
+  const decisions = $derived(chains ? decisionsWithOverrides(chains, overrides) : []);
+  const unsureCount = $derived(decisions.filter((chain) => chain.status === 'ambiguous').length);
+  const removedStones = $derived(deadPoints(decisions));
+  const statuses = $derived.by(() => {
+    const marks: Record<string, GroupMark> = {};
+    for (const chain of decisions) {
+      const mark: GroupMark = chain.status === 'ambiguous' ? `unsure-${chain.guess}` : chain.status;
+      for (const point of chain.points) marks[`${point.x},${point.y}`] = mark;
+    }
+    return marks;
+  });
+
+  function clearGroups() {
+    analysisController?.abort();
+    analysisController = null;
+    chains = null;
+    overrides = {};
+    reviewing = false;
+    analysisMessage = '';
+  }
 
   function updateBoard(nextBoard: Board) {
     const edited = changedPoints(board, nextBoard);
     history = [...history, { board, manual, uncertain }];
     manual = [...new Set([...manual, ...edited])];
     uncertain = uncertain.filter((key) => !edited.includes(key));
+    clearGroups();
     board = nextBoard;
   }
 
@@ -39,6 +76,7 @@
     board = result.board;
     manual = sameSize ? manual : [];
     uncertain = result.uncertain.map((point) => `${point.x},${point.y}`);
+    clearGroups();
   }
 
   function selectSize(size: BoardSize) {
@@ -49,6 +87,7 @@
     history = [];
     manual = [];
     uncertain = [];
+    clearGroups();
   }
 
   function undo() {
@@ -59,6 +98,41 @@
     manual = previous.manual;
     uncertain = previous.uncertain;
     history = history.slice(0, -1);
+    clearGroups();
+  }
+
+  async function reviewGroups() {
+    analysisController?.abort();
+    const controller = new AbortController();
+    analysisController = controller;
+    const snapshot = board;
+    reviewing = true;
+    analysisMessage = 'Checking which groups are alive…';
+
+    try {
+      const result = await assessChains(snapshot, readOwnership, { signal: controller.signal });
+      if (controller.signal.aborted) return;
+      chains = result.chains;
+      overrides = {};
+      analysisMessage = result.fallback
+        ? 'Group reading did not finish, so groups are counted as alive. Tap a group on the board to mark it dead.'
+        : '';
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'AbortError') return;
+      if (controller.signal.aborted) return;
+      chains = null;
+      analysisMessage =
+        'Group reading did not finish, so groups are counted as alive. Tap a group on the board to mark it dead.';
+    }
+  }
+
+  function toggleGroup(point: Point) {
+    const chain = decisions.find((candidate) =>
+      candidate.points.some((stone) => stone.x === point.x && stone.y === point.y)
+    );
+    if (!chain) return;
+    const key = chainKey(chain.points);
+    overrides = { ...overrides, [key]: toggledStatus(scoringStatus(chain)) };
   }
 
   function changedPoints(before: Board, after: Board): string[] {
@@ -86,12 +160,13 @@
     <h1>Go Score Estimator</h1>
     <p class="instructions">
       Choose a board photo and straighten it. The size is read from the grid lines. Orange rings
-      mark uncertain intersections, not stones. Tap a point to correct it, then show the score.
+      mark uncertain intersections, not stones. Tap a point to correct it. Review groups marks the
+      obvious dead stones and makes a best guess for the rest, then show the score.
     </p>
   </header>
 
   <PhotoCapture boardSize={board.size} onRecognize={applyRecognition} />
-  <ScorePanel {board} />
+  <ScorePanel {board} deadPoints={removedStones} />
 
   <section class="controls" aria-label="Board controls">
     <fieldset>
@@ -112,10 +187,29 @@
       </div>
     </fieldset>
 
-    <button class="undo" type="button" onclick={undo} disabled={history.length === 0}>
-      Undo
-    </button>
+    <div class="editor-actions">
+      <button class="undo" type="button" onclick={reviewGroups}>Review groups</button>
+      {#if reviewing}
+        <button class="undo" type="button" onclick={() => (reviewing = false)}>Edit stones</button>
+      {/if}
+      <button class="undo" type="button" onclick={undo} disabled={history.length === 0}>
+        Undo
+      </button>
+    </div>
   </section>
+
+  {#if analysisMessage}
+    <p class="review-note" role="status">{analysisMessage}</p>
+  {/if}
+
+  {#if reviewing && chains && unsureCount > 0}
+    <p class="review-note">
+      Purple dashed rings are groups the reader was unsure about. The score uses the best guess for
+      each one. Tap any stone in a purple group to flip the whole group between alive and dead.
+      Groups counted as dead look faded. Choose Edit stones when you want to change individual
+      stones again.
+    </p>
+  {/if}
 
   {#if uncertain.length > 0}
     <p class="review-note">
@@ -124,7 +218,13 @@
     </p>
   {/if}
 
-  <BoardEditor {board} {uncertain} onchange={updateBoard} />
+  <BoardEditor
+    {board}
+    {uncertain}
+    {statuses}
+    onchange={updateBoard}
+    onToggleChain={reviewing && chains ? toggleGroup : undefined}
+  />
 </main>
 
 <style>
@@ -192,9 +292,10 @@
 
   .controls {
     display: flex;
+    flex-wrap: wrap;
     align-items: end;
     justify-content: space-between;
-    gap: 1rem;
+    gap: 0.75rem;
     margin-bottom: 1rem;
   }
 
@@ -250,6 +351,13 @@
   .undo:focus-visible {
     outline: 3px solid #1872c9;
     outline-offset: 2px;
+  }
+
+  .editor-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    width: 100%;
   }
 
   .undo {

@@ -1,12 +1,13 @@
 <script lang="ts">
   import { scorePosition } from '#lib/go/scoring';
-  import type { Board, Ruleset } from '#lib/go/types';
+  import type { Board, Point, Ruleset } from '#lib/go/types';
 
-  let { board }: { readonly board: Board } = $props();
+  let { board, deadPoints = [] }: { readonly board: Board; deadPoints?: readonly Point[] } =
+    $props();
 
   let visible = $state(false);
-  let ruleset = $state<Ruleset>('chinese');
-  let komi = $state(7.5);
+  let ruleset = $state<Ruleset>('japanese');
+  let komi = $state(6.5);
   let capturedBlack = $state(0);
   let capturedWhite = $state(0);
 
@@ -15,6 +16,7 @@
       ? scorePosition(board, {
           ruleset,
           komi,
+          deadPoints: [...deadPoints],
           captured: { black: capturedBlack, white: capturedWhite }
         })
       : null
@@ -135,7 +137,8 @@
         </div>
       </dl>
       <p class="note">
-        Stones on the board are counted as alive. Clear a dead stone in the editor before scoring.
+        Groups marked dead are removed before scoring. Unsure groups use the best guess shown on the
+        board until you flip them.
         {#if ruleset === 'japanese'}
           Japanese scoring also needs the captured stones from the bowls; a photo does not show
           them.

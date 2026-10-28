@@ -90,6 +90,48 @@ it('marks an uncertain intersection for review', () => {
   expect(container.querySelectorAll('.uncertain')).toHaveLength(1);
 });
 
+it('toggles a chain from the board without changing the stone', async () => {
+  const board = updateStone(
+    updateStone(createBoard(9), { x: 0, y: 0 }, 'black'),
+    { x: 1, y: 0 },
+    'black'
+  );
+  const onchange = vi.fn();
+  const onToggleChain = vi.fn();
+  render(BoardEditor, {
+    board,
+    onchange,
+    onToggleChain,
+    statuses: { '0,0': 'alive', '1,0': 'alive' }
+  });
+
+  await fireEvent.click(screen.getByRole('button', { name: 'Row 1, column 1: black, alive' }));
+
+  expect(onToggleChain).toHaveBeenCalledWith({ x: 0, y: 0 });
+  expect(onchange).not.toHaveBeenCalled();
+  expect(screen.getByRole('button', { name: 'Row 1, column 2: black, alive' })).toBeInTheDocument();
+});
+
+it('marks an unsure group and says how it is counted', () => {
+  const board = updateStone(
+    updateStone(createBoard(9), { x: 0, y: 0 }, 'black'),
+    { x: 1, y: 0 },
+    'black'
+  );
+  const { container } = render(BoardEditor, {
+    board,
+    statuses: { '0,0': 'unsure-dead', '1,0': 'unsure-dead' }
+  });
+
+  expect(
+    screen.getByRole('button', { name: 'Row 1, column 1: black, unsure, counted as dead' })
+  ).toBeInTheDocument();
+  expect(
+    screen.getByRole('button', { name: 'Row 1, column 2: black, unsure, counted as dead' })
+  ).toBeInTheDocument();
+  expect(container.querySelectorAll('.unsure-group')).toHaveLength(2);
+});
+
 it('keeps one tab stop when the board becomes smaller', async () => {
   const { rerender } = render(BoardEditor, { board: createBoard(19) });
   screen.getByRole('button', { name: 'Row 19, column 19: empty' }).focus();

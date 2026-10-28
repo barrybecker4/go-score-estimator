@@ -1,16 +1,20 @@
 <script lang="ts">
   import { tick } from 'svelte';
   import { cycleStone } from '#lib/go/board';
-  import type { Board, Point, Stone } from '#lib/go/types';
+  import type { Board, GroupMark, Point, Stone } from '#lib/go/types';
 
   let {
     board,
     uncertain = [],
-    onchange = () => {}
+    statuses = {},
+    onchange = () => {},
+    onToggleChain
   }: {
     readonly board: Board;
     uncertain?: readonly string[];
+    statuses?: Readonly<Record<string, GroupMark>>;
     onchange?: (board: Board) => void;
+    onToggleChain?: (point: Point) => void;
   } = $props();
 
   const padding = 5;
@@ -27,10 +31,27 @@
   const uncertainKeys = $derived(new Set(uncertain));
   const labelFor = (x: number, y: number, stone: Stone) => {
     const review = uncertainKeys.has(`${x},${y}`) ? ', needs review' : '';
-    return `Row ${y + 1}, column ${x + 1}: ${stone ?? 'empty'}${review}`;
+    const status = statuses[`${x},${y}`];
+    const decision =
+      status === 'alive'
+        ? ', alive'
+        : status === 'dead'
+          ? ', dead'
+          : status === 'unsure-alive'
+            ? ', unsure, counted as alive'
+            : status === 'unsure-dead'
+              ? ', unsure, counted as dead'
+              : status === 'ambiguous'
+                ? ', unsure'
+                : '';
+    return `Row ${y + 1}, column ${x + 1}: ${stone ?? 'empty'}${review}${decision}`;
   };
 
   function activate(point: Point) {
+    if (onToggleChain && board.intersections[point.y][point.x]) {
+      onToggleChain(point);
+      return;
+    }
     onchange(cycleStone(board, point));
   }
 
@@ -120,10 +141,20 @@
             <circle
               class:black={stone === 'black'}
               class:white={stone === 'white'}
+              class:dead={statuses[`${x},${y}`] === 'dead'}
+              class:guessed-dead={statuses[`${x},${y}`] === 'unsure-dead'}
               class="stone"
               cx={coordinate(x)}
               cy={coordinate(y)}
               r={Math.min(4.6, 40 / (board.size - 1))}
+            />
+          {/if}
+          {#if statuses[`${x},${y}`] === 'unsure-alive' || statuses[`${x},${y}`] === 'unsure-dead' || statuses[`${x},${y}`] === 'ambiguous'}
+            <circle
+              class="unsure-group"
+              cx={coordinate(x)}
+              cy={coordinate(y)}
+              r={Math.min(5.2, 46 / (board.size - 1))}
             />
           {/if}
           {#if uncertainKeys.has(`${x},${y}`)}
@@ -201,5 +232,23 @@
   .white {
     fill: #fafafa;
     stroke: #555;
+  }
+
+  .dead {
+    stroke: #9a3412;
+    stroke-width: 0.9;
+    stroke-dasharray: 1.1 0.7;
+  }
+
+  .guessed-dead {
+    opacity: 0.55;
+  }
+
+  .unsure-group {
+    fill: none;
+    pointer-events: none;
+    stroke: #7c3aed;
+    stroke-width: 0.85;
+    stroke-dasharray: 1.5 0.8;
   }
 </style>
