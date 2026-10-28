@@ -2,12 +2,40 @@ import { createBoard, updateStone } from '#lib/go/board';
 import type { BoardSize, Stone } from '#lib/go/types';
 import { describe, expect, it } from 'vitest';
 import {
-  classScores,
   classifyBoard,
   intersectionCenter,
   lowConfidenceThreshold,
   recognitionBoard
-} from './classify';
+} from './stones/classify';
+
+function classScores(
+  actual: Stone[][],
+  expected: Stone[][]
+): Record<'black' | 'white' | 'empty', { precision: number; recall: number }> {
+  const names = ['black', 'white', 'empty'] as const;
+  return Object.fromEntries(
+    names.map((name) => {
+      const label = name === 'empty' ? null : name;
+      let truePositive = 0;
+      let predicted = 0;
+      let actualCount = 0;
+      for (let y = 0; y < expected.length; y += 1) {
+        for (let x = 0; x < expected[y].length; x += 1) {
+          if (actual[y][x] === label) predicted += 1;
+          if (expected[y][x] === label) actualCount += 1;
+          if (actual[y][x] === label && expected[y][x] === label) truePositive += 1;
+        }
+      }
+      return [
+        name,
+        {
+          precision: predicted === 0 ? 1 : truePositive / predicted,
+          recall: actualCount === 0 ? 1 : truePositive / actualCount
+        }
+      ];
+    })
+  ) as Record<'black' | 'white' | 'empty', { precision: number; recall: number }>;
+}
 
 const wood: [number, number, number] = [210, 164, 90];
 const black: [number, number, number] = [18, 18, 18];

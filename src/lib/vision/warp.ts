@@ -1,5 +1,5 @@
 import type { CV } from '@techstark/opencv-js';
-import type { Quadrilateral } from './geometry';
+import type { Quadrilateral } from './geometry/quad';
 import { usingMats } from './opencv';
 
 export function warpBoard(

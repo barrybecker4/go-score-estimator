@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { formatPoints, outcomeText, parseDecimal } from '#lib/go/score-text';
   import { toSgf } from '#lib/go/sgf';
   import { scorePosition } from '#lib/go/scoring';
   import type { Board, Point, Ruleset } from '#lib/go/types';
@@ -74,21 +75,12 @@
     URL.revokeObjectURL(url);
   }
 
-  function setNumber(value: string, fallback = 0): number {
-    const next = Number(value);
-    return Number.isFinite(next) ? next : fallback;
+  function applyDecimal(value: string, assign: (next: number) => void) {
+    const next = parseDecimal(value);
+    if (next !== null) assign(next);
   }
 
-  function formatPoints(value: number): string {
-    return Number.isInteger(value) ? String(value) : value.toFixed(1);
-  }
-
-  const outcome = $derived.by(() => {
-    if (!result) return '';
-    if (result.winner === 'tie') return 'The game is a tie';
-    const winner = result.winner === 'black' ? 'Black' : 'White';
-    return `${winner} wins by ${formatPoints(result.margin)}`;
-  });
+  const outcome = $derived(result ? outcomeText(result.winner, result.margin) : '');
 </script>
 
 {#if result}
@@ -124,7 +116,7 @@
           type="number"
           step="0.5"
           value={komi}
-          oninput={(event) => (komi = setNumber(event.currentTarget.value, 0))}
+          oninput={(event) => applyDecimal(event.currentTarget.value, (next) => (komi = next))}
         />
       </label>
 
@@ -137,7 +129,9 @@
             step="1"
             value={capturedBlack}
             oninput={(event) =>
-              (capturedBlack = Math.max(0, Math.trunc(setNumber(event.currentTarget.value))))}
+              applyDecimal(event.currentTarget.value, (next) => {
+                capturedBlack = Math.max(0, Math.trunc(next));
+              })}
           />
         </label>
         <label class="field">
@@ -148,7 +142,9 @@
             step="1"
             value={capturedWhite}
             oninput={(event) =>
-              (capturedWhite = Math.max(0, Math.trunc(setNumber(event.currentTarget.value))))}
+              applyDecimal(event.currentTarget.value, (next) => {
+                capturedWhite = Math.max(0, Math.trunc(next));
+              })}
           />
         </label>
       {/if}

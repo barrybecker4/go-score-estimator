@@ -4,9 +4,9 @@ import { createRequire } from 'node:module';
 import type { CV } from '@techstark/opencv-js';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { BoardSize, Stone } from '#lib/go/types';
-import { classifyBoard } from './classify';
-import { detectBoardCorners } from './corners';
-import { defaultCorners, warpSide, type Quadrilateral } from './geometry';
+import { classifyBoard } from './stones/classify';
+import { detectBoardCorners } from './board/detect';
+import { defaultCorners, warpSide, type Quadrilateral } from './geometry/quad';
 import { warpBoard } from './warp';
 
 const require = createRequire(import.meta.url);

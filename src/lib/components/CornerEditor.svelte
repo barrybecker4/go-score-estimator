@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { moveCorner, type ImagePoint, type Quadrilateral } from '#lib/vision/geometry';
+  import { moveCorner, type ImagePoint, type Quadrilateral } from '#lib/vision/geometry/quad';
+  import { arrowDelta } from './arrow-delta';
 
   let {
     imageUrl,
@@ -60,13 +61,7 @@
   }
 
   function nudge(event: KeyboardEvent, index: number) {
-    const movement: Record<string, ImagePoint> = {
-      ArrowLeft: { x: -1, y: 0 },
-      ArrowRight: { x: 1, y: 0 },
-      ArrowUp: { x: 0, y: -1 },
-      ArrowDown: { x: 0, y: 1 }
-    };
-    const delta = movement[event.key];
+    const delta = arrowDelta(event.key);
     if (!delta) return;
 
     event.preventDefault();

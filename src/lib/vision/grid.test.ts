@@ -1,8 +1,9 @@
 import type { BoardSize, Stone } from '#lib/go/types';
 import { describe, expect, it } from 'vitest';
-import { classifyBoard } from './classify';
-import type { Quadrilateral } from './geometry';
-import { cornersForBoard, locateGrid } from './grid';
+import { classifyBoard } from './stones/classify';
+import type { Quadrilateral } from './geometry/quad';
+import { locateGrid } from './grid/locate';
+import { cornersForBoard } from './grid/outline';
 
 const wood: [number, number, number] = [210, 164, 90];
 const line: [number, number, number] = [48, 32, 18];

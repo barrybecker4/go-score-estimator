@@ -31,20 +31,29 @@ export function defaultCorners(width: number, height: number): Quadrilateral {
   ];
 }
 
-export function orderCorners(points: ImagePoint[]): Quadrilateral {
+export function quadrilateral(points: ImagePoint[]): Quadrilateral {
   if (points.length !== 4) throw new Error('A board outline needs four corners.');
+  return [points[0], points[1], points[2], points[3]];
+}
 
-  const scored = points.map((point) => ({
-    point,
-    sum: point.x + point.y,
-    diff: point.x - point.y
-  }));
-  return [
-    scored.reduce((best, item) => (item.sum < best.sum ? item : best)).point,
-    scored.reduce((best, item) => (item.diff > best.diff ? item : best)).point,
-    scored.reduce((best, item) => (item.sum > best.sum ? item : best)).point,
-    scored.reduce((best, item) => (item.diff < best.diff ? item : best)).point
-  ];
+export function orderCorners(points: ImagePoint[]): Quadrilateral {
+  const corners = quadrilateral(points);
+  const center = {
+    x: corners.reduce((sum, point) => sum + point.x, 0) / corners.length,
+    y: corners.reduce((sum, point) => sum + point.y, 0) / corners.length
+  };
+  const ordered = [...corners].sort(
+    (left, right) =>
+      Math.atan2(left.y - center.y, left.x - center.x) -
+      Math.atan2(right.y - center.y, right.x - center.x)
+  );
+  let start = 0;
+  for (let index = 1; index < ordered.length; index += 1) {
+    const sum = ordered[index].x + ordered[index].y;
+    const best = ordered[start].x + ordered[start].y;
+    if (sum < best) start = index;
+  }
+  return quadrilateral([...ordered.slice(start), ...ordered.slice(0, start)]);
 }
 
 export function isSelfIntersecting(corners: readonly ImagePoint[]): boolean {
@@ -62,7 +71,7 @@ export function moveCorner(
   width: number,
   height: number
 ): Quadrilateral {
-  const next = [...corners] as Quadrilateral;
+  const next = quadrilateral([...corners]);
   next[index] = clampPoint(point, width, height);
   return isSelfIntersecting(next) ? corners : next;
 }
@@ -70,6 +79,8 @@ export function moveCorner(
 export function warpSide(boardSize: BoardSize): number {
   return Math.min(1200, boardSize * 64);
 }
+
+export const straightenedSide = warpSide(19);
 
 export function scoreQuadrilateral(candidate: QuadCandidate): number {
   if (!candidate.convex || candidate.corners.length !== 4 || candidate.imageArea <= 0) return 0;
@@ -112,32 +123,6 @@ export function selectCorners(
   }
 
   return { corners: orderCorners(best.corners), confident: true };
-}
-
-export function mapToSquare(corners: Quadrilateral, side: number, point: ImagePoint): ImagePoint {
-  const homography = squareHomography(corners, side);
-  const denominator = homography[6] * point.x + homography[7] * point.y + 1;
-  if (Math.abs(denominator) < 1e-8) {
-    throw new Error('The corners do not form a usable board outline.');
-  }
-
-  return {
-    x: (homography[0] * point.x + homography[1] * point.y + homography[2]) / denominator,
-    y: (homography[3] * point.x + homography[4] * point.y + homography[5]) / denominator
-  };
-}
-
-export function mapFromSquare(corners: Quadrilateral, side: number, point: ImagePoint): ImagePoint {
-  const inverse = invertHomography(squareHomography(corners, side));
-  const denominator = inverse[6] * point.x + inverse[7] * point.y + 1;
-  if (Math.abs(denominator) < 1e-8) {
-    throw new Error('The corners do not form a usable board outline.');
-  }
-
-  return {
-    x: (inverse[0] * point.x + inverse[1] * point.y + inverse[2]) / denominator,
-    y: (inverse[3] * point.x + inverse[4] * point.y + inverse[5]) / denominator
-  };
 }
 
 export function fittedSize(
@@ -187,74 +172,4 @@ function segmentsIntersect(
 
 function cross(ax: number, ay: number, bx: number, by: number): number {
   return ax * by - ay * bx;
-}
-
-function invertHomography(homography: number[]): number[] {
-  const [a, b, c, d, e, f, g, h] = homography;
-  const cofactor = [
-    e - f * h,
-    c * h - b,
-    b * f - c * e,
-    f * g - d,
-    a - c * g,
-    c * d - a * f,
-    d * h - e * g,
-    b * g - a * h,
-    a * e - b * d
-  ];
-  const determinant = a * cofactor[0] + b * cofactor[3] + c * cofactor[6];
-  if (Math.abs(determinant) < 1e-8) {
-    throw new Error('The corners do not form a usable board outline.');
-  }
-  const inverse = cofactor.map((value) => value / determinant);
-  return inverse.slice(0, 8).map((value) => value / inverse[8]);
-}
-
-function squareHomography(corners: Quadrilateral, side: number): number[] {
-  const destination = [
-    { x: 0, y: 0 },
-    { x: side, y: 0 },
-    { x: side, y: side },
-    { x: 0, y: side }
-  ];
-  const rows = corners.flatMap((source, index) => {
-    const target = destination[index];
-    return [
-      [source.x, source.y, 1, 0, 0, 0, -target.x * source.x, -target.x * source.y, target.x],
-      [0, 0, 0, source.x, source.y, 1, -target.y * source.x, -target.y * source.y, target.y]
-    ];
-  });
-  return solve(rows);
-}
-
-function solve(rows: number[][]): number[] {
-  const matrix = rows.map((row) => row.slice());
-  const size = matrix.length;
-
-  for (let column = 0; column < size; column += 1) {
-    let pivot = column;
-    for (let row = column + 1; row < size; row += 1) {
-      if (Math.abs(matrix[row][column]) > Math.abs(matrix[pivot][column])) pivot = row;
-    }
-
-    [matrix[column], matrix[pivot]] = [matrix[pivot], matrix[column]];
-    const divisor = matrix[column][column];
-    if (Math.abs(divisor) < 1e-10) {
-      throw new Error('The corners do not form a usable board outline.');
-    }
-
-    for (let columnIndex = column; columnIndex <= size; columnIndex += 1) {
-      matrix[column][columnIndex] /= divisor;
-    }
-
-    for (let row = 0; row < size; row += 1) {
-      if (row === column) continue;
-      const factor = matrix[row][column];
-      for (let columnIndex = column; columnIndex <= size; columnIndex += 1) {
-        matrix[row][columnIndex] -= factor * matrix[column][columnIndex];
-      }
-    }
-  }
-
-  return matrix.map((row) => row[size]);
 }

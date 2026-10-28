@@ -1,0 +1,15 @@
+export function formatPoints(value: number): string {
+  return Number.isInteger(value) ? String(value) : value.toFixed(1);
+}
+
+export function outcomeText(winner: 'black' | 'white' | 'tie', margin: number): string {
+  if (winner === 'tie') return 'The game is a tie';
+  const name = winner === 'black' ? 'Black' : 'White';
+  return `${name} wins by ${formatPoints(margin)}`;
+}
+
+export function parseDecimal(value: string): number | null {
+  if (value.trim() === '') return null;
+  const next = Number(value);
+  return Number.isFinite(next) ? next : null;
+}

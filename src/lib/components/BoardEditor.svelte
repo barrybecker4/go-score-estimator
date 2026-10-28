@@ -2,6 +2,8 @@
   import { tick } from 'svelte';
   import { cycleStone } from '#lib/go/board';
   import type { Board, GroupMark, Point, Stone } from '#lib/go/types';
+  import { arrowDelta } from './arrow-delta';
+  import { intersectionLabel } from './board-label';
 
   let {
     board,
@@ -29,23 +31,11 @@
 
   const coordinate = (index: number) => padding + (index * boardSpan) / (board.size - 1);
   const uncertainKeys = $derived(new Set(uncertain));
-  const labelFor = (x: number, y: number, stone: Stone) => {
-    const review = uncertainKeys.has(`${x},${y}`) ? ', needs review' : '';
-    const status = statuses[`${x},${y}`];
-    const decision =
-      status === 'alive'
-        ? ', alive'
-        : status === 'dead'
-          ? ', dead'
-          : status === 'unsure-alive'
-            ? ', unsure, counted as alive'
-            : status === 'unsure-dead'
-              ? ', unsure, counted as dead'
-              : status === 'ambiguous'
-                ? ', unsure'
-                : '';
-    return `Row ${y + 1}, column ${x + 1}: ${stone ?? 'empty'}${review}${decision}`;
-  };
+  const labelFor = (x: number, y: number, stone: Stone) =>
+    intersectionLabel(x, y, stone, {
+      review: uncertainKeys.has(`${x},${y}`),
+      status: statuses[`${x},${y}`]
+    });
 
   function activate(point: Point) {
     if (onToggleChain && board.intersections[point.y][point.x]) {
@@ -61,13 +51,7 @@
   }
 
   async function moveFocus(event: KeyboardEvent, point: Point) {
-    const movement: Partial<Record<string, Point>> = {
-      ArrowLeft: { x: -1, y: 0 },
-      ArrowRight: { x: 1, y: 0 },
-      ArrowUp: { x: 0, y: -1 },
-      ArrowDown: { x: 0, y: 1 }
-    };
-    const delta = movement[event.key];
+    const delta = arrowDelta(event.key);
     if (!delta) return false;
 
     event.preventDefault();

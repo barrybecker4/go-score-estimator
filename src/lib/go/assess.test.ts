@@ -16,7 +16,6 @@ describe('assessChains', () => {
 
     expect(received?.[2][1]).toBe(1);
     expect(received?.[0][0]).toBe(0);
-    expect(result.fallback).toBe(false);
     expect(result.chains).toEqual([
       { color: 'black', points: [{ x: 1, y: 2 }], status: 'alive', guess: 'alive' }
     ]);
@@ -40,39 +39,32 @@ describe('assessChains', () => {
     await expect(pending).rejects.toMatchObject({ name: 'AbortError' });
   });
 
-  it('sends every chain to review when analysis exceeds the timeout', async () => {
+  it('rejects when analysis exceeds the timeout', async () => {
     const board = updateStone(
       updateStone(createBoard(9), { x: 0, y: 0 }, 'black'),
       { x: 4, y: 4 },
       'white'
     );
 
-    const result = await assessChains(
-      board,
-      (_signboard, signal) =>
-        new Promise<number[][]>((_resolve, reject) => {
-          signal.addEventListener('abort', () => {
-            reject(new DOMException('The analysis timed out.', 'AbortError'));
-          });
-        }),
-      { timeoutMs: 20 }
-    );
-
-    expect(result.fallback).toBe(true);
-    expect(result.chains.map((chain) => chain.status)).toEqual(['ambiguous', 'ambiguous']);
+    await expect(
+      assessChains(
+        board,
+        (_signboard, signal) =>
+          new Promise<number[][]>((_resolve, reject) => {
+            signal.addEventListener('abort', () => {
+              reject(new Error('The analysis timed out.'));
+            });
+          }),
+        { timeoutMs: 20 }
+      )
+    ).rejects.toThrow(/timed out/);
   });
 
-  it('sends every chain to review when analysis fails', async () => {
-    const result = await assessChains(
-      updateStone(createBoard(9), { x: 3, y: 3 }, 'black'),
-      async () => {
+  it('rejects when analysis fails', async () => {
+    await expect(
+      assessChains(updateStone(createBoard(9), { x: 3, y: 3 }, 'black'), async () => {
         throw new Error('The ownership map failed.');
-      }
-    );
-
-    expect(result.fallback).toBe(true);
-    expect(result.chains).toEqual([
-      { color: 'black', points: [{ x: 3, y: 3 }], status: 'ambiguous', guess: 'alive' }
-    ]);
+      })
+    ).rejects.toThrow('The ownership map failed.');
   });
 });

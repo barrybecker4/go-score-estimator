@@ -1,3 +1,4 @@
+import { comparePoints } from './board';
 import type { Board, CapturedStones, Point, Ruleset } from './types';
 
 export type SgfPosition = {
@@ -28,7 +29,7 @@ export function toSgf(position: SgfPosition): string {
 
   const dead = (position.deadPoints ?? [])
     .filter((point) => position.board.intersections[point.y]?.[point.x])
-    .sort((a, b) => a.y - b.y || a.x - b.x)
+    .sort(comparePoints)
     .map((point) => sgfPoint(point.x, point.y));
   const comment = escapeSgf(
     `MA marks dead stones. Captured black stones: ${captured.black}. Captured white stones: ${captured.white}.`

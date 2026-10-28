@@ -1,16 +1,11 @@
 <script lang="ts">
   import type { BoardSize } from '#lib/go/types';
-  import { lowConfidenceThreshold, readBoard, type StoneSample } from '#lib/vision/classify';
-  import { detectBoardCorners } from '#lib/vision/corners';
-  import { warpSide, type Quadrilateral } from '#lib/vision/geometry';
-  import {
-    cornersForBoard,
-    gridRegionFromCorners,
-    locateGrid,
-    type GridRegion
-  } from '#lib/vision/grid';
+  import { alignPhoto } from '#lib/vision/board/align';
+  import { detectBoardCorners } from '#lib/vision/board/detect';
+  import { straightenedSide, type Quadrilateral } from '#lib/vision/geometry/quad';
   import { decodePhoto } from '#lib/vision/image';
   import { loadOpenCv } from '#lib/vision/opencv';
+  import { lowConfidenceThreshold, readBoard, type StoneSample } from '#lib/vision/stones/classify';
   import { warpBoard } from '#lib/vision/warp';
   import CornerEditor from './CornerEditor.svelte';
 
@@ -33,12 +28,10 @@
   let previewUrl = $state('');
   let corners = $state<Quadrilateral | null>(null);
   let warpedUrl = $state('');
-  let recognized = $state(false);
   let reviewCount = $state(0);
   let imageWidth = $state(0);
   let imageHeight = $state(0);
   let imageData: ImageData | null = null;
-  let boardRegion: GridRegion | undefined;
   let appliedReset = 0;
 
   $effect(() => {
@@ -53,11 +46,9 @@
     previewUrl = '';
     corners = null;
     warpedUrl = '';
-    recognized = false;
     reviewCount = 0;
     imageWidth = 0;
     imageHeight = 0;
-    boardRegion = undefined;
     status = 'idle';
     message = '';
     onPhotoChange(false);
@@ -73,7 +64,6 @@
     status = 'working';
     message = 'Reading photo…';
     warpedUrl = '';
-    recognized = false;
     reviewCount = 0;
     corners = null;
 
@@ -87,13 +77,11 @@
       const cv = await loadOpenCv();
       message = 'Finding the board…';
       const detected = detectBoardCorners(cv, photo.imageData);
-      boardRegion = detected.confident ? gridRegionFromCorners(detected.corners) : undefined;
-      const grid = locateGrid(photo.imageData, boardRegion);
-      corners =
-        cornersForBoard(grid, detected.confident ? detected.corners : null) ?? detected.corners;
+      const aligned = alignPhoto(photo.imageData, detected);
+      corners = aligned.corners;
       status = 'ready';
       onPhotoChange(true);
-      if (detected.confident || grid) {
+      if (aligned.found) {
         message = 'Board outline found.';
         await straighten();
       } else {
@@ -121,27 +109,18 @@
 
     try {
       const cv = await loadOpenCv();
-      const warped = warpBoard(cv, imageData, current, warpSide(19));
+      const warped = warpBoard(cv, imageData, current, straightenedSide);
+      const read = readBoard(warped, boardSize);
       warpedUrl = imageUrl(warped);
-      try {
-        const read = readBoard(warped, boardSize);
-        reviewCount = read.samples
-          .flat()
-          .filter((sample) => sample.confidence < lowConfidenceThreshold).length;
-        onRecognize(read);
-        recognized = true;
-        status = 'ready';
-        message =
-          reviewCount > 0
-            ? `Read a ${read.size}×${read.size} board. Orange rings need review.`
-            : `Read a ${read.size}×${read.size} board.`;
-      } catch {
-        recognized = false;
-        reviewCount = 0;
-        status = 'ready';
-        message =
-          'The board was straightened, but the stones could not be read. Place them on the editor.';
-      }
+      reviewCount = read.samples
+        .flat()
+        .filter((sample) => sample.confidence < lowConfidenceThreshold).length;
+      onRecognize(read);
+      status = 'ready';
+      message =
+        reviewCount > 0
+          ? `Read a ${read.size}×${read.size} board. Orange rings need review.`
+          : `Read a ${read.size}×${read.size} board.`;
     } catch (error) {
       status = 'error';
       message = error instanceof Error ? error.message : 'The board could not be straightened.';
@@ -223,13 +202,9 @@
       <figure>
         <img src={warpedUrl} alt="Straightened board" />
         <figcaption>
-          {#if recognized}
-            Stones from the photo are on the editor.
-            {#if reviewCount > 0}
-              Orange rings need review.
-            {/if}
-          {:else}
-            Straightened preview. The stones could not be read, so place them on the editor.
+          Stones from the photo are on the editor.
+          {#if reviewCount > 0}
+            Orange rings need review.
           {/if}
         </figcaption>
       </figure>

@@ -1,4 +1,4 @@
-import { getChain } from './board';
+import { comparePoints, getChain, pointKey } from './board';
 import type { Board, GroupStatus, Point, Stone } from './types';
 
 export const aliveMeanThreshold = 0.8;
@@ -26,11 +26,11 @@ export function classifyChains(board: Board, ownership: number[][]): ChainDecisi
   for (let y = 0; y < board.size; y += 1) {
     for (let x = 0; x < board.size; x += 1) {
       const color = board.intersections[y][x];
-      const key = `${x},${y}`;
+      const key = pointKey({ x, y });
       if (color === null || seen.has(key)) continue;
 
       const points = getChain(board, { x, y });
-      for (const point of points) seen.add(`${point.x},${point.y}`);
+      for (const point of points) seen.add(pointKey(point));
       chains.push({ color, points, ...chainStatus(color, points, ownership) });
     }
   }
@@ -39,7 +39,7 @@ export function classifyChains(board: Board, ownership: number[][]): ChainDecisi
 }
 
 export function chainKey(points: readonly Point[]): string {
-  return points.map((point) => `${point.x},${point.y}`).join('|');
+  return points.map(pointKey).join('|');
 }
 
 export function decisionsWithOverrides(
@@ -64,7 +64,7 @@ export function deadPoints(chains: readonly ChainDecision[]): Point[] {
   return chains
     .filter((chain) => scoringStatus(chain) === 'dead')
     .flatMap((chain) => chain.points)
-    .sort((left, right) => left.y - right.y || left.x - right.x);
+    .sort(comparePoints);
 }
 
 function chainStatus(

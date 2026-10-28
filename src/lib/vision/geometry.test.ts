@@ -1,11 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import { mapFromSquare, mapToSquare } from './geometry/homography';
 import {
   clampPoint,
   defaultCorners,
   fittedSize,
   isSelfIntersecting,
-  mapFromSquare,
-  mapToSquare,
   minimumQuadScore,
   moveCorner,
   orderCorners,
@@ -13,7 +12,7 @@ import {
   selectCorners,
   warpSide,
   type Quadrilateral
-} from './geometry';
+} from './geometry/quad';
 
 const rectangle: Quadrilateral = [
   { x: 10, y: 20 },
@@ -34,6 +33,22 @@ describe('board outline geometry', () => {
       { x: 95, y: 4 },
       { x: 95, y: 76 },
       { x: 5, y: 76 }
+    ]);
+  });
+
+  it('orders a diamond without repeating a corner', () => {
+    expect(
+      orderCorners([
+        { x: 50, y: 0 },
+        { x: 100, y: 50 },
+        { x: 50, y: 100 },
+        { x: 0, y: 50 }
+      ])
+    ).toEqual([
+      { x: 50, y: 0 },
+      { x: 100, y: 50 },
+      { x: 50, y: 100 },
+      { x: 0, y: 50 }
     ]);
   });
 

@@ -10,7 +10,7 @@ export async function assessChains(
   board: Board,
   readOwnership: OwnershipReader,
   options?: { timeoutMs?: number; signal?: AbortSignal }
-): Promise<{ chains: ChainDecision[]; fallback: boolean }> {
+): Promise<{ chains: ChainDecision[] }> {
   const caller = options?.signal;
   if (caller?.aborted) throw cancelled();
 
@@ -25,10 +25,10 @@ export async function assessChains(
       abortAsError(timeout.signal)
     ]);
     if (caller?.aborted) throw cancelled();
-    return { chains: classifyChains(board, ownership), fallback: false };
+    return { chains: classifyChains(board, ownership) };
   } catch (error) {
     if (caller?.aborted) throw error instanceof DOMException ? error : cancelled();
-    return { chains: classifyChains(board, []), fallback: true };
+    throw error;
   } finally {
     clearTimeout(timer);
     caller?.removeEventListener('abort', cancelFromCaller);
@@ -41,10 +41,11 @@ function cancelled(): DOMException {
 
 function abortAsError(signal: AbortSignal): Promise<never> {
   return new Promise((_resolve, reject) => {
+    const fail = () => reject(new Error('Group reading timed out.'));
     if (signal.aborted) {
-      reject(cancelled());
+      fail();
       return;
     }
-    signal.addEventListener('abort', () => reject(cancelled()), { once: true });
+    signal.addEventListener('abort', fail, { once: true });
   });
 }

@@ -1,4 +1,4 @@
-import { fittedSize } from './geometry';
+import { fittedSize } from './geometry/quad';
 
 export function imageFileError(file: File): string | null {
   if (!file.type.startsWith('image/')) return 'Choose an image file.';

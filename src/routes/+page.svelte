@@ -14,7 +14,7 @@
   } from '#lib/go/life-death';
   import type { Board, BoardSize, GroupMark, GroupStatus, Point } from '#lib/go/types';
   import { readOwnership } from '#lib/workers/ownership-client';
-  import { recognitionBoard, type StoneSample } from '#lib/vision/classify';
+  import { recognitionBoard, type StoneSample } from '#lib/vision/stones/classify';
 
   const boardSizes: BoardSize[] = [9, 13, 19];
 
@@ -167,15 +167,13 @@
       if (controller.signal.aborted) return;
       chains = result.chains;
       overrides = {};
-      analysisMessage = result.fallback
-        ? 'Group reading did not finish, so groups are counted as alive. Tap a group on the board to mark it dead.'
-        : '';
+      analysisMessage = '';
     } catch (error) {
       if (error instanceof DOMException && error.name === 'AbortError') return;
       if (controller.signal.aborted) return;
       chains = null;
       analysisMessage =
-        'Group reading did not finish, so groups are counted as alive. Tap a group on the board to mark it dead.';
+        error instanceof Error ? error.message : 'Group reading did not finish.';
     }
   }
 

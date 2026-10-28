@@ -143,10 +143,10 @@ function inBounds(board: Board, point: Point): boolean {
   return point.x >= 0 && point.y >= 0 && point.x < board.size && point.y < board.size;
 }
 
-function pointKey(point: Point): string {
+export function pointKey(point: Point): string {
   return `${point.x},${point.y}`;
 }
 
-function comparePoints(a: Point, b: Point): number {
+export function comparePoints(a: Point, b: Point): number {
   return a.y - b.y || a.x - b.x;
 }

@@ -1,0 +1,26 @@
+import { describe, expect, it } from 'vitest';
+import { intersectionLabel } from './board-label';
+
+describe('intersectionLabel', () => {
+  it('describes empty, review, and group marks', () => {
+    expect(intersectionLabel(0, 0, null, {})).toBe('Row 1, column 1: empty');
+    expect(intersectionLabel(1, 2, 'black', { review: true })).toBe(
+      'Row 3, column 2: black, needs review'
+    );
+    expect(intersectionLabel(0, 0, 'white', { status: 'alive' })).toBe(
+      'Row 1, column 1: white, alive'
+    );
+    expect(intersectionLabel(0, 0, 'black', { status: 'dead' })).toBe(
+      'Row 1, column 1: black, dead'
+    );
+    expect(intersectionLabel(0, 0, 'black', { status: 'unsure-alive' })).toBe(
+      'Row 1, column 1: black, unsure, counted as alive'
+    );
+    expect(intersectionLabel(0, 0, 'white', { status: 'unsure-dead' })).toBe(
+      'Row 1, column 1: white, unsure, counted as dead'
+    );
+    expect(intersectionLabel(0, 0, 'black', { status: 'ambiguous' })).toBe(
+      'Row 1, column 1: black, unsure'
+    );
+  });
+});
