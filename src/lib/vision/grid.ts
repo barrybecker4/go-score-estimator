@@ -1,0 +1,187 @@
+import type { BoardSize } from '#lib/go/types';
+import type { Quadrilateral } from './geometry';
+
+export type LocatedGrid = {
+  size: BoardSize;
+  xs: number[];
+  ys: number[];
+};
+
+const boardSizes: BoardSize[] = [9, 13, 19];
+
+export function locateGrid(image: ImageData): LocatedGrid | null {
+  const horizontal = smooth(ridgeScores(image, 'x'));
+  const vertical = smooth(ridgeScores(image, 'y'));
+  const xSpacing = dominantSpacing(horizontal);
+  const ySpacing = dominantSpacing(vertical);
+  if (!xSpacing || !ySpacing) return null;
+  if (xSpacing.quality < 0.18 || ySpacing.quality < 0.18) return null;
+  if (
+    Math.abs(xSpacing.spacing - ySpacing.spacing) / Math.max(xSpacing.spacing, ySpacing.spacing) >
+    0.15
+  ) {
+    return null;
+  }
+
+  const xPeriod = xSpacing.spacing;
+  const yPeriod = ySpacing.spacing;
+  const fitted: {
+    size: BoardSize;
+    score: number;
+    margin: number;
+    xOffset: number;
+    yOffset: number;
+  }[] = [];
+
+  for (const size of boardSizes) {
+    const marginX = (image.width - (size - 1) * xPeriod) / (2 * xPeriod);
+    const marginY = (image.height - (size - 1) * yPeriod) / (2 * yPeriod);
+    if (marginX < 0.05 || marginX > 3.2 || marginY < 0.05 || marginY > 3.2) continue;
+    const fittedX = fitLines(horizontal, size, xPeriod);
+    const fittedY = fitLines(vertical, size, yPeriod);
+    if (!fittedX || !fittedY || fittedX.score < 1 || fittedY.score < 1) continue;
+    fitted.push({
+      size,
+      score: (fittedX.score + fittedY.score) / 2,
+      margin: (marginX + marginY) / 2,
+      xOffset: fittedX.offset,
+      yOffset: fittedY.offset
+    });
+  }
+
+  const bestScore = Math.max(0, ...fitted.map((candidate) => candidate.score));
+  const best = fitted
+    .filter((candidate) => candidate.score >= bestScore * 0.85)
+    .sort((left, right) => left.margin - right.margin || right.score - left.score)[0];
+  if (!best) return null;
+  return {
+    size: best.size,
+    xs: Array.from({ length: best.size }, (_, index) => best.xOffset + index * xPeriod),
+    ys: Array.from({ length: best.size }, (_, index) => best.yOffset + index * yPeriod)
+  };
+}
+
+export function gridOutline(grid: LocatedGrid): Quadrilateral {
+  const spacing = (grid.xs[1] - grid.xs[0] + (grid.ys[1] - grid.ys[0])) / 2;
+  const margin = spacing * 0.9;
+  const left = grid.xs[0] - margin;
+  const right = grid.xs[grid.xs.length - 1] + margin;
+  const top = grid.ys[0] - margin;
+  const bottom = grid.ys[grid.ys.length - 1] + margin;
+  return [
+    { x: left, y: top },
+    { x: right, y: top },
+    { x: right, y: bottom },
+    { x: left, y: bottom }
+  ];
+}
+
+function ridgeScores(image: ImageData, axis: 'x' | 'y'): Float64Array {
+  const length = axis === 'x' ? image.width : image.height;
+  const scores = new Float64Array(length);
+  const gap = Math.max(2, Math.round(Math.min(image.width, image.height) / 180));
+  const limit = axis === 'x' ? image.width : image.height;
+  const other = axis === 'x' ? image.height : image.width;
+
+  for (let position = gap; position < limit - gap; position += 1) {
+    let count = 0;
+    for (let cross = 0; cross < other; cross += 1) {
+      const center = axis === 'x' ? luma(image, position, cross) : luma(image, cross, position);
+      const before =
+        axis === 'x' ? luma(image, position - gap, cross) : luma(image, cross, position - gap);
+      const after =
+        axis === 'x' ? luma(image, position + gap, cross) : luma(image, cross, position + gap);
+      if (before - center > 10 && after - center > 10 && center > 12) count += 1;
+    }
+    scores[position] = count;
+  }
+  return scores;
+}
+
+function dominantSpacing(scores: Float64Array): { spacing: number; quality: number } | null {
+  const correlation = autocorrelation(scores);
+  if (correlation[0] <= 0) return null;
+  const low = Math.max(4, Math.floor(scores.length / 26));
+  const high = Math.max(low + 1, Math.floor(scores.length / 7));
+  let peak = 0;
+  for (let lag = low; lag <= high; lag += 1) peak = Math.max(peak, correlation[lag]);
+  if (peak <= 0) return null;
+
+  for (let lag = low + 1; lag < high; lag += 1) {
+    const localPeak =
+      correlation[lag] >= correlation[lag - 1] && correlation[lag] >= correlation[lag + 1];
+    if (!localPeak || correlation[lag] < peak * 0.85) continue;
+    const spacing = refinePeak(correlation, lag);
+    return { spacing, quality: correlation[lag] / correlation[0] };
+  }
+  return null;
+}
+
+function fitLines(
+  scores: Float64Array,
+  count: number,
+  spacing: number
+): { offset: number; score: number } | null {
+  const maxOffset = scores.length - 1 - (count - 1) * spacing;
+  if (maxOffset < 0) return null;
+  let bestScore = -1;
+  let bestOffset = 0;
+  for (let offset = 0; offset <= maxOffset + 0.001; offset += 0.5) {
+    let total = 0;
+    for (let index = 0; index < count; index += 1) {
+      const position = Math.round(offset + index * spacing);
+      total += scores[Math.max(0, Math.min(scores.length - 1, position))];
+    }
+    const mean = total / count;
+    if (mean > bestScore) {
+      bestScore = mean;
+      bestOffset = offset;
+    }
+  }
+  return { offset: bestOffset, score: bestScore };
+}
+
+function autocorrelation(values: Float64Array): Float64Array {
+  let mean = 0;
+  for (const value of values) mean += value;
+  mean /= values.length;
+  const centered = new Float64Array(values.length);
+  for (let index = 0; index < values.length; index += 1) centered[index] = values[index] - mean;
+
+  const correlation = new Float64Array(values.length);
+  for (let lag = 0; lag < values.length; lag += 1) {
+    let sum = 0;
+    for (let index = 0; index < values.length - lag; index += 1) {
+      sum += centered[index] * centered[index + lag];
+    }
+    correlation[lag] = sum;
+  }
+  return correlation;
+}
+
+function refinePeak(correlation: Float64Array, lag: number): number {
+  if (lag <= 0 || lag >= correlation.length - 1) return lag;
+  const left = correlation[lag - 1];
+  const mid = correlation[lag];
+  const right = correlation[lag + 1];
+  const denominator = left - 2 * mid + right;
+  if (denominator === 0) return lag;
+  return lag + Math.max(-0.5, Math.min(0.5, (0.5 * (left - right)) / denominator));
+}
+
+function smooth(values: Float64Array): Float64Array {
+  const smoothed = new Float64Array(values.length);
+  for (let index = 0; index < values.length; index += 1) {
+    const before = values[Math.max(0, index - 1)];
+    const after = values[Math.min(values.length - 1, index + 1)];
+    smoothed[index] = (before + values[index] * 2 + after) / 4;
+  }
+  return smoothed;
+}
+
+function luma(image: ImageData, x: number, y: number): number {
+  const offset = (y * image.width + x) * 4;
+  return (
+    image.data[offset] * 0.2126 + image.data[offset + 1] * 0.7152 + image.data[offset + 2] * 0.0722
+  );
+}

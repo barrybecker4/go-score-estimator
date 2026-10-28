@@ -1,20 +1,35 @@
 <script lang="ts">
   import type { BoardSize } from '#lib/go/types';
+  import { lowConfidenceThreshold, readBoard, type StoneSample } from '#lib/vision/classify';
   import { detectBoardCorners } from '#lib/vision/corners';
-  import { warpSide, type Quadrilateral } from '#lib/vision/geometry';
+  import {
+    isSelfIntersecting,
+    mapFromSquare,
+    orderCorners,
+    warpSide,
+    type Quadrilateral
+  } from '#lib/vision/geometry';
+  import { gridOutline, locateGrid } from '#lib/vision/grid';
   import { decodePhoto } from '#lib/vision/image';
   import { loadOpenCv } from '#lib/vision/opencv';
   import { warpBoard } from '#lib/vision/warp';
   import CornerEditor from './CornerEditor.svelte';
 
-  let { boardSize }: { boardSize: BoardSize } = $props();
+  let {
+    boardSize,
+    onRecognize = () => {}
+  }: {
+    boardSize: BoardSize;
+    onRecognize?: (recognition: { samples: StoneSample[][]; size: BoardSize }) => void;
+  } = $props();
 
   let status = $state<'idle' | 'working' | 'ready' | 'error'>('idle');
   let message = $state('');
   let previewUrl = $state('');
   let corners = $state<Quadrilateral | null>(null);
-  let confident = $state(false);
   let warpedUrl = $state('');
+  let recognized = $state(false);
+  let reviewCount = $state(0);
   let imageWidth = $state(0);
   let imageHeight = $state(0);
   let imageData: ImageData | null = null;
@@ -29,6 +44,8 @@
     status = 'working';
     message = 'Reading photo…';
     warpedUrl = '';
+    recognized = false;
+    reviewCount = 0;
     corners = null;
 
     try {
@@ -42,11 +59,14 @@
       message = 'Finding the board…';
       const detected = detectBoardCorners(cv, photo.imageData);
       corners = detected.corners;
-      confident = detected.confident;
       status = 'ready';
-      message = detected.confident
-        ? 'Board outline found. Drag a corner if it needs correction.'
-        : 'The board outline was uncertain. Drag the corners onto the board.';
+      if (detected.confident) {
+        message = 'Board outline found.';
+        await straighten();
+      } else {
+        message =
+          'Drag each circle onto a corner of the wooden board, just outside the last grid line.';
+      }
     } catch (error) {
       imageData = null;
       previewUrl = '';
@@ -67,17 +87,59 @@
 
     try {
       const cv = await loadOpenCv();
-      const side = warpSide(boardSize);
-      const warped = warpBoard(cv, imageData, current, side);
+      const side = warpSide(19);
+      let warped = warpBoard(cv, imageData, current, side);
+      const snapped = snapCorners(warped, current, side);
+      if (snapped) {
+        corners = snapped;
+        warped = warpBoard(cv, imageData, snapped, side);
+      }
       warpedUrl = imageUrl(warped);
-      status = 'ready';
-      message = confident
-        ? 'Board outline found. Drag a corner if it needs correction.'
-        : 'The board outline was uncertain. Drag the corners onto the board.';
+      try {
+        const read = readBoard(warped, boardSize);
+        reviewCount = read.samples
+          .flat()
+          .filter((sample) => sample.confidence < lowConfidenceThreshold).length;
+        onRecognize(read);
+        recognized = true;
+        status = 'ready';
+        message =
+          reviewCount > 0
+            ? `Read a ${read.size}×${read.size} board. Orange rings need review.`
+            : `Read a ${read.size}×${read.size} board.`;
+      } catch {
+        recognized = false;
+        reviewCount = 0;
+        status = 'ready';
+        message =
+          'The board was straightened, but the stones could not be read. Place them on the editor.';
+      }
     } catch (error) {
       status = 'error';
       message = error instanceof Error ? error.message : 'The board could not be straightened.';
     }
+  }
+
+  function snapCorners(
+    warped: ImageData,
+    current: Quadrilateral,
+    side: number
+  ): Quadrilateral | null {
+    const grid = locateGrid(warped);
+    if (!grid) return null;
+    const outline = orderCorners(
+      gridOutline(grid).map((point) => mapFromSquare(current, side, point))
+    );
+    return isSelfIntersecting(outline) ? null : outline;
+  }
+
+  function realign() {
+    status = 'ready';
+    message =
+      'Drag each circle onto a corner of the wooden board, just outside the last grid line. Then choose Re-detect.';
+    document
+      .getElementById('board-alignment')
+      ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
   function imageUrl(image: ImageData): string {
@@ -91,12 +153,15 @@
   }
 </script>
 
-<section class="photo" aria-label="Photo alignment">
+<section class="photo" id="board-alignment" aria-label="Photo alignment">
   <label class="file">
     Board photo
     <input type="file" accept="image/*" capture="environment" onchange={choosePhoto} />
   </label>
-  <p class="help">Use the camera or choose a photo. The outline stays on this device.</p>
+  <p class="help">
+    Put each circle on a corner of the wooden board, just outside the last grid line. Keep the table
+    outside the outline. The photo stays on this device.
+  </p>
 
   {#if message}
     <p
@@ -116,17 +181,28 @@
       {corners}
       onchange={(next) => (corners = next)}
     />
-    <button class="straighten" type="button" onclick={straighten} disabled={status === 'working'}>
-      Straighten board
-    </button>
+    <div class="actions">
+      <button class="straighten" type="button" onclick={straighten} disabled={status === 'working'}>
+        {warpedUrl ? 'Re-detect' : 'Straighten board'}
+      </button>
+      <button class="straighten" type="button" onclick={realign} disabled={status === 'working'}>
+        Re-align
+      </button>
+    </div>
   {/if}
 
   {#if warpedUrl}
     <figure>
       <img src={warpedUrl} alt="Straightened board" />
       <figcaption>
-        Straightened for a {boardSize}×{boardSize} board. Place the stones on the editor below to score
-        the game.
+        {#if recognized}
+          Stones from the photo are on the editor.
+          {#if reviewCount > 0}
+            Orange rings need review.
+          {/if}
+        {:else}
+          Straightened preview. The stones could not be read, so place them on the editor.
+        {/if}
       </figcaption>
     </figure>
   {/if}
@@ -157,8 +233,15 @@
     color: #241c12;
   }
 
-  .straighten {
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
     margin-top: 0.25rem;
+  }
+
+  .straighten {
+    margin-top: 0;
     padding: 0 1rem;
     font-weight: 700;
     cursor: pointer;

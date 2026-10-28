@@ -3,8 +3,15 @@
   import { cycleStone } from '#lib/go/board';
   import type { Board, Point, Stone } from '#lib/go/types';
 
-  let { board, onchange = () => {} }: { readonly board: Board; onchange?: (board: Board) => void } =
-    $props();
+  let {
+    board,
+    uncertain = [],
+    onchange = () => {}
+  }: {
+    readonly board: Board;
+    uncertain?: readonly string[];
+    onchange?: (board: Board) => void;
+  } = $props();
 
   const padding = 5;
   const boardSpan = 90;
@@ -17,8 +24,11 @@
   });
 
   const coordinate = (index: number) => padding + (index * boardSpan) / (board.size - 1);
-  const labelFor = (x: number, y: number, stone: Stone) =>
-    `Row ${y + 1}, column ${x + 1}: ${stone ?? 'empty'}`;
+  const uncertainKeys = $derived(new Set(uncertain));
+  const labelFor = (x: number, y: number, stone: Stone) => {
+    const review = uncertainKeys.has(`${x},${y}`) ? ', needs review' : '';
+    return `Row ${y + 1}, column ${x + 1}: ${stone ?? 'empty'}${review}`;
+  };
 
   function activate(point: Point) {
     onchange(cycleStone(board, point));
@@ -62,17 +72,8 @@
   }
 </script>
 
-<!-- svelte-ignore a11y_no_noninteractive_tabindex (a scrollable region must be keyboard reachable) -->
-<div
-  class="board-viewport"
-  role="region"
-  tabindex="0"
-  aria-label={`Scrollable ${board.size} by ${board.size} Go board`}
->
+<div class="board-viewport" role="region" aria-label={`${board.size} by ${board.size} Go board`}>
   <svg
-    class:size-9={board.size === 9}
-    class:size-13={board.size === 13}
-    class:size-19={board.size === 19}
     class="board"
     viewBox="0 0 100 100"
     role="group"
@@ -125,6 +126,14 @@
               r={Math.min(4.6, 40 / (board.size - 1))}
             />
           {/if}
+          {#if uncertainKeys.has(`${x},${y}`)}
+            <circle
+              class="uncertain"
+              cx={coordinate(x)}
+              cy={coordinate(y)}
+              r={Math.min(5.2, 46 / (board.size - 1))}
+            />
+          {/if}
         </g>
       {/each}
     {/each}
@@ -134,8 +143,7 @@
 <style>
   .board-viewport {
     width: 100%;
-    overflow-x: auto;
-    overscroll-behavior-inline: contain;
+    overflow: hidden;
     border-radius: 0.5rem;
     background: #d8a653;
     box-shadow: 0 0.2rem 0.8rem rgb(49 31 12 / 20%);
@@ -147,18 +155,6 @@
     min-width: 0;
     aspect-ratio: 1;
     touch-action: manipulation;
-  }
-
-  .board.size-9 {
-    min-width: 420px;
-  }
-
-  .board.size-13 {
-    min-width: 580px;
-  }
-
-  .board.size-19 {
-    min-width: 760px;
   }
 
   .wood {
@@ -183,6 +179,13 @@
 
   .tap-target {
     fill: transparent;
+  }
+
+  .uncertain {
+    fill: none;
+    pointer-events: none;
+    stroke: #c45c12;
+    stroke-width: 0.7;
   }
 
   .stone {

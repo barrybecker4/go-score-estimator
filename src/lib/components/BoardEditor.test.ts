@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createBoard } from '#lib/go/board';
+import { createBoard, updateStone } from '#lib/go/board';
 import type { BoardSize } from '#lib/go/types';
 import BoardEditor from './BoardEditor.svelte';
 
@@ -77,6 +77,17 @@ it('clamps arrow navigation at the board edge', async () => {
   await fireEvent.keyDown(first, { key: 'ArrowLeft' });
 
   expect(first).toHaveFocus();
+});
+
+it('marks an uncertain intersection for review', () => {
+  const board = updateStone(createBoard(9), { x: 0, y: 0 }, 'black');
+  const { container } = render(BoardEditor, { board, uncertain: ['0,0'] });
+
+  expect(
+    screen.getByRole('button', { name: 'Row 1, column 1: black, needs review' })
+  ).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Row 1, column 2: empty' })).toBeInTheDocument();
+  expect(container.querySelectorAll('.uncertain')).toHaveLength(1);
 });
 
 it('keeps one tab stop when the board becomes smaller', async () => {

@@ -14,6 +14,9 @@ export function detectBoardCorners(
 ): { corners: Quadrilateral; confident: boolean } {
   return usingMats((track) => {
     const source = track(cv.matFromImageData(image));
+    const wood = woodBoardCorners(cv, source, image.width, image.height);
+    if (wood) return { corners: wood, confident: true };
+
     const gray = track(new cv.Mat());
     const blurred = track(new cv.Mat());
     const edges = track(new cv.Mat());
@@ -52,6 +55,112 @@ export function detectBoardCorners(
 
     return selectCorners(candidates, image.width, image.height);
   });
+}
+
+function woodBoardCorners(
+  cv: CV,
+  source: Mat,
+  width: number,
+  height: number
+): Quadrilateral | null {
+  return usingMats((track) => {
+    const channels = track(new cv.MatVector());
+    cv.split(source, channels);
+    const red = channels.get(0);
+    const green = channels.get(1);
+    const blue = channels.get(2);
+    const warm = track(new cv.Mat());
+    const difference = track(new cv.Mat());
+    cv.subtract(red, blue, warm);
+    cv.absdiff(red, green, difference);
+
+    const masks = [
+      thresholdMask(cv, track, red, 109, false),
+      thresholdMask(cv, track, red, 220, true),
+      thresholdMask(cv, track, green, 99, false),
+      thresholdMask(cv, track, green, 210, true),
+      thresholdMask(cv, track, blue, 59, false),
+      thresholdMask(cv, track, blue, 180, true),
+      thresholdMask(cv, track, warm, 24, false),
+      thresholdMask(cv, track, difference, 40, true)
+    ];
+    const board = masks.reduce((combined, mask) => {
+      const next = track(new cv.Mat());
+      cv.bitwise_and(combined, mask, next);
+      return next;
+    });
+    if (cv.countNonZero(board) < width * height * 0.05) return null;
+
+    const kernelSize = oddKernel(Math.min(width, height) * 0.08);
+    const kernel = track(
+      cv.getStructuringElement(cv.MORPH_RECT, new cv.Size(kernelSize, kernelSize))
+    );
+    const closed = track(new cv.Mat());
+    cv.morphologyEx(board, closed, cv.MORPH_CLOSE, kernel);
+    const contours = track(new cv.MatVector());
+    const hierarchy = track(new cv.Mat());
+    cv.findContours(closed, contours, hierarchy, cv.RETR_EXTERNAL, cv.CHAIN_APPROX_SIMPLE);
+
+    let best: Mat | null = null;
+    let bestArea = 0;
+    for (let index = 0; index < contours.size(); index += 1) {
+      const contour = contours.get(index);
+      const area = cv.contourArea(contour);
+      if (area > bestArea) {
+        best?.delete();
+        best = contour;
+        bestArea = area;
+      } else {
+        contour.delete();
+      }
+    }
+    if (!best || bestArea < width * height * 0.12) {
+      best?.delete();
+      return null;
+    }
+
+    try {
+      const rect = cv.minAreaRect(best);
+      const ratio =
+        Math.max(rect.size.width, rect.size.height) / Math.min(rect.size.width, rect.size.height);
+      if (!Number.isFinite(ratio) || ratio > 1.45) return null;
+      const corners = orderCorners(cv.boxPoints(rect).map((point) => ({ x: point.x, y: point.y })));
+      return expandFromCenter(corners, 0.08);
+    } finally {
+      best.delete();
+    }
+  });
+}
+
+function thresholdMask(
+  cv: CV,
+  track: <TMat extends { delete(): void }>(value: TMat) => TMat,
+  source: Mat,
+  thresh: number,
+  inverse: boolean
+): Mat {
+  const mask = track(new cv.Mat());
+  cv.threshold(source, mask, thresh, 255, inverse ? cv.THRESH_BINARY_INV : cv.THRESH_BINARY);
+  return mask;
+}
+
+function oddKernel(size: number): number {
+  const rounded = Math.max(9, Math.round(size));
+  return rounded % 2 === 0 ? rounded + 1 : rounded;
+}
+
+function expandFromCenter(corners: Quadrilateral, factor: number): Quadrilateral {
+  const center = {
+    x: corners.reduce((sum, point) => sum + point.x, 0) / corners.length,
+    y: corners.reduce((sum, point) => sum + point.y, 0) / corners.length
+  };
+  const scale = 1 + factor;
+  return orderCorners(
+    corners.map((point) => ({
+      x: center.x + (point.x - center.x) * scale,
+      y: center.y + (point.y - center.y) * scale
+    }))
+  );
 }
 
 function edgeSupport(edges: Mat, corners: Quadrilateral): number {

@@ -4,15 +4,41 @@
   import ScorePanel from '#lib/components/ScorePanel.svelte';
   import { createBoard, selectBoardSize } from '#lib/go/board';
   import type { Board, BoardSize } from '#lib/go/types';
+  import { recognitionBoard, type StoneSample } from '#lib/vision/classify';
 
   const boardSizes: BoardSize[] = [9, 13, 19];
 
+  type EditorSnapshot = {
+    board: Board;
+    manual: string[];
+    uncertain: string[];
+  };
+
   let board = $state(createBoard(9));
-  let history = $state<Board[]>([]);
+  let history = $state<EditorSnapshot[]>([]);
+  let manual = $state<string[]>([]);
+  let uncertain = $state<string[]>([]);
 
   function updateBoard(nextBoard: Board) {
-    history = [...history, board];
+    const edited = changedPoints(board, nextBoard);
+    history = [...history, { board, manual, uncertain }];
+    manual = [...new Set([...manual, ...edited])];
+    uncertain = uncertain.filter((key) => !edited.includes(key));
     board = nextBoard;
+  }
+
+  function applyRecognition(recognition: { samples: StoneSample[][]; size: BoardSize }) {
+    const sameSize = recognition.size === board.size;
+    const source = sameSize ? board : createBoard(recognition.size);
+    const result = recognitionBoard(
+      source,
+      recognition.samples,
+      sameSize ? new Set(manual) : new Set()
+    );
+    history = [...history, { board, manual, uncertain }];
+    board = result.board;
+    manual = sameSize ? manual : [];
+    uncertain = result.uncertain.map((point) => `${point.x},${point.y}`);
   }
 
   function selectSize(size: BoardSize) {
@@ -21,14 +47,28 @@
 
     board = nextBoard;
     history = [];
+    manual = [];
+    uncertain = [];
   }
 
   function undo() {
     const previous = history.at(-1);
     if (!previous) return;
 
-    board = previous;
+    board = previous.board;
+    manual = previous.manual;
+    uncertain = previous.uncertain;
     history = history.slice(0, -1);
+  }
+
+  function changedPoints(before: Board, after: Board): string[] {
+    const keys: string[] = [];
+    for (let y = 0; y < before.size; y += 1) {
+      for (let x = 0; x < before.size; x += 1) {
+        if (before.intersections[y][x] !== after.intersections[y][x]) keys.push(`${x},${y}`);
+      }
+    }
+    return keys;
   }
 </script>
 
@@ -45,12 +85,13 @@
     <p class="eyebrow">Photo alignment and scoring</p>
     <h1>Go Score Estimator</h1>
     <p class="instructions">
-      Tap an intersection to cycle through black, white, and empty. Show the score for the position
-      in the editor.
+      Choose a board photo and straighten it. The size is read from the grid lines. Orange rings
+      mark uncertain intersections, not stones. Tap a point to correct it, then show the score.
     </p>
   </header>
 
-  <PhotoCapture boardSize={board.size} />
+  <PhotoCapture boardSize={board.size} onRecognize={applyRecognition} />
+  <ScorePanel {board} />
 
   <section class="controls" aria-label="Board controls">
     <fieldset>
@@ -76,8 +117,14 @@
     </button>
   </section>
 
-  <BoardEditor {board} onchange={updateBoard} />
-  <ScorePanel {board} />
+  {#if uncertain.length > 0}
+    <p class="review-note">
+      Orange rings are intersections the reader was unsure about. Tap one to set black, white, or
+      empty.
+    </p>
+  {/if}
+
+  <BoardEditor {board} {uncertain} onchange={updateBoard} />
 </main>
 
 <style>
@@ -135,7 +182,8 @@
     line-height: 1.05;
   }
 
-  .instructions {
+  .instructions,
+  .review-note {
     max-width: 34rem;
     margin: 0.65rem 0 0;
     color: #5f5547;

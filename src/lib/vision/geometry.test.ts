@@ -4,6 +4,7 @@ import {
   defaultCorners,
   fittedSize,
   isSelfIntersecting,
+  mapFromSquare,
   mapToSquare,
   minimumQuadScore,
   moveCorner,
@@ -34,6 +35,18 @@ describe('board outline geometry', () => {
       { x: 95, y: 76 },
       { x: 5, y: 76 }
     ]);
+  });
+
+  it('maps a straightened point back onto the photo', () => {
+    const origin = mapFromSquare(rectangle, 100, { x: 0, y: 0 });
+    const opposite = mapFromSquare(rectangle, 100, { x: 100, y: 100 });
+    const center = mapFromSquare(rectangle, 100, { x: 50, y: 50 });
+    expect(origin.x).toBeCloseTo(rectangle[0].x);
+    expect(origin.y).toBeCloseTo(rectangle[0].y);
+    expect(opposite.x).toBeCloseTo(rectangle[2].x);
+    expect(opposite.y).toBeCloseTo(rectangle[2].y);
+    expect(center.x).toBeCloseTo(60);
+    expect(center.y).toBeCloseTo(45);
   });
 
   it('rejects a corner move that twists the outline', () => {

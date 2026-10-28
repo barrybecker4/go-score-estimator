@@ -226,7 +226,7 @@
     margin: 0;
   }
 
-  div {
+  dl > div {
     display: flex;
     justify-content: space-between;
     gap: 1rem;

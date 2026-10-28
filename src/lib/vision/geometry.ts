@@ -127,6 +127,19 @@ export function mapToSquare(corners: Quadrilateral, side: number, point: ImagePo
   };
 }
 
+export function mapFromSquare(corners: Quadrilateral, side: number, point: ImagePoint): ImagePoint {
+  const inverse = invertHomography(squareHomography(corners, side));
+  const denominator = inverse[6] * point.x + inverse[7] * point.y + 1;
+  if (Math.abs(denominator) < 1e-8) {
+    throw new Error('The corners do not form a usable board outline.');
+  }
+
+  return {
+    x: (inverse[0] * point.x + inverse[1] * point.y + inverse[2]) / denominator,
+    y: (inverse[3] * point.x + inverse[4] * point.y + inverse[5]) / denominator
+  };
+}
+
 export function fittedSize(
   width: number,
   height: number,
@@ -174,6 +187,27 @@ function segmentsIntersect(
 
 function cross(ax: number, ay: number, bx: number, by: number): number {
   return ax * by - ay * bx;
+}
+
+function invertHomography(homography: number[]): number[] {
+  const [a, b, c, d, e, f, g, h] = homography;
+  const cofactor = [
+    e - f * h,
+    c * h - b,
+    b * f - c * e,
+    f * g - d,
+    a - c * g,
+    c * d - a * f,
+    d * h - e * g,
+    b * g - a * h,
+    a * e - b * d
+  ];
+  const determinant = a * cofactor[0] + b * cofactor[3] + c * cofactor[6];
+  if (Math.abs(determinant) < 1e-8) {
+    throw new Error('The corners do not form a usable board outline.');
+  }
+  const inverse = cofactor.map((value) => value / determinant);
+  return inverse.slice(0, 8).map((value) => value / inverse[8]);
 }
 
 function squareHomography(corners: Quadrilateral, side: number): number[] {
