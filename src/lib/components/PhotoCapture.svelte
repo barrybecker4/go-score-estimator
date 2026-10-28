@@ -131,9 +131,10 @@
     status = 'ready';
     message =
       'Drag each circle onto a corner of the wooden board, just outside the last grid line. Then choose Re-detect.';
-    document
-      .getElementById('board-alignment')
-      ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    document.getElementById('board-alignment')?.scrollIntoView({
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+      block: 'start'
+    });
   }
 
   function imageUrl(image: ImageData): string {

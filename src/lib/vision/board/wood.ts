@@ -1,12 +1,7 @@
 import type { CV, Mat } from '@techstark/opencv-js';
 import { orderCorners, type Quadrilateral } from '../geometry/quad';
 import { readPointPairs, usingMats } from '../opencv';
-import {
-  cornersPastOcclusion,
-  extendToBoardEdge,
-  snapToBoundary,
-  traceBoardEdges
-} from './edges';
+import { cornersPastOcclusion, extendToBoardEdge, snapToBoundary, traceBoardEdges } from './edges';
 
 export function woodBoardCorners(
   cv: CV,

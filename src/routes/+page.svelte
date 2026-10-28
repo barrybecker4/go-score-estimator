@@ -167,13 +167,12 @@
       if (controller.signal.aborted) return;
       chains = result.chains;
       overrides = {};
-      analysisMessage = '';
+      analysisMessage = 'Group reading finished.';
     } catch (error) {
       if (error instanceof DOMException && error.name === 'AbortError') return;
       if (controller.signal.aborted) return;
       chains = null;
-      analysisMessage =
-        error instanceof Error ? error.message : 'Group reading did not finish.';
+      analysisMessage = error instanceof Error ? error.message : 'Group reading did not finish.';
     }
   }
 
@@ -285,7 +284,14 @@
   />
 
   {#if analysisMessage && (step === 'review' || step === 'score')}
-    <p class="review-note" role="status">{analysisMessage}</p>
+    <p
+      class="review-note"
+      class:quiet={analysisMessage === 'Group reading finished.'}
+      role="status"
+      aria-busy={analysisMessage.startsWith('Checking')}
+    >
+      {analysisMessage}
+    </p>
   {/if}
 
   {#if markingGroups && unsureCount > 0}
@@ -341,8 +347,10 @@
   }
 
   :global(button),
-  :global(input) {
+  :global(input),
+  :global(label) {
     font: inherit;
+    touch-action: manipulation;
   }
 
   main {
@@ -485,6 +493,27 @@
   .undo:disabled {
     cursor: not-allowed;
     opacity: 0.45;
+  }
+
+  .quiet {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :global(*) {
+      scroll-behavior: auto !important;
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
   }
 
   @media (max-width: 24rem) {

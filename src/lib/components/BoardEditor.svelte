@@ -199,7 +199,7 @@
   .uncertain {
     fill: none;
     pointer-events: none;
-    stroke: #c45c12;
+    stroke: #7a2e08;
     stroke-width: 0.7;
   }
 
@@ -215,7 +215,7 @@
 
   .white {
     fill: #fafafa;
-    stroke: #555;
+    stroke: #3f3424;
   }
 
   .dead {
@@ -231,7 +231,7 @@
   .unsure-group {
     fill: none;
     pointer-events: none;
-    stroke: #7c3aed;
+    stroke: #5b21b6;
     stroke-width: 0.85;
     stroke-dasharray: 1.5 0.8;
   }

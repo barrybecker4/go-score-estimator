@@ -92,7 +92,10 @@ export function cornersPastOcclusion(
     onWood.map((corner, index) => {
       const tracedCorner = traced[index];
       const pulledIn = Math.hypot(tracedCorner.x - corner.x, tracedCorner.y - corner.y);
-      const nearOuter = Math.hypot(tracedCorner.x - outer[index].x, tracedCorner.y - outer[index].y);
+      const nearOuter = Math.hypot(
+        tracedCorner.x - outer[index].x,
+        tracedCorner.y - outer[index].y
+      );
       if (pulledIn <= 12 || nearOuter >= 40) return corner;
       return stepToward(tracedCorner, center, 3);
     })

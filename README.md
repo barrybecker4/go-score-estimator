@@ -1,38 +1,52 @@
-# go-score-estimator
+# Go Score Estimator
 
-Take a picture of a go board on your phone and then estimate the score.
+A phone-first web app for a finished Go game. Photograph the board or place the stones yourself, correct anything the reader got wrong, and see the score. Photos stay on the device.
 
 ## Prerequisites
 
 - Node.js 22.17 or newer
 - npm
 
-## Install
+## Scripts
 
 ```bash
 npm install
+npm run dev          # http://127.0.0.1:5173
+npm run check
+npm run lint
+npm run test:unit
+npm run test:e2e
+npm run build        # static site in build/
+npm run preview      # http://127.0.0.1:4173
 ```
 
-## Run locally
+`npm run build` writes a static site. The app has no server, account, database, or analytics.
 
-```bash
-npm run dev
-```
+## Offline and privacy
 
-Open http://localhost:5173.
+After the first online visit, the installed app caches its shell, the OpenCV script, and the life-and-death worker. Later visits can reload without a network.
 
-## Build
+Photos, the straightened preview, and the SGF file are kept only for the current session. They are not added to the offline cache.
 
-```bash
-npm run build
-```
+From the browser, add the app to the home screen. It opens in standalone mode.
 
-The static site is written to `build/`.
+## Scoring
 
-## Preview the production build
+Japanese territory is the default, with komi 6.5. Chinese area scoring is available, and choosing it does not change komi.
 
-```bash
-npm run preview
-```
+Japanese scoring needs the prisoners from the bowls. A photo cannot see those stones, so both prisoner fields start at 0. Dame and seki score for neither player.
 
-Open http://localhost:4173.
+Every stone and every alive or dead mark can be changed. The score matches the board on screen, including those corrections.
+
+## Photographing a board
+
+Use a finished 9×9, 13×13, or 19×19 game, photographed from above in ordinary, even light. Drag each circle onto a wooden corner, just outside the last grid line, and keep the table outside the outline.
+
+Orange rings are intersections the reader was unsure about. Purple dashed rings are groups it was unsure about. Tap a stone in a purple group to flip that whole group between alive and dead. Groups counted as dead look faded.
+
+## Limitations
+
+- Finished games only. There is no mid-game estimate and no move history.
+- There is no ONNX stone detector and no KataGo.
+- The first reading of corners, stones, and groups is a draft. An uncorrected photo is not a final score.
+- This repository does not include a 30-photo field study. The automated checks use synthetic positions and a phone-sized browser. Confirm a real photo on your own phone before relying on it.

@@ -149,7 +149,7 @@
         </label>
       {/if}
 
-      <p class="outcome">{outcome}</p>
+      <p class="outcome" role="status">{outcome}</p>
       <dl>
         <div>
           <dt>Black</dt>

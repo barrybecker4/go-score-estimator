@@ -1,9 +1,14 @@
 import type { GroupMark, Stone } from '#lib/go/types';
 
-export function intersectionLabel(x: number, y: number, stone: Stone, options: {
-  review?: boolean;
-  status?: GroupMark;
-}): string {
+export function intersectionLabel(
+  x: number,
+  y: number,
+  stone: Stone,
+  options: {
+    review?: boolean;
+    status?: GroupMark;
+  }
+): string {
   const review = options.review ? ', needs review' : '';
   const decision =
     options.status === 'alive'
