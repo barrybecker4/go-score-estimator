@@ -93,24 +93,32 @@ export function fitLines(
     const score = total / count;
     candidates.push({ offset, score, first, last });
   }
-  const anchored = candidates.filter(
-    (candidate) =>
-      candidate.first >= candidate.score * 0.35 && candidate.last >= candidate.score * 0.35
+  const support = (candidate: (typeof candidates)[number]) => {
+    const floor = candidate.score * 0.35;
+    const edgeVisible = candidate.first >= floor || candidate.last >= floor;
+    const left = candidate.offset;
+    const right = scores.length - 1 - (candidate.offset + span);
+    const centered = Math.abs(left - right) <= spacing * 2;
+    // One hidden edge is a stone-covered line. A comb shoved into one side,
+    // or with both edges empty, is a smaller board inside the frame.
+    if (edgeVisible && centered) return candidate.score;
+    return candidate.score * 0.25;
+  };
+  const best = candidates.reduce((bestScore, candidate) =>
+    support(candidate) > support(bestScore) ? candidate : bestScore
   );
-  const pool = anchored.length > 0 ? anchored : candidates;
-  const best = pool.reduce((bestScore, candidate) =>
-    candidate.score > bestScore.score ? candidate : bestScore
-  );
-  const balanced = pool
-    .filter((candidate) => candidate.score >= best.score * 0.88)
+  const bestSupport = support(best);
+  const balanced = candidates
+    .filter((candidate) => support(candidate) >= bestSupport * 0.88)
     .sort((left, right) => {
       const imbalance = (offset: number) =>
         Math.abs(offset - (scores.length - 1 - (offset + span)));
-      return imbalance(left.offset) - imbalance(right.offset) || right.score - left.score;
+      return imbalance(left.offset) - imbalance(right.offset) || support(right) - support(left);
     })[0];
   if (!balanced) return null;
   const imbalance = (offset: number) => Math.abs(offset - (scores.length - 1 - (offset + span)));
-  return imbalance(best.offset) - imbalance(balanced.offset) >= spacing ? balanced : best;
+  const chosen = imbalance(best.offset) - imbalance(balanced.offset) >= spacing ? balanced : best;
+  return { offset: chosen.offset, score: support(chosen) };
 }
 
 function autocorrelation(values: Float64Array): Float64Array {

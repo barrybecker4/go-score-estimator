@@ -128,6 +128,26 @@ describe('board grid', () => {
     expect(corners?.[2].y).toBeLessThan(250);
   });
 
+  it('keeps a 19 board when stones hide the bottom lines', () => {
+    const size: BoardSize = 19;
+    const side = 480;
+    const margin = 0.5;
+    const image = drawGrid(size, side, margin, emptyStones(size));
+    const spacing = side / (size - 1 + margin * 2);
+    const origin = margin * spacing;
+    const coverFrom = origin + 14 * spacing;
+    for (let y = Math.floor(coverFrom); y < side; y += 1) {
+      for (let x = 0; x < side; x += 1) paint(image, x, y, wood);
+    }
+
+    const grid = locateGrid(image);
+
+    expect(grid?.size).toBe(19);
+    grid?.ys.forEach((position, index) => {
+      expect(Math.abs(position - (origin + index * spacing))).toBeLessThan(2);
+    });
+  });
+
   it('returns no grid when the image has no lines', () => {
     const image = blank(120, wood);
     expect(locateGrid(image)).toBeNull();
