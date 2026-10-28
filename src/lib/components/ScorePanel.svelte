@@ -1,18 +1,28 @@
 <script lang="ts">
+  import { toSgf } from '#lib/go/sgf';
   import { scorePosition } from '#lib/go/scoring';
   import type { Board, Point, Ruleset } from '#lib/go/types';
 
-  let { board, deadPoints = [] }: { readonly board: Board; deadPoints?: readonly Point[] } =
-    $props();
+  let {
+    board,
+    deadPoints = [],
+    active = false,
+    resetToken = 0
+  }: {
+    readonly board: Board;
+    deadPoints?: readonly Point[];
+    active?: boolean;
+    resetToken?: number;
+  } = $props();
 
-  let visible = $state(false);
   let ruleset = $state<Ruleset>('japanese');
   let komi = $state(6.5);
   let capturedBlack = $state(0);
   let capturedWhite = $state(0);
+  let appliedReset = 0;
 
   const result = $derived(
-    visible
+    active
       ? scorePosition(board, {
           ruleset,
           komi,
@@ -21,6 +31,48 @@
         })
       : null
   );
+  const areaLabel = $derived(ruleset === 'chinese' ? 'Area' : 'Territory');
+  const deadBlack = $derived(
+    deadPoints.filter((point) => board.intersections[point.y]?.[point.x] === 'black').length
+  );
+  const deadWhite = $derived(
+    deadPoints.filter((point) => board.intersections[point.y]?.[point.x] === 'white').length
+  );
+
+  $effect(() => {
+    if (resetToken === appliedReset) return;
+    appliedReset = resetToken;
+    if (resetToken === 0) return;
+    ruleset = 'japanese';
+    komi = 6.5;
+    capturedBlack = 0;
+    capturedWhite = 0;
+  });
+
+  async function saveSgf() {
+    const text = toSgf({
+      board,
+      ruleset,
+      komi,
+      deadPoints,
+      captured: { black: capturedBlack, white: capturedWhite }
+    });
+    const file = new File([text], 'position.sgf', { type: 'application/x-go-sgf' });
+    if (navigator.share && navigator.canShare?.({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file], title: 'Go position' });
+        return;
+      } catch (error) {
+        if (error instanceof DOMException && error.name === 'AbortError') return;
+      }
+    }
+    const url = URL.createObjectURL(new Blob([text], { type: 'application/x-go-sgf' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'position.sgf';
+    link.click();
+    URL.revokeObjectURL(url);
+  }
 
   function setNumber(value: string, fallback = 0): number {
     const next = Number(value);
@@ -39,12 +91,8 @@
   });
 </script>
 
-<section class="score" aria-label="Score">
-  <button type="button" onclick={() => (visible = !visible)}>
-    {visible ? 'Hide score' : 'Show score'}
-  </button>
-
-  {#if result}
+{#if result}
+  <section class="score" aria-label="Score">
     <div class="details">
       <fieldset>
         <legend>Rules</legend>
@@ -120,8 +168,12 @@
           <dd>{result.black.stones} black, {result.white.stones} white</dd>
         </div>
         <div>
-          <dt>Territory</dt>
+          <dt>{areaLabel}</dt>
           <dd>{result.black.territory} black, {result.white.territory} white</dd>
+        </div>
+        <div>
+          <dt>Dead stones</dt>
+          <dd>{deadBlack} black, {deadWhite} white</dd>
         </div>
         <div>
           <dt>Prisoners</dt>
@@ -139,14 +191,17 @@
       <p class="note">
         Groups marked dead are removed before scoring. Unsure groups use the best guess shown on the
         board until you flip them.
-        {#if ruleset === 'japanese'}
-          Japanese scoring also needs the captured stones from the bowls; a photo does not show
-          them.
+        {#if ruleset === 'chinese'}
+          Chinese scoring counts living stones plus the empty points they surround.
+        {:else}
+          Japanese scoring counts territory, not living stones. Add the captured stones from the
+          bowls; a photo does not show them.
         {/if}
       </p>
+      <button type="button" onclick={saveSgf}>Save SGF</button>
     </div>
-  {/if}
-</section>
+  </section>
+{/if}
 
 <style>
   .score {

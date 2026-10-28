@@ -2,14 +2,13 @@
   import type { BoardSize } from '#lib/go/types';
   import { lowConfidenceThreshold, readBoard, type StoneSample } from '#lib/vision/classify';
   import { detectBoardCorners } from '#lib/vision/corners';
+  import { warpSide, type Quadrilateral } from '#lib/vision/geometry';
   import {
-    isSelfIntersecting,
-    mapFromSquare,
-    orderCorners,
-    warpSide,
-    type Quadrilateral
-  } from '#lib/vision/geometry';
-  import { gridFrame, gridOutline, locateGrid } from '#lib/vision/grid';
+    cornersForBoard,
+    gridRegionFromCorners,
+    locateGrid,
+    type GridRegion
+  } from '#lib/vision/grid';
   import { decodePhoto } from '#lib/vision/image';
   import { loadOpenCv } from '#lib/vision/opencv';
   import { warpBoard } from '#lib/vision/warp';
@@ -17,10 +16,16 @@
 
   let {
     boardSize,
-    onRecognize = () => {}
+    view = 'capture',
+    resetToken = 0,
+    onRecognize = () => {},
+    onPhotoChange = () => {}
   }: {
     boardSize: BoardSize;
+    view?: 'capture' | 'align' | 'closed';
+    resetToken?: number;
     onRecognize?: (recognition: { samples: StoneSample[][]; size: BoardSize }) => void;
+    onPhotoChange?: (loaded: boolean) => void;
   } = $props();
 
   let status = $state<'idle' | 'working' | 'ready' | 'error'>('idle');
@@ -33,6 +38,30 @@
   let imageWidth = $state(0);
   let imageHeight = $state(0);
   let imageData: ImageData | null = null;
+  let boardRegion: GridRegion | undefined;
+  let appliedReset = 0;
+
+  $effect(() => {
+    if (resetToken === appliedReset) return;
+    appliedReset = resetToken;
+    if (resetToken === 0) return;
+    clearPhoto();
+  });
+
+  function clearPhoto() {
+    imageData = null;
+    previewUrl = '';
+    corners = null;
+    warpedUrl = '';
+    recognized = false;
+    reviewCount = 0;
+    imageWidth = 0;
+    imageHeight = 0;
+    boardRegion = undefined;
+    status = 'idle';
+    message = '';
+    onPhotoChange(false);
+  }
 
   async function choosePhoto(event: Event) {
     const input = event.currentTarget;
@@ -58,10 +87,13 @@
       const cv = await loadOpenCv();
       message = 'Finding the board…';
       const detected = detectBoardCorners(cv, photo.imageData);
-      const framed = gridFrame(photo.imageData);
-      corners = framed ?? detected.corners;
+      boardRegion = detected.confident ? gridRegionFromCorners(detected.corners) : undefined;
+      const grid = locateGrid(photo.imageData, boardRegion);
+      corners =
+        cornersForBoard(grid, detected.confident ? detected.corners : null) ?? detected.corners;
       status = 'ready';
-      if (detected.confident || framed) {
+      onPhotoChange(true);
+      if (detected.confident || grid) {
         message = 'Board outline found.';
         await straighten();
       } else {
@@ -73,6 +105,7 @@
       previewUrl = '';
       corners = null;
       status = 'error';
+      onPhotoChange(false);
       message =
         error instanceof Error
           ? error.message
@@ -88,25 +121,7 @@
 
     try {
       const cv = await loadOpenCv();
-      const side = warpSide(19);
-      let active = current;
-      let warped = warpBoard(cv, imageData, active, side);
-      let snapped = snapCorners(warped, active, side);
-      if (snapped && !snapWithinReach(snapped, active, imageData.width, imageData.height)) {
-        snapped = null;
-      }
-      if (!snapped) {
-        const framed = gridFrame(imageData);
-        if (framed && framed !== active) {
-          active = framed;
-          warped = warpBoard(cv, imageData, active, side);
-          snapped = snapCorners(warped, active, side) ?? framed;
-        }
-      }
-      if (snapped) {
-        corners = snapped;
-        if (snapped !== active) warped = warpBoard(cv, imageData, snapped, side);
-      }
+      const warped = warpBoard(cv, imageData, current, warpSide(19));
       warpedUrl = imageUrl(warped);
       try {
         const read = readBoard(warped, boardSize);
@@ -133,35 +148,6 @@
     }
   }
 
-  function snapWithinReach(
-    next: Quadrilateral,
-    current: Quadrilateral,
-    width: number,
-    height: number
-  ): boolean {
-    const limit = Math.max(width, height) * 0.22;
-    return next.every(
-      (corner, index) =>
-        Math.hypot(corner.x - current[index].x, corner.y - current[index].y) <= limit
-    );
-  }
-
-  function snapCorners(
-    warped: ImageData,
-    current: Quadrilateral,
-    side: number
-  ): Quadrilateral | null {
-    const grid = locateGrid(warped);
-    if (!grid) return null;
-    if (grid.xs.at(-1)! - grid.xs[0] < side * 0.5 || grid.ys.at(-1)! - grid.ys[0] < side * 0.5) {
-      return null;
-    }
-    const outline = orderCorners(
-      gridOutline(grid).map((point) => mapFromSquare(current, side, point))
-    );
-    return isSelfIntersecting(outline) ? null : outline;
-  }
-
   function realign() {
     status = 'ready';
     message =
@@ -182,60 +168,74 @@
   }
 </script>
 
-<section class="photo" id="board-alignment" aria-label="Photo alignment">
-  <label class="file">
-    Board photo
-    <input type="file" accept="image/*" capture="environment" onchange={choosePhoto} />
-  </label>
-  <p class="help">
-    Put each circle on a corner of the wooden board, just outside the last grid line. Keep the table
-    outside the outline. The photo stays on this device.
-  </p>
+{#if view !== 'closed'}
+  <section class="photo" id="board-alignment" aria-label="Photo alignment">
+    {#if view === 'capture'}
+      <label class="file">
+        Board photo
+        <input type="file" accept="image/*" capture="environment" onchange={choosePhoto} />
+      </label>
+      <p class="help">
+        Choose a photo of a finished board, or place the stones yourself. The photo stays on this
+        device.
+      </p>
+    {:else}
+      <p class="help">
+        Put each circle on a corner of the wooden board, just outside the last grid line. Keep the
+        table outside the outline.
+      </p>
+    {/if}
 
-  {#if message}
-    <p
-      class="status"
-      class:error={status === 'error'}
-      role={status === 'error' ? 'alert' : 'status'}
-    >
-      {message}
-    </p>
-  {/if}
+    {#if message}
+      <p
+        class="status"
+        class:error={status === 'error'}
+        role={status === 'error' ? 'alert' : 'status'}
+      >
+        {message}
+      </p>
+    {/if}
 
-  {#if previewUrl && corners}
-    <CornerEditor
-      imageUrl={previewUrl}
-      width={imageWidth}
-      height={imageHeight}
-      {corners}
-      onchange={(next) => (corners = next)}
-    />
-    <div class="actions">
-      <button class="straighten" type="button" onclick={straighten} disabled={status === 'working'}>
-        {warpedUrl ? 'Re-detect' : 'Straighten board'}
-      </button>
-      <button class="straighten" type="button" onclick={realign} disabled={status === 'working'}>
-        Re-align
-      </button>
-    </div>
-  {/if}
+    {#if view === 'align' && previewUrl && corners}
+      <CornerEditor
+        imageUrl={previewUrl}
+        width={imageWidth}
+        height={imageHeight}
+        {corners}
+        onchange={(next) => (corners = next)}
+      />
+      <div class="actions">
+        <button
+          class="straighten"
+          type="button"
+          onclick={straighten}
+          disabled={status === 'working'}
+        >
+          {warpedUrl ? 'Re-detect' : 'Straighten board'}
+        </button>
+        <button class="straighten" type="button" onclick={realign} disabled={status === 'working'}>
+          Re-align
+        </button>
+      </div>
+    {/if}
 
-  {#if warpedUrl}
-    <figure>
-      <img src={warpedUrl} alt="Straightened board" />
-      <figcaption>
-        {#if recognized}
-          Stones from the photo are on the editor.
-          {#if reviewCount > 0}
-            Orange rings need review.
+    {#if view === 'align' && warpedUrl}
+      <figure>
+        <img src={warpedUrl} alt="Straightened board" />
+        <figcaption>
+          {#if recognized}
+            Stones from the photo are on the editor.
+            {#if reviewCount > 0}
+              Orange rings need review.
+            {/if}
+          {:else}
+            Straightened preview. The stones could not be read, so place them on the editor.
           {/if}
-        {:else}
-          Straightened preview. The stones could not be read, so place them on the editor.
-        {/if}
-      </figcaption>
-    </figure>
-  {/if}
-</section>
+        </figcaption>
+      </figure>
+    {/if}
+  </section>
+{/if}
 
 <style>
   .photo {

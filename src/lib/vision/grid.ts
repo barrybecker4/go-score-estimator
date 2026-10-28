@@ -9,9 +9,11 @@ export type LocatedGrid = {
 
 const boardSizes: BoardSize[] = [9, 13, 19];
 
-export function locateGrid(image: ImageData): LocatedGrid | null {
-  const horizontal = smooth(ridgeScores(image, 'x'));
-  const vertical = smooth(ridgeScores(image, 'y'));
+export type GridRegion = { left: number; top: number; right: number; bottom: number };
+
+export function locateGrid(image: ImageData, region?: GridRegion): LocatedGrid | null {
+  const horizontal = smooth(ridgeScores(image, 'x', region));
+  const vertical = smooth(ridgeScores(image, 'y', region));
   const xSpacing = dominantSpacing(horizontal);
   const ySpacing = dominantSpacing(vertical);
   if (!xSpacing || !ySpacing) return null;
@@ -25,8 +27,6 @@ export function locateGrid(image: ImageData): LocatedGrid | null {
 
   const xPeriod = xSpacing.spacing;
   const yPeriod = ySpacing.spacing;
-  const fromLines = gridFromRuns(horizontal, vertical, xPeriod, yPeriod);
-  if (fromLines) return fromLines;
 
   const fitted: {
     size: BoardSize;
@@ -53,19 +53,26 @@ export function locateGrid(image: ImageData): LocatedGrid | null {
   }
 
   const bestScore = Math.max(0, ...fitted.map((candidate) => candidate.score));
-  const best = fitted
-    .filter((candidate) => candidate.score >= bestScore * 0.65)
-    .sort((left, right) => left.margin - right.margin || right.score - left.score)[0];
+  const fullFrame = fitted.filter(
+    (candidate) => candidate.margin <= 2 && candidate.score >= bestScore * 0.4
+  );
+  const contenders =
+    fullFrame.length > 0
+      ? fullFrame
+      : fitted.filter((candidate) => candidate.score >= bestScore * 0.65);
+  const best = contenders.sort(
+    (left, right) => left.margin - right.margin || right.score - left.score
+  )[0];
   if (!best) return null;
   return {
     size: best.size,
-    xs: Array.from({ length: best.size }, (_, index) => best.xOffset + index * xPeriod),
-    ys: Array.from({ length: best.size }, (_, index) => best.yOffset + index * yPeriod)
+    xs: refineLines(horizontal, best.xOffset, best.size, xPeriod),
+    ys: refineLines(vertical, best.yOffset, best.size, yPeriod)
   };
 }
 
-export function gridFrame(image: ImageData): Quadrilateral | null {
-  const grid = locateGrid(image);
+export function gridFrame(image: ImageData, region?: GridRegion): Quadrilateral | null {
+  const grid = locateGrid(image, region);
   if (!grid) return null;
   const outline = orderCorners(
     gridOutline(grid).map((point) => ({
@@ -74,6 +81,70 @@ export function gridFrame(image: ImageData): Quadrilateral | null {
     }))
   );
   return isSelfIntersecting(outline) ? null : outline;
+}
+
+export function cornersForBoard(
+  grid: LocatedGrid | null,
+  wood: Quadrilateral | null
+): Quadrilateral | null {
+  if (!grid) return wood;
+  if (wood && (woodFitsGrid(wood, grid) || gridLiesInsideBoard(wood, grid))) return wood;
+  const outline = gridOutline(grid);
+  return wood ? clampOutline(outline, wood) : outline;
+}
+
+function gridLiesInsideBoard(wood: Quadrilateral, grid: LocatedGrid): boolean {
+  const box = boundsOf(wood);
+  const spanX = grid.xs[grid.xs.length - 1] - grid.xs[0];
+  const spanY = grid.ys[grid.ys.length - 1] - grid.ys[0];
+  if (spanX <= 0 || spanY <= 0) return false;
+  const scaleX = (box.right - box.left) / spanX;
+  const scaleY = (box.bottom - box.top) / spanY;
+  return scaleX >= 1 && scaleX <= 1.9 && scaleY >= 1 && scaleY <= 1.9;
+}
+
+function woodFitsGrid(wood: Quadrilateral, grid: LocatedGrid): boolean {
+  const box = boundsOf(wood);
+  const spacing = (grid.xs[1] - grid.xs[0] + (grid.ys[1] - grid.ys[0])) / 2;
+  if (!(spacing > 0)) return false;
+  const insets = [
+    grid.xs[0] - box.left,
+    box.right - grid.xs[grid.xs.length - 1],
+    grid.ys[0] - box.top,
+    box.bottom - grid.ys[grid.ys.length - 1]
+  ];
+  const plausible = insets.filter((inset) => inset >= spacing * 0.2 && inset <= spacing * 2).length;
+  if (plausible === 4) return true;
+
+  const inside =
+    grid.ys.filter((position) => position >= box.top && position <= box.bottom).length +
+    grid.xs.filter((position) => position >= box.left && position <= box.right).length;
+  const positive = insets.filter((inset) => inset > 0).sort((left, right) => left - right);
+  const median = positive[Math.floor((positive.length - 1) / 2)] ?? 0;
+  return (
+    inside >= (grid.xs.length + grid.ys.length) * 0.75 &&
+    median >= spacing * 0.35 &&
+    median <= spacing * 1.7
+  );
+}
+
+function clampOutline(outline: Quadrilateral, wood: Quadrilateral): Quadrilateral {
+  const box = boundsOf(wood);
+  return orderCorners(
+    outline.map((point) => ({
+      x: Math.min(box.right, Math.max(box.left, point.x)),
+      y: Math.min(box.bottom, Math.max(box.top, point.y))
+    }))
+  );
+}
+
+function boundsOf(corners: Quadrilateral): GridRegion {
+  return {
+    left: Math.min(...corners.map((point) => point.x)),
+    right: Math.max(...corners.map((point) => point.x)),
+    top: Math.min(...corners.map((point) => point.y)),
+    bottom: Math.max(...corners.map((point) => point.y))
+  };
 }
 
 export function gridOutline(grid: LocatedGrid): Quadrilateral {
@@ -91,7 +162,19 @@ export function gridOutline(grid: LocatedGrid): Quadrilateral {
   ];
 }
 
-function ridgeScores(image: ImageData, axis: 'x' | 'y'): Float64Array {
+export function gridRegionFromCorners(corners: Quadrilateral): GridRegion {
+  const box = boundsOf(corners);
+  const insetX = (box.right - box.left) * 0.03;
+  const insetY = (box.bottom - box.top) * 0.03;
+  return {
+    left: box.left + insetX,
+    top: box.top + insetY,
+    right: box.right - insetX,
+    bottom: box.bottom - insetY
+  };
+}
+
+function ridgeScores(image: ImageData, axis: 'x' | 'y', region?: GridRegion): Float64Array {
   const length = axis === 'x' ? image.width : image.height;
   const scores = new Float64Array(length);
   const gap = Math.max(2, Math.round(Math.min(image.width, image.height) / 180));
@@ -106,7 +189,11 @@ function ridgeScores(image: ImageData, axis: 'x' | 'y'): Float64Array {
         axis === 'x' ? luma(image, position - gap, cross) : luma(image, cross, position - gap);
       const after =
         axis === 'x' ? luma(image, position + gap, cross) : luma(image, cross, position + gap);
-      if (before - center > 10 && after - center > 10 && center > 12) count += 1;
+      const x = axis === 'x' ? position : cross;
+      const y = axis === 'x' ? cross : position;
+      if (before - center > 10 && after - center > 10 && center > 12 && inRegion(region, x, y)) {
+        count += 1;
+      }
     }
     scores[position] = count;
   }
@@ -132,98 +219,57 @@ function dominantSpacing(scores: Float64Array): { spacing: number; quality: numb
   return null;
 }
 
-function gridFromRuns(
-  horizontal: Float64Array,
-  vertical: Float64Array,
-  xPeriod: number,
-  yPeriod: number
-): LocatedGrid | null {
-  const xRun = strongRun(horizontal, xPeriod);
-  const yRun = strongRun(vertical, yPeriod);
-  if (!xRun || !yRun) return null;
-  const size = sizeFromCount(xRun.count);
-  if (!size || size !== sizeFromCount(yRun.count)) return null;
-  const fittedX = fitLines(horizontal, size, xPeriod);
-  const fittedY = fitLines(vertical, size, yPeriod);
-  if (!fittedX || !fittedY) return null;
-  return {
-    size,
-    xs: spanLines(xRun, fittedX.offset, size, xPeriod, horizontal.length),
-    ys: spanLines(yRun, fittedY.offset, size, yPeriod, vertical.length)
-  };
-}
-
-function spanLines(
-  run: { start: number; count: number },
+function refineLines(
+  scores: Float64Array,
   offset: number,
-  size: number,
-  spacing: number,
-  length: number
+  count: number,
+  spacing: number
 ): number[] {
-  const runEnd = run.start + (run.count - 1) * spacing;
-  const fittedEnd = offset + (size - 1) * spacing;
-  let start = Math.min(offset, run.start);
-  let end = Math.max(fittedEnd, runEnd);
-  if (offset - start < spacing * 0.75 && end - fittedEnd < spacing * 0.75) {
-    start = offset;
-    end = fittedEnd;
-  }
-  const step = size > 1 ? (end - start) / (size - 1) : spacing;
-  if (step > spacing * 1.2 || step < spacing * 0.85 || end >= length || start < 0) {
-    start = offset;
-    end = fittedEnd;
-  }
-  const used = size > 1 ? (end - start) / (size - 1) : 0;
-  return Array.from({ length: size }, (_, index) => start + index * used);
-}
-
-function sizeFromCount(count: number): BoardSize | null {
-  if (count >= 17 && count <= 21) return 19;
-  if (count >= 11 && count <= 14) return 13;
-  if (count >= 8 && count <= 10) return 9;
-  return null;
-}
-
-function strongRun(scores: Float64Array, spacing: number): { start: number; count: number } | null {
-  if (spacing < 4) return null;
-  let bestOffset = 0;
-  let bestMean = -1;
-  for (let offset = 0; offset < spacing; offset += 0.5) {
-    let total = 0;
-    let count = 0;
-    for (let position = offset; position < scores.length; position += spacing) {
-      total += nearbyScore(scores, position);
-      count += 1;
+  const fallback = Array.from({ length: count }, (_, index) => offset + index * spacing);
+  const window = spacing * 0.35;
+  const samples: { index: number; position: number; weight: number }[] = [];
+  for (let index = 0; index < count; index += 1) {
+    const predicted = offset + index * spacing;
+    const start = Math.max(0, Math.round(predicted - window));
+    const end = Math.min(scores.length - 1, Math.round(predicted + window));
+    let position = predicted;
+    let weight = -1;
+    for (let cursor = start; cursor <= end; cursor += 1) {
+      if (scores[cursor] > weight) {
+        weight = scores[cursor];
+        position = cursor;
+      }
     }
-    if (count >= 8 && total / count > bestMean) {
-      bestMean = total / count;
-      bestOffset = offset;
-    }
+    if (weight > 0) samples.push({ index, position, weight });
   }
-  if (bestMean <= 0) return null;
+  if (samples.length < count * 0.6) return fallback;
 
-  const samples: { position: number; score: number }[] = [];
-  for (let position = bestOffset; position < scores.length; position += spacing) {
-    samples.push({ position, score: nearbyScore(scores, position) });
+  let weightSum = 0;
+  let indexSum = 0;
+  let positionSum = 0;
+  let indexSquare = 0;
+  let indexPosition = 0;
+  for (const sample of samples) {
+    weightSum += sample.weight;
+    indexSum += sample.weight * sample.index;
+    positionSum += sample.weight * sample.position;
+    indexSquare += sample.weight * sample.index * sample.index;
+    indexPosition += sample.weight * sample.index * sample.position;
   }
-  const peak = samples.reduce((best, sample) => Math.max(best, sample.score), 0);
-  if (peak <= 0) return null;
-  const strong = samples.map((sample) => sample.score >= peak * 0.4);
-  const start = strong.findIndex(Boolean);
-  if (start < 0) return null;
-  let end = strong.length - 1;
-  while (end > start && !strong[end]) end -= 1;
-  return { start: samples[start].position, count: end - start + 1 };
-}
-
-function nearbyScore(scores: Float64Array, position: number): number {
-  const center = Math.round(position);
-  let best = 0;
-  for (let delta = -2; delta <= 2; delta += 1) {
-    const index = center + delta;
-    if (index >= 0 && index < scores.length) best = Math.max(best, scores[index]);
+  const denominator = weightSum * indexSquare - indexSum * indexSum;
+  if (denominator === 0 || weightSum === 0) return fallback;
+  const step = (weightSum * indexPosition - indexSum * positionSum) / denominator;
+  const start = (positionSum - step * indexSum) / weightSum;
+  const end = start + (count - 1) * step;
+  if (
+    step < spacing * 0.85 ||
+    step > spacing * 1.15 ||
+    start < -spacing ||
+    end > scores.length - 1 + spacing
+  ) {
+    return fallback;
   }
-  return best;
+  return Array.from({ length: count }, (_, index) => start + index * step);
 }
 
 function fitLines(
@@ -234,19 +280,30 @@ function fitLines(
   const span = (count - 1) * spacing;
   const maxOffset = scores.length - 1 - span;
   if (maxOffset < 0) return null;
-  const candidates: { offset: number; score: number }[] = [];
+  const candidates: { offset: number; score: number; first: number; last: number }[] = [];
   for (let offset = 0; offset <= maxOffset + 0.001; offset += 0.5) {
     let total = 0;
+    let first = 0;
+    let last = 0;
     for (let index = 0; index < count; index += 1) {
       const position = Math.round(offset + index * spacing);
-      total += scores[Math.max(0, Math.min(scores.length - 1, position))];
+      const score = scores[Math.max(0, Math.min(scores.length - 1, position))];
+      total += score;
+      if (index === 0) first = score;
+      if (index === count - 1) last = score;
     }
-    candidates.push({ offset, score: total / count });
+    const score = total / count;
+    candidates.push({ offset, score, first, last });
   }
-  const best = candidates.reduce((bestScore, candidate) =>
+  const anchored = candidates.filter(
+    (candidate) =>
+      candidate.first >= candidate.score * 0.35 && candidate.last >= candidate.score * 0.35
+  );
+  const pool = anchored.length > 0 ? anchored : candidates;
+  const best = pool.reduce((bestScore, candidate) =>
     candidate.score > bestScore.score ? candidate : bestScore
   );
-  const balanced = candidates
+  const balanced = pool
     .filter((candidate) => candidate.score >= best.score * 0.88)
     .sort((left, right) => {
       const imbalance = (offset: number) =>
@@ -294,6 +351,11 @@ function smooth(values: Float64Array): Float64Array {
     smoothed[index] = (before + values[index] * 2 + after) / 4;
   }
   return smoothed;
+}
+
+function inRegion(region: GridRegion | undefined, x: number, y: number): boolean {
+  if (!region) return true;
+  return x >= region.left && x <= region.right && y >= region.top && y <= region.bottom;
 }
 
 function luma(image: ImageData, x: number, y: number): number {

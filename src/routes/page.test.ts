@@ -9,9 +9,20 @@ vi.mock('#lib/workers/ownership-client', () => ({
 
 afterEach(cleanup);
 
+async function placeStones() {
+  await fireEvent.click(screen.getByRole('button', { name: 'Place stones' }));
+}
+
+async function openScore() {
+  await placeStones();
+  await fireEvent.click(screen.getByRole('button', { name: 'Review groups' }));
+  await fireEvent.click(screen.getByRole('button', { name: 'See score' }));
+}
+
 describe('manual position editor', () => {
   it('undo restores the previous matrix', async () => {
     render(Page);
+    await placeStones();
 
     await fireEvent.click(screen.getByRole('button', { name: 'Row 1, column 1: empty' }));
     expect(screen.getByRole('button', { name: 'Row 1, column 1: black' })).toBeInTheDocument();
@@ -22,6 +33,7 @@ describe('manual position editor', () => {
 
   it('creates an empty board when a different size is selected', async () => {
     render(Page);
+    await placeStones();
 
     await fireEvent.click(screen.getByRole('button', { name: 'Row 1, column 1: empty' }));
     await fireEvent.click(screen.getByRole('radio', { name: '13×13' }));
@@ -33,14 +45,33 @@ describe('manual position editor', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('shows the score for the edited position', async () => {
+  it('shows the Japanese score for an empty board', async () => {
     render(Page);
-
-    await fireEvent.click(screen.getByRole('button', { name: 'Show score' }));
+    await openScore();
 
     expect(screen.getByText('White wins by 6.5')).toBeInTheDocument();
     expect(screen.queryByText('The game is a tie')).not.toBeInTheDocument();
     expect(screen.getByRole('radio', { name: 'Japanese territory' })).toBeChecked();
+    expect(screen.getByLabelText('Captured black stones')).toBeInTheDocument();
+    expect(screen.getByText('Dead stones').parentElement).toHaveTextContent('0 black, 0 white');
+  });
+
+  it('recalculates when the rules or komi change', async () => {
+    render(Page);
+    await openScore();
+
+    await fireEvent.click(screen.getByRole('radio', { name: 'Chinese area' }));
+    expect(screen.queryByLabelText('Captured black stones')).not.toBeInTheDocument();
+    expect(screen.getByText('Area')).toBeInTheDocument();
+
+    await fireEvent.click(screen.getByRole('radio', { name: 'Japanese territory' }));
+    await fireEvent.input(screen.getByLabelText('Komi'), { target: { value: '0.5' } });
+    expect(screen.getByText('White wins by 0.5')).toBeInTheDocument();
+
+    await fireEvent.input(screen.getByLabelText('Captured white stones'), {
+      target: { value: '3' }
+    });
+    expect(screen.getByText('Black wins by 2.5')).toBeInTheDocument();
   });
 
   it('keeps the editor available when the selected file is not an image', async () => {
@@ -51,17 +82,16 @@ describe('manual position editor', () => {
     await fireEvent.change(input, { target: { files: [file] } });
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Choose an image file.');
+    await placeStones();
     expect(screen.getByRole('group', { name: '9 by 9 editable board' })).toBeInTheDocument();
   });
 
   it('marks a whole chain dead and lets one tap flip it', async () => {
     render(Page);
+    await placeStones();
 
     await fireEvent.click(screen.getByRole('button', { name: 'Row 1, column 1: empty' }));
     await fireEvent.click(screen.getByRole('button', { name: 'Row 1, column 2: empty' }));
-    await fireEvent.click(screen.getByRole('button', { name: 'Show score' }));
-    expect(screen.getByText('Black wins by 72.5')).toBeInTheDocument();
-
     await fireEvent.click(screen.getByRole('button', { name: 'Review groups' }));
 
     expect(
@@ -70,8 +100,11 @@ describe('manual position editor', () => {
     expect(
       screen.getByRole('button', { name: 'Row 1, column 2: black, dead' })
     ).toBeInTheDocument();
-    expect(screen.getByText('White wins by 8.5')).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Group review' })).not.toBeInTheDocument();
+
+    await fireEvent.click(screen.getByRole('button', { name: 'See score' }));
+    expect(screen.getByText('White wins by 8.5')).toBeInTheDocument();
+    expect(screen.getByText('Dead stones').parentElement).toHaveTextContent('2 black, 0 white');
 
     await fireEvent.click(screen.getByRole('button', { name: 'Row 1, column 1: black, dead' }));
 
@@ -82,5 +115,59 @@ describe('manual position editor', () => {
       screen.getByRole('button', { name: 'Row 1, column 2: black, alive' })
     ).toBeInTheDocument();
     expect(screen.getByText('Black wins by 72.5')).toBeInTheDocument();
+  });
+
+  it('keeps stones and group choices when moving backward', async () => {
+    render(Page);
+    await placeStones();
+    await fireEvent.click(screen.getByRole('button', { name: 'Row 1, column 1: empty' }));
+    await fireEvent.click(screen.getByRole('button', { name: 'Review groups' }));
+    expect(
+      await screen.findByRole('button', { name: 'Row 1, column 1: black, dead' })
+    ).toBeInTheDocument();
+
+    await fireEvent.click(screen.getByRole('button', { name: 'See score' }));
+    expect(screen.getByText('White wins by 7.5')).toBeInTheDocument();
+
+    await fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    expect(
+      screen.getByRole('button', { name: 'Row 1, column 1: black, dead' })
+    ).toBeInTheDocument();
+
+    await fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    expect(
+      screen.getByRole('button', { name: 'Row 1, column 1: black, dead' })
+    ).toBeInTheDocument();
+
+    await fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    expect(screen.queryByRole('group', { name: '9 by 9 editable board' })).not.toBeInTheDocument();
+
+    await placeStones();
+    expect(
+      screen.getByRole('button', { name: 'Row 1, column 1: black, dead' })
+    ).toBeInTheDocument();
+  });
+
+  it('asks before clearing a position and resets to Japanese scoring', async () => {
+    render(Page);
+    await fireEvent.click(screen.getByRole('button', { name: 'Start over' }));
+    expect(
+      screen.queryByText('Clear the photo, stones, and group choices?')
+    ).not.toBeInTheDocument();
+
+    await placeStones();
+    await fireEvent.click(screen.getByRole('button', { name: 'Row 1, column 1: empty' }));
+    await fireEvent.click(screen.getByRole('button', { name: 'Start over' }));
+    expect(screen.getByText('Clear the photo, stones, and group choices?')).toBeInTheDocument();
+
+    await fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.getByRole('button', { name: 'Row 1, column 1: black' })).toBeInTheDocument();
+
+    await fireEvent.click(screen.getByRole('button', { name: 'Start over' }));
+    await fireEvent.click(screen.getByRole('button', { name: 'Clear position' }));
+    await openScore();
+    expect(screen.getByRole('button', { name: 'Row 1, column 1: empty' })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Japanese territory' })).toBeChecked();
+    expect(screen.getByText('White wins by 6.5')).toBeInTheDocument();
   });
 });

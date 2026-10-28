@@ -87,8 +87,8 @@ describe('board photo fixtures', () => {
       { x: 40, y: 190 }
     ] as const;
     const image = new ImageData(new Uint8ClampedArray(width * height * 4), width, height);
-    fill(image, [150, 48, 36]);
-    fillRect(image, board[0], board[2], [196, 154, 92]);
+    fill(image, [161, 128, 121]);
+    fillRect(image, board[0], board[2], [196, 183, 128]);
     disk(image, 90, 80, 16, [18, 18, 18]);
     disk(image, 140, 120, 16, [246, 246, 246]);
 
@@ -97,7 +97,7 @@ describe('board photo fixtures', () => {
     board.forEach((corner, index) => {
       expect(
         Math.hypot(detected.corners[index].x - corner.x, detected.corners[index].y - corner.y)
-      ).toBeLessThan(28);
+      ).toBeLessThan(12);
     });
   });
 

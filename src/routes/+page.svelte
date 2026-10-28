@@ -28,9 +28,22 @@
   let history = $state<EditorSnapshot[]>([]);
   let manual = $state<string[]>([]);
   let uncertain = $state<string[]>([]);
+  type Step = 'capture' | 'align' | 'correct' | 'review' | 'score';
+
+  const steps: { id: Step; label: string }[] = [
+    { id: 'capture', label: 'Photo' },
+    { id: 'align', label: 'Align' },
+    { id: 'correct', label: 'Stones' },
+    { id: 'review', label: 'Groups' },
+    { id: 'score', label: 'Score' }
+  ];
+
+  let step = $state<Step>('capture');
+  let hasPhoto = $state(false);
+  let confirmReset = $state(false);
+  let resetToken = $state(0);
   let chains = $state<ChainDecision[] | null>(null);
   let overrides = $state<Record<string, GroupStatus>>({});
-  let reviewing = $state(false);
   let analysisMessage = $state('');
   let analysisController: AbortController | null = null;
 
@@ -45,13 +58,15 @@
     }
     return marks;
   });
+  const markingGroups = $derived(chains !== null && (step === 'review' || step === 'score'));
+  const showBoard = $derived(step === 'correct' || step === 'review' || step === 'score');
+  const showSize = $derived(step === 'capture' || step === 'align' || step === 'correct');
 
   function clearGroups() {
     analysisController?.abort();
     analysisController = null;
     chains = null;
     overrides = {};
-    reviewing = false;
     analysisMessage = '';
   }
 
@@ -77,6 +92,45 @@
     manual = sameSize ? manual : [];
     uncertain = result.uncertain.map((point) => `${point.x},${point.y}`);
     clearGroups();
+    step = 'correct';
+  }
+
+  function photoChanged(loaded: boolean) {
+    hasPhoto = loaded;
+    if (loaded && step === 'capture') step = 'align';
+  }
+
+  function openReview() {
+    step = 'review';
+    if (chains === null) void reviewGroups();
+  }
+
+  function goBack() {
+    if (step === 'score') step = 'review';
+    else if (step === 'review') step = 'correct';
+    else if (step === 'correct') step = hasPhoto ? 'align' : 'capture';
+    else if (step === 'align') step = 'capture';
+    confirmReset = false;
+  }
+
+  function requestReset() {
+    if (hasPhoto || history.length > 0 || chains !== null) {
+      confirmReset = true;
+      return;
+    }
+    applyReset();
+  }
+
+  function applyReset() {
+    confirmReset = false;
+    board = createBoard(9);
+    history = [];
+    manual = [];
+    uncertain = [];
+    clearGroups();
+    hasPhoto = false;
+    step = 'capture';
+    resetToken += 1;
   }
 
   function selectSize(size: BoardSize) {
@@ -106,7 +160,6 @@
     const controller = new AbortController();
     analysisController = controller;
     const snapshot = board;
-    reviewing = true;
     analysisMessage = 'Checking which groups are alive…';
 
     try {
@@ -159,50 +212,85 @@
     <p class="eyebrow">Photo alignment and scoring</p>
     <h1>Go Score Estimator</h1>
     <p class="instructions">
-      Choose a board photo and straighten it. The size is read from the grid lines. Orange rings
-      mark uncertain intersections, not stones. Tap a point to correct it. Review groups marks the
-      obvious dead stones and makes a best guess for the rest, then show the score.
+      Photograph a finished board or place the stones yourself. Move back through the steps without
+      losing the photo, corners, stone edits, or group choices. Japanese scoring is the default.
     </p>
   </header>
 
-  <PhotoCapture boardSize={board.size} onRecognize={applyRecognition} />
-  <ScorePanel {board} deadPoints={removedStones} />
+  <ol class="steps" aria-label="Steps">
+    {#each steps as item (item.id)}
+      <li aria-current={step === item.id ? 'step' : undefined}>{item.label}</li>
+    {/each}
+  </ol>
 
   <section class="controls" aria-label="Board controls">
-    <fieldset>
-      <legend>Board size</legend>
-      <div class="size-options">
-        {#each boardSizes as size (size)}
-          <label>
-            <input
-              type="radio"
-              name="board-size"
-              value={size}
-              checked={board.size === size}
-              onchange={() => selectSize(size)}
-            />
-            <span>{size}×{size}</span>
-          </label>
-        {/each}
-      </div>
-    </fieldset>
+    {#if showSize}
+      <fieldset>
+        <legend>Board size</legend>
+        <div class="size-options">
+          {#each boardSizes as size (size)}
+            <label>
+              <input
+                type="radio"
+                name="board-size"
+                value={size}
+                checked={board.size === size}
+                onchange={() => selectSize(size)}
+              />
+              <span>{size}×{size}</span>
+            </label>
+          {/each}
+        </div>
+      </fieldset>
+    {/if}
 
     <div class="editor-actions">
-      <button class="undo" type="button" onclick={reviewGroups}>Review groups</button>
-      {#if reviewing}
-        <button class="undo" type="button" onclick={() => (reviewing = false)}>Edit stones</button>
+      {#if step !== 'capture'}
+        <button class="undo" type="button" onclick={goBack}>Back</button>
       {/if}
-      <button class="undo" type="button" onclick={undo} disabled={history.length === 0}>
-        Undo
-      </button>
+      {#if step === 'capture'}
+        <button class="undo" type="button" onclick={() => (step = 'correct')}>Place stones</button>
+      {/if}
+      {#if step === 'align'}
+        <button class="undo" type="button" onclick={() => (step = 'correct')}>Edit stones</button>
+      {/if}
+      {#if step === 'correct'}
+        <button class="undo" type="button" onclick={openReview}>Review groups</button>
+        <button class="undo" type="button" onclick={undo} disabled={history.length === 0}>
+          Undo
+        </button>
+      {/if}
+      {#if step === 'review'}
+        <button class="undo" type="button" onclick={() => (step = 'correct')}>Edit stones</button>
+        <button class="undo" type="button" onclick={() => (step = 'score')}>See score</button>
+      {/if}
+      <button class="undo" type="button" onclick={requestReset}>Start over</button>
     </div>
   </section>
 
-  {#if analysisMessage}
+  {#if confirmReset}
+    <div class="confirm" role="alert">
+      <p>Clear the photo, stones, and group choices?</p>
+      <div class="editor-actions">
+        <button class="undo" type="button" onclick={applyReset}>Clear position</button>
+        <button class="undo" type="button" onclick={() => (confirmReset = false)}>Cancel</button>
+      </div>
+    </div>
+  {/if}
+
+  <PhotoCapture
+    boardSize={board.size}
+    view={step === 'capture' ? 'capture' : step === 'align' ? 'align' : 'closed'}
+    {resetToken}
+    onRecognize={applyRecognition}
+    onPhotoChange={photoChanged}
+  />
+
+  {#if analysisMessage && (step === 'review' || step === 'score')}
     <p class="review-note" role="status">{analysisMessage}</p>
   {/if}
 
-  {#if reviewing && chains && unsureCount > 0}
+  {#if markingGroups && unsureCount > 0}
     <p class="review-note">
       Purple dashed rings are groups the reader was unsure about. The score uses the best guess for
       each one. Tap any stone in a purple group to flip the whole group between alive and dead.
@@ -211,20 +299,24 @@
     </p>
   {/if}
 
-  {#if uncertain.length > 0}
+  {#if showBoard && uncertain.length > 0}
     <p class="review-note">
       Orange rings are intersections the reader was unsure about. Tap one to set black, white, or
       empty.
     </p>
   {/if}
 
-  <BoardEditor
-    {board}
-    {uncertain}
-    {statuses}
-    onchange={updateBoard}
-    onToggleChain={reviewing && chains ? toggleGroup : undefined}
-  />
+  {#if showBoard}
+    <BoardEditor
+      {board}
+      {uncertain}
+      {statuses}
+      onchange={updateBoard}
+      onToggleChain={step === 'review' || step === 'score' ? toggleGroup : undefined}
+    />
+  {/if}
+
+  <ScorePanel {board} deadPoints={removedStones} active={step === 'score'} {resetToken} />
 </main>
 
 <style>
@@ -283,11 +375,38 @@
   }
 
   .instructions,
-  .review-note {
+  .review-note,
+  .confirm p {
     max-width: 34rem;
     margin: 0.65rem 0 0;
     color: #5f5547;
     line-height: 1.5;
+  }
+
+  .steps {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    margin: 0 0 1rem;
+    padding: 0;
+    list-style: none;
+  }
+
+  .steps li {
+    padding: 0.2rem 0.55rem;
+    border-radius: 999px;
+    color: #5f5547;
+    font-size: 0.8rem;
+    font-weight: 700;
+  }
+
+  .steps li[aria-current='step'] {
+    background: #5a3514;
+    color: #fff;
+  }
+
+  .confirm {
+    margin-bottom: 1rem;
   }
 
   .controls {

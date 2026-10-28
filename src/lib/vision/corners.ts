@@ -1,5 +1,6 @@
 import type { CV, Mat } from '@techstark/opencv-js';
 import {
+  isSelfIntersecting,
   orderCorners,
   selectCorners,
   type ImagePoint,
@@ -73,6 +74,8 @@ function woodBoardCorners(
     const difference = track(new cv.Mat());
     cv.subtract(red, blue, warm);
     cv.absdiff(red, green, difference);
+    const yellow = track(new cv.Mat());
+    cv.subtract(green, blue, yellow);
 
     const masks = [
       thresholdMask(cv, track, red, 109, false),
@@ -82,7 +85,8 @@ function woodBoardCorners(
       thresholdMask(cv, track, blue, 59, false),
       thresholdMask(cv, track, blue, 180, true),
       thresholdMask(cv, track, warm, 24, false),
-      thresholdMask(cv, track, difference, 40, true)
+      thresholdMask(cv, track, difference, 40, true),
+      thresholdMask(cv, track, yellow, 28, false)
     ];
     const board = masks.reduce((combined, mask) => {
       const next = track(new cv.Mat());
@@ -91,7 +95,7 @@ function woodBoardCorners(
     });
     if (cv.countNonZero(board) < width * height * 0.05) return null;
 
-    const kernelSize = oddKernel(Math.min(width, height) * 0.08);
+    const kernelSize = oddKernel(Math.min(width, height) * 0.04);
     const kernel = track(
       cv.getStructuringElement(cv.MORPH_RECT, new cv.Size(kernelSize, kernelSize))
     );
@@ -99,7 +103,7 @@ function woodBoardCorners(
     cv.morphologyEx(board, closed, cv.MORPH_CLOSE, kernel);
     const contours = track(new cv.MatVector());
     const hierarchy = track(new cv.Mat());
-    cv.findContours(closed, contours, hierarchy, cv.RETR_EXTERNAL, cv.CHAIN_APPROX_SIMPLE);
+    cv.findContours(closed, contours, hierarchy, cv.RETR_EXTERNAL, cv.CHAIN_APPROX_NONE);
 
     let best: Mat | null = null;
     let bestArea = 0;
@@ -125,7 +129,11 @@ function woodBoardCorners(
         Math.max(rect.size.width, rect.size.height) / Math.min(rect.size.width, rect.size.height);
       if (!Number.isFinite(ratio) || ratio > 1.45) return null;
       const corners = orderCorners(cv.boxPoints(rect).map((point) => ({ x: point.x, y: point.y })));
-      return expandFromCenter(corners, 0.08);
+      const boundary = readPointPairs(best);
+      const snapped = boundary.length >= 4 ? snapToBoundary(corners, boundary) : corners;
+      const onWood = extendToBoardEdge(source, snapped, corners);
+      const traced = traceBoardEdges(source, corners);
+      return traced ? cornersPastOcclusion(onWood, traced, corners) : onWood;
     } finally {
       best.delete();
     }
@@ -144,23 +152,252 @@ function thresholdMask(
   return mask;
 }
 
+function snapToBoundary(
+  corners: Quadrilateral,
+  boundary: { x: number; y: number }[]
+): Quadrilateral {
+  return orderCorners(
+    corners.map((corner) => {
+      let nearest = boundary[0];
+      let nearestDistance = Number.POSITIVE_INFINITY;
+      for (const point of boundary) {
+        const distance = (point.x - corner.x) ** 2 + (point.y - corner.y) ** 2;
+        if (distance < nearestDistance) {
+          nearest = point;
+          nearestDistance = distance;
+        }
+      }
+      return nearest;
+    })
+  );
+}
+
+function extendToBoardEdge(
+  source: Mat,
+  snapped: Quadrilateral,
+  outer: Quadrilateral
+): Quadrilateral {
+  return orderCorners(
+    snapped.map((corner, index) => {
+      const target = outer[index];
+      const dx = target.x - corner.x;
+      const dy = target.y - corner.y;
+      const length = Math.hypot(dx, dy);
+      if (length < 1) return corner;
+      let best = corner;
+      const limit = Math.min(length, 16);
+      for (let distance = 0; distance <= limit; distance += 0.5) {
+        const x = Math.round(corner.x + (dx * distance) / length);
+        const y = Math.round(corner.y + (dy * distance) / length);
+        if (x < 0 || y < 0 || x >= source.cols || y >= source.rows) break;
+        if (!isShadowedWood(source, x, y)) break;
+        best = { x, y };
+      }
+      return best;
+    })
+  );
+}
+
+function isShadowedWood(source: Mat, x: number, y: number): boolean {
+  const pixel = source.ucharPtr(y, x) as number[];
+  const red = pixel[0];
+  const green = pixel[1];
+  const blue = pixel[2];
+  return red > 100 && green > 80 && green - blue > -5 && Math.abs(red - green) < 50;
+}
+
+type EdgeLine = { a: number; b: number; c: number };
+
+// A stone on a corner hides the wood there, so the contour corner sits on the stone.
+// The two board edges are still visible beside the stone; their intersection is the corner.
+function traceBoardEdges(source: Mat, outer: Quadrilateral): Quadrilateral | null {
+  const center = {
+    x: outer.reduce((sum, point) => sum + point.x, 0) / outer.length,
+    y: outer.reduce((sum, point) => sum + point.y, 0) / outer.length
+  };
+  const lines: EdgeLine[] = [];
+  for (let index = 0; index < outer.length; index += 1) {
+    const line = fitBoardEdge(source, outer[index], outer[(index + 1) % outer.length], center);
+    if (!line) return null;
+    lines.push(line);
+  }
+
+  const traced = outer.map((_, index) => {
+    const previous = lines[(index + 3) % lines.length];
+    const next = lines[index];
+    return intersectLines(previous, next);
+  });
+  if (traced.some((point) => point === null)) return null;
+  return traced as Quadrilateral;
+}
+
+function cornersPastOcclusion(
+  onWood: Quadrilateral,
+  traced: Quadrilateral,
+  outer: Quadrilateral
+): Quadrilateral {
+  const center = {
+    x: outer.reduce((sum, point) => sum + point.x, 0) / outer.length,
+    y: outer.reduce((sum, point) => sum + point.y, 0) / outer.length
+  };
+  const chosen = onWood.map((corner, index) => {
+    const tracedCorner = traced[index];
+    const pulledIn = Math.hypot(tracedCorner.x - corner.x, tracedCorner.y - corner.y);
+    const nearOuter = Math.hypot(tracedCorner.x - outer[index].x, tracedCorner.y - outer[index].y);
+    if (pulledIn <= 12 || nearOuter >= 40) return corner;
+    return stepToward(tracedCorner, center, 3);
+  }) as Quadrilateral;
+  return isSelfIntersecting(chosen) ? onWood : chosen;
+}
+
+function fitBoardEdge(
+  source: Mat,
+  start: ImagePoint,
+  end: ImagePoint,
+  center: ImagePoint
+): EdgeLine | null {
+  const dx = end.x - start.x;
+  const dy = end.y - start.y;
+  const length = Math.hypot(dx, dy);
+  if (length < 8) return null;
+  let normalX = -dy / length;
+  let normalY = dx / length;
+  const midX = (start.x + end.x) / 2;
+  const midY = (start.y + end.y) / 2;
+  if (normalX * (midX - center.x) + normalY * (midY - center.y) < 0) {
+    normalX = -normalX;
+    normalY = -normalY;
+  }
+
+  const inward = Math.max(24, length * 0.12);
+  const outward = 12;
+  const samples: ImagePoint[] = [];
+  for (let step = 0; step < 48; step += 1) {
+    const t = 0.08 + (0.84 * step) / 47;
+    const originX = start.x + dx * t - normalX * inward;
+    const originY = start.y + dy * t - normalY * inward;
+    let edge: ImagePoint | null = null;
+    const limit = (inward + outward) / 0.5;
+    for (let sample = 0; sample <= limit; sample += 1) {
+      const x = Math.round(originX + normalX * sample * 0.5);
+      const y = Math.round(originY + normalY * sample * 0.5);
+      if (x < 0 || y < 0 || x >= source.cols || y >= source.rows) break;
+      if (isYellowWood(source, x, y)) edge = { x, y };
+    }
+    if (edge) samples.push(edge);
+  }
+  if (samples.length < 8) return null;
+
+  const alongX = Math.abs(dx) >= Math.abs(dy);
+  const fit = robustFit(
+    samples.map((point) => (alongX ? point.x : point.y)),
+    samples.map((point) => (alongX ? point.y : point.x))
+  );
+  if (!fit) return null;
+  return alongX
+    ? { a: fit.slope, b: -1, c: -fit.intercept }
+    : { a: 1, b: -fit.slope, c: fit.intercept };
+}
+
+function isYellowWood(source: Mat, x: number, y: number): boolean {
+  const pixel = source.ucharPtr(y, x) as number[];
+  const red = pixel[0];
+  const green = pixel[1];
+  const blue = pixel[2];
+  return red > 120 && green > 105 && green - blue > 18 && Math.abs(red - green) < 55 && blue < 190;
+}
+
+function robustFit(
+  independent: number[],
+  dependent: number[]
+): { slope: number; intercept: number } | null {
+  const random = randomGenerator(0x5eed);
+  let bestSlope = 0;
+  let bestIntercept = 0;
+  let bestCount = 0;
+  const count = independent.length;
+  for (let attempt = 0; attempt < 80; attempt += 1) {
+    const first = Math.floor(random() * count);
+    let second = Math.floor(random() * count);
+    if (second === first) second = (second + 1) % count;
+    const span = independent[second] - independent[first];
+    if (Math.abs(span) < 1e-3) continue;
+    const slope = (dependent[second] - dependent[first]) / span;
+    const intercept = dependent[first] - slope * independent[first];
+    let inliers = 0;
+    for (let index = 0; index < count; index += 1) {
+      if (Math.abs(dependent[index] - (slope * independent[index] + intercept)) < 2.5) inliers += 1;
+    }
+    if (inliers > bestCount) {
+      bestCount = inliers;
+      bestSlope = slope;
+      bestIntercept = intercept;
+    }
+  }
+  if (bestCount < Math.max(6, count * 0.4)) return null;
+
+  const usedIndependent: number[] = [];
+  const usedDependent: number[] = [];
+  for (let index = 0; index < count; index += 1) {
+    if (Math.abs(dependent[index] - (bestSlope * independent[index] + bestIntercept)) < 2.5) {
+      usedIndependent.push(independent[index]);
+      usedDependent.push(dependent[index]);
+    }
+  }
+  return leastSquares(usedIndependent, usedDependent);
+}
+
+function leastSquares(
+  independent: number[],
+  dependent: number[]
+): { slope: number; intercept: number } | null {
+  const count = independent.length;
+  if (count < 2) return null;
+  let sumX = 0;
+  let sumY = 0;
+  let sumXX = 0;
+  let sumXY = 0;
+  for (let index = 0; index < count; index += 1) {
+    sumX += independent[index];
+    sumY += dependent[index];
+    sumXX += independent[index] * independent[index];
+    sumXY += independent[index] * dependent[index];
+  }
+  const denominator = count * sumXX - sumX * sumX;
+  if (Math.abs(denominator) < 1e-3) return null;
+  const slope = (count * sumXY - sumX * sumY) / denominator;
+  return { slope, intercept: (sumY - slope * sumX) / count };
+}
+
+function intersectLines(first: EdgeLine, second: EdgeLine): ImagePoint | null {
+  const determinant = first.a * second.b - second.a * first.b;
+  if (Math.abs(determinant) < 1e-6) return null;
+  return {
+    x: (first.c * second.b - second.c * first.b) / determinant,
+    y: (first.a * second.c - second.a * first.c) / determinant
+  };
+}
+
+function stepToward(point: ImagePoint, target: ImagePoint, distance: number): ImagePoint {
+  const dx = target.x - point.x;
+  const dy = target.y - point.y;
+  const length = Math.hypot(dx, dy);
+  if (length < 1) return point;
+  const step = Math.min(distance, length);
+  return { x: point.x + (dx * step) / length, y: point.y + (dy * step) / length };
+}
+
+function randomGenerator(seed: number): () => number {
+  let state = seed >>> 0;
+  return () => {
+    state = (Math.imul(1664525, state) + 1013904223) >>> 0;
+    return state / 4294967296;
+  };
+}
+
 function oddKernel(size: number): number {
   const rounded = Math.max(9, Math.round(size));
   return rounded % 2 === 0 ? rounded + 1 : rounded;
-}
-
-function expandFromCenter(corners: Quadrilateral, factor: number): Quadrilateral {
-  const center = {
-    x: corners.reduce((sum, point) => sum + point.x, 0) / corners.length,
-    y: corners.reduce((sum, point) => sum + point.y, 0) / corners.length
-  };
-  const scale = 1 + factor;
-  return orderCorners(
-    corners.map((point) => ({
-      x: center.x + (point.x - center.x) * scale,
-      y: center.y + (point.y - center.y) * scale
-    }))
-  );
 }
 
 function edgeSupport(edges: Mat, corners: Quadrilateral): number {

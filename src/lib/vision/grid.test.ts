@@ -1,7 +1,8 @@
 import type { BoardSize, Stone } from '#lib/go/types';
 import { describe, expect, it } from 'vitest';
 import { classifyBoard } from './classify';
-import { locateGrid } from './grid';
+import type { Quadrilateral } from './geometry';
+import { cornersForBoard, locateGrid } from './grid';
 
 const wood: [number, number, number] = [210, 164, 90];
 const line: [number, number, number] = [48, 32, 18];
@@ -46,6 +47,84 @@ describe('board grid', () => {
     expect(samples[0][0].stone).toBe('black');
     expect(samples[2][4].stone).toBe('white');
     expect(samples[8][8].stone).toBeNull();
+  });
+
+  it('ignores lines on the table outside the wooden board', () => {
+    const size: BoardSize = 19;
+    const side = 480;
+    const margin = 1;
+    const image = drawGrid(size, side, margin, emptyStones(size));
+    const spacing = side / (size - 1 + margin * 2);
+    const origin = margin * spacing;
+    for (const y of [472, 476]) stroke(image, 0, y, side - 1, y, [12, 12, 12]);
+
+    const region = {
+      left: origin - spacing * 0.5,
+      top: origin - spacing * 0.5,
+      right: origin + (size - 1) * spacing + spacing * 0.5,
+      bottom: origin + (size - 1) * spacing + spacing * 0.5
+    };
+    const grid = locateGrid(image, region);
+
+    expect(grid?.size).toBe(size);
+    expect(grid?.ys[0]).toBeGreaterThan(region.top);
+    expect(grid!.ys.at(-1)!).toBeLessThan(region.bottom);
+    grid?.ys.forEach((position, index) => {
+      expect(Math.abs(position - (origin + index * spacing))).toBeLessThan(2);
+    });
+  });
+
+  it('keeps the wooden corners when the detected lines have slid downward', () => {
+    const board: Quadrilateral = [
+      { x: 20, y: 120 },
+      { x: 340, y: 116 },
+      { x: 346, y: 448 },
+      { x: 26, y: 454 }
+    ];
+    const spacing = 17;
+    const grid = {
+      size: 19 as const,
+      xs: Array.from({ length: 19 }, (_, index) => 40 + index * spacing),
+      ys: Array.from({ length: 19 }, (_, index) => 154 + index * spacing)
+    };
+
+    expect(cornersForBoard(grid, board)).toBe(board);
+  });
+
+  it('keeps the wooden corners when the lines are only an interior patch', () => {
+    const board: Quadrilateral = [
+      { x: 64, y: 254 },
+      { x: 648, y: 234 },
+      { x: 669, y: 883 },
+      { x: 64, y: 887 }
+    ];
+    const spacing = 31;
+    const grid = {
+      size: 13 as const,
+      xs: Array.from({ length: 13 }, (_, index) => 202 + index * spacing),
+      ys: Array.from({ length: 13 }, (_, index) => 356 + index * spacing)
+    };
+
+    expect(cornersForBoard(grid, board)).toBe(board);
+  });
+
+  it('does not stretch the outline to a wood rectangle that contains the table', () => {
+    const spacing = 10;
+    const grid = {
+      size: 19 as const,
+      xs: Array.from({ length: 19 }, (_, index) => 40 + index * spacing),
+      ys: Array.from({ length: 19 }, (_, index) => 40 + index * spacing)
+    };
+    const table: Quadrilateral = [
+      { x: 0, y: 0 },
+      { x: 400, y: 0 },
+      { x: 400, y: 400 },
+      { x: 0, y: 400 }
+    ];
+
+    const corners = cornersForBoard(grid, table);
+    expect(corners?.[0].y).toBeGreaterThan(20);
+    expect(corners?.[2].y).toBeLessThan(250);
   });
 
   it('returns no grid when the image has no lines', () => {
