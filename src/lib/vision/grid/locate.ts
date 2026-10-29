@@ -1,5 +1,7 @@
 import type { BoardSize } from '#lib/go/types';
-import { dominantSpacing, fitLines, peakNear, refineLines } from './lines';
+import { rgbAt } from '../pixels';
+import { median, rgbLightness, sampleIntersection } from '../stones/lightness';
+import { dominantSpacing, fitLines, peaksNear, refineLines } from './lines';
 import { ridgeScores, smooth, thinPeaks } from './ridges';
 
 export type LocatedGrid = {
@@ -26,10 +28,46 @@ export function locateGrid(image: ImageData, region?: GridRegion): LocatedGrid |
   // Exact sampling when the lines are already sharp. A carpet weave has no
   // raw period, and the thin peaks that remain are a pixel or two off the
   // spacing estimate, so those lines are sampled with a little slack.
-  return (
+  const located =
     fitGrid(image, horizontal, vertical, 0) ??
-    fitGrid(image, thinPeaks(horizontal), thinPeaks(vertical), 0.06)
-  );
+    fitGrid(image, thinPeaks(horizontal), thinPeaks(vertical), 0.06);
+  if (!located || image.width !== image.height) return located;
+  return marginGrid(image, located) ?? located;
+}
+
+// The warp leaves a margin around the outer lines, but the refit can sit on
+// stone edges instead of that margin. A centered comb wins when it puts more
+// intersections on stone centers.
+function marginGrid(image: ImageData, located: LocatedGrid): LocatedGrid | null {
+  const xStep = located.xs[1] - located.xs[0];
+  const yStep = located.ys[1] - located.ys[0];
+  if (Math.abs(xStep - yStep) / Math.max(xStep, yStep) < 0.02) return null;
+  // Clipping a black stone scores well on raw contrast. A white stone only
+  // separates from an empty intersection inside a narrower band, and that is
+  // the band the classifier uses.
+  const scoreOf = (xs: number[], ys: number[]) => paleStoneScore(image, xs, ys);
+  const current = scoreOf(located.xs, located.ys);
+  const crowded =
+    stoneCenterScore(image, located.xs, located.ys) >= located.xs.length * located.ys.length * 0.5;
+  let best = current;
+  let chosen: LocatedGrid | null = null;
+  for (let margin = 0.45; margin <= 1.15; margin += 0.05) {
+    const candidate = evenGrid(located.size, image.width, margin);
+    const score = scoreOf(candidate.xs, candidate.ys);
+    if (score > best) {
+      best = score;
+      chosen = candidate;
+    }
+  }
+  if (!chosen || !crowded || best < current + 40) return null;
+  return chosen;
+}
+
+function evenGrid(size: BoardSize, side: number, margin: number): LocatedGrid {
+  const spacing = side / (size - 1 + margin * 2);
+  const origin = margin * spacing;
+  const positions = Array.from({ length: size }, (_, index) => origin + index * spacing);
+  return { size, xs: positions, ys: positions };
 }
 
 function fitGrid(
@@ -40,7 +78,7 @@ function fitGrid(
 ): LocatedGrid | null {
   const spacing = alignedSpacing(horizontal, vertical);
   if (!spacing) return null;
-  const { xPeriod, yPeriod } = spacing;
+  const { xPeriod, yPeriod, alternateX, alternateY } = spacing;
   const fitted: GridCandidate[] = [];
 
   for (const size of boardSizes) {
@@ -61,17 +99,28 @@ function fitGrid(
 
   const best = chooseGrid(fitted);
   if (!best) return null;
-  return {
-    size: best.size,
-    xs: refineLines(horizontal, best.xOffset, best.size, xPeriod),
-    ys: refineLines(vertical, best.yOffset, best.size, yPeriod)
-  };
+  return sharperGrid(
+    image,
+    horizontal,
+    vertical,
+    sampleWindow,
+    best,
+    xPeriod,
+    yPeriod,
+    alternateX,
+    alternateY
+  );
 }
 
 function alignedSpacing(
   horizontal: Float64Array,
   vertical: Float64Array
-): { xPeriod: number; yPeriod: number } | null {
+): {
+  xPeriod: number;
+  yPeriod: number;
+  alternateX: number[];
+  alternateY: number[];
+} | null {
   const xSpacing = dominantSpacing(horizontal);
   const ySpacing = dominantSpacing(vertical);
   if (!xSpacing || !ySpacing) return null;
@@ -83,18 +132,178 @@ function alignedSpacing(
 
   let xPeriod = xSpacing.spacing;
   let yPeriod = ySpacing.spacing;
+  let alternateX: number[] = [];
+  let alternateY: number[] = [];
   const ratio = xPeriod / yPeriod;
   // One axis can lock onto every other line when stones cover the grid.
   if (ratio > 1.75 && ratio < 2.35) {
-    const half = peakNear(horizontal, yPeriod);
-    if (half) xPeriod = half;
+    const halves = peaksNear(horizontal, yPeriod);
+    if (halves.length > 0) {
+      xPeriod = halves[0];
+      alternateX = halves.slice(1);
+    }
   } else if (ratio < 1 / 1.75 && ratio > 1 / 2.35) {
-    const half = peakNear(vertical, xPeriod);
-    if (half) yPeriod = half;
+    const halves = peaksNear(vertical, xPeriod);
+    if (halves.length > 0) {
+      yPeriod = halves[0];
+      alternateY = halves.slice(1);
+    }
   }
 
   if (Math.abs(xPeriod - yPeriod) / Math.max(xPeriod, yPeriod) > 0.15) return null;
-  return { xPeriod, yPeriod };
+  return { xPeriod, yPeriod, alternateX, alternateY };
+}
+
+// A doubled-period side lobe can sit a few pixels off the real spacing and
+// still win the autocorrelation. The real spacing is the one whose intersections
+// land on stones instead of the gaps between them.
+function sharperGrid(
+  image: ImageData,
+  horizontal: Float64Array,
+  vertical: Float64Array,
+  sampleWindow: number,
+  best: GridCandidate,
+  xPeriod: number,
+  yPeriod: number,
+  alternateX: number[],
+  alternateY: number[]
+): LocatedGrid {
+  let xs = refineLines(horizontal, best.xOffset, best.size, xPeriod);
+  let ys = refineLines(vertical, best.yOffset, best.size, yPeriod);
+  let contrast = meanContrast(image, xs, ys);
+  const consider = (axis: 'x' | 'y', periods: number[]) => {
+    for (const period of periods) {
+      const scores = axis === 'x' ? horizontal : vertical;
+      const fitted = fitLines(scores, best.size, period, sampleWindow);
+      if (!fitted || fitted.score < 1) continue;
+      const refined = refineLines(scores, fitted.offset, best.size, period);
+      const even = Array.from({ length: best.size }, (_, index) => fitted.offset + index * period);
+      const evenXs = axis === 'x' ? even : xs;
+      const evenYs = axis === 'y' ? even : ys;
+      const refinedXs = axis === 'x' ? refined : xs;
+      const refinedYs = axis === 'y' ? refined : ys;
+      const evenContrast = meanContrast(image, evenXs, evenYs);
+      const refinedContrast = meanContrast(image, refinedXs, refinedYs);
+      // Refinement walks toward the strongest nearby ridge, which on a crowded
+      // board is often a stone edge rather than the line. Keep the even comb
+      // unless that walk actually lands on stronger stones.
+      const useRefined = refinedContrast > evenContrast + 1;
+      let nextXs = useRefined ? refinedXs : evenXs;
+      let nextYs = useRefined ? refinedYs : evenYs;
+      const nudged = nudgePhase(image, nextXs, nextYs, axis);
+      nextXs = nudged.xs;
+      nextYs = nudged.ys;
+      const next = meanContrast(image, nextXs, nextYs);
+      if (next > contrast + 3 && next > contrast * 1.12) {
+        contrast = next;
+        xs = nextXs;
+        ys = nextYs;
+      }
+    }
+  };
+  consider('x', alternateX);
+  consider('y', alternateY);
+  return { size: best.size, xs, ys };
+}
+
+// Ridge fits sit a few pixels off stone centers, and on this beige board that
+// is enough to drop a white under the empty threshold. Slide the whole grid
+// by a fraction of a spacing and keep the slide that puts more intersections
+// on stone centers.
+function nudgePhase(
+  image: ImageData,
+  xs: number[],
+  ys: number[],
+  axis: 'x' | 'y'
+): { xs: number[]; ys: number[] } {
+  const scoreOf = (nextXs: number[], nextYs: number[]) => stoneCenterScore(image, nextXs, nextYs);
+  const original = scoreOf(xs, ys);
+  let bestXs = xs;
+  let bestYs = ys;
+  let best = original;
+  for (let shift = -6; shift <= 6; shift += 0.5) {
+    if (shift === 0) continue;
+    const shifted = (axis === 'x' ? xs : ys).map((position) => position + shift);
+    const nextXs = axis === 'x' ? shifted : xs;
+    const nextYs = axis === 'y' ? shifted : ys;
+    const score = scoreOf(nextXs, nextYs);
+    if (score > best) {
+      best = score;
+      bestXs = nextXs;
+      bestYs = nextYs;
+    }
+  }
+  if (best < original + 4) return { xs, ys };
+  return { xs: bestXs, ys: bestYs };
+}
+
+function paleStoneScore(image: ImageData, xs: number[], ys: number[]): number {
+  const spacing = Math.min(step(xs, image.width), step(ys, image.height));
+  let total = 0;
+  for (const y of ys) {
+    for (const x of xs) {
+      const contrast = sampleIntersection(image, { x, y }, spacing).contrast;
+      if (contrast > 8 && contrast < 45) total += contrast;
+    }
+  }
+  return total;
+}
+
+function stoneCenterScore(image: ImageData, xs: number[], ys: number[]): number {
+  const spacing = Math.min(step(xs, image.width), step(ys, image.height));
+  let moderate = 0;
+  let strong = 0;
+  for (const y of ys) {
+    for (const x of xs) {
+      const magnitude = Math.abs(diskContrast(image, x, y, spacing));
+      if (magnitude >= 12) moderate += 1;
+      if (magnitude >= 40) strong += 1;
+    }
+  }
+  return moderate + strong;
+}
+
+function diskContrast(image: ImageData, x: number, y: number, spacing: number): number {
+  const radius = spacing * 0.26;
+  const stride = Math.max(2, Math.round(radius / 3));
+  const lights: number[] = [];
+  for (let dy = -radius; dy <= radius; dy += stride) {
+    for (let dx = -radius; dx <= radius; dx += stride) {
+      if (dx * dx + dy * dy > radius * radius) continue;
+      lights.push(lightnessAt(image, x + dx, y + dy));
+    }
+  }
+  const pocket = (spacing * 0.62) / Math.SQRT2;
+  let surround = 0;
+  for (const horizontal of [-1, 1]) {
+    for (const vertical of [-1, 1]) {
+      surround += lightnessAt(image, x + horizontal * pocket, y + vertical * pocket);
+    }
+  }
+  return median(lights) - surround / 4;
+}
+
+function lightnessAt(image: ImageData, x: number, y: number): number {
+  const clampedX = Math.max(0, Math.min(image.width - 1, Math.round(x)));
+  const clampedY = Math.max(0, Math.min(image.height - 1, Math.round(y)));
+  const { red, green, blue } = rgbAt(image, clampedX, clampedY);
+  return rgbLightness(red, green, blue);
+}
+
+function meanContrast(image: ImageData, xs: number[], ys: number[]): number {
+  const spacing = Math.min(step(xs, image.width), step(ys, image.height));
+  let total = 0;
+  for (const y of ys) {
+    for (const x of xs) {
+      total += Math.abs(sampleIntersection(image, { x, y }, spacing).contrast);
+    }
+  }
+  return total / (xs.length * ys.length);
+}
+
+function step(positions: number[], fallback: number): number {
+  if (positions.length < 2) return fallback;
+  return Math.abs(positions[1] - positions[0]);
 }
 
 function chooseGrid(fitted: GridCandidate[]): GridCandidate | undefined {

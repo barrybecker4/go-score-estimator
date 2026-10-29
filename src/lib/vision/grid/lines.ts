@@ -18,22 +18,31 @@ export function dominantSpacing(scores: Float64Array): { spacing: number; qualit
 }
 
 export function peakNear(scores: Float64Array, target: number): number | null {
+  return peaksNear(scores, target)[0] ?? null;
+}
+
+// Local periods near the other axis. The strongest autocorrelation bump is not
+// always the grid: a side lobe a few pixels away can outrank it when stones
+// cover the lines. Callers can tell those apart by where the intersections fall.
+export function peaksNear(scores: Float64Array, target: number): number[] {
   const correlation = autocorrelation(scores);
-  if (correlation[0] <= 0) return null;
+  if (correlation[0] <= 0) return [];
   const window = Math.max(3, Math.round(target * 0.12));
   const start = Math.max(1, Math.round(target) - window);
   const end = Math.min(correlation.length - 2, Math.round(target) + window);
-  let best = -1;
-  let bestValue = 0;
+  const peaks: { lag: number; value: number }[] = [];
   for (let lag = start; lag <= end; lag += 1) {
     const localPeak =
       correlation[lag] >= correlation[lag - 1] && correlation[lag] >= correlation[lag + 1];
-    if (!localPeak || correlation[lag] <= bestValue) continue;
-    best = lag;
-    bestValue = correlation[lag];
+    if (!localPeak || correlation[lag] < correlation[0] * 0.06) continue;
+    peaks.push({ lag, value: correlation[lag] });
   }
-  if (best < 0 || bestValue < correlation[0] * 0.08) return null;
-  return refinePeak(correlation, best);
+  const strongest = Math.max(0, ...peaks.map((peak) => peak.value));
+  if (strongest < correlation[0] * 0.08) return [];
+  return peaks
+    .filter((peak) => peak.value >= strongest * 0.8)
+    .sort((left, right) => right.value - left.value)
+    .map((peak) => refinePeak(correlation, peak.lag));
 }
 
 export function refineLines(
