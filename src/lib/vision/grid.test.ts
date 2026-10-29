@@ -148,6 +148,57 @@ describe('board grid', () => {
     });
   });
 
+  it('keeps the top line when a border sits one spacing below the grid', () => {
+    const size: BoardSize = 9;
+    const side = 480;
+    const spacing = 36;
+    const origin = 50;
+    const stones = emptyStones(size);
+    for (let y = 0; y < size; y += 1) {
+      stones[y][4] = 'black';
+      stones[y][5] = 'white';
+    }
+    const image = blank(side, wood);
+    const far = origin + (size - 1) * spacing;
+    for (let index = 0; index < size; index += 1) {
+      const position = origin + index * spacing;
+      if (index !== 0) stroke(image, origin, position, far, position, line);
+      stroke(image, position, origin, position, far, line);
+    }
+    for (let y = 0; y < size; y += 1) {
+      for (let x = 0; x < size; x += 1) {
+        const stone = stones[y][x];
+        if (!stone) continue;
+        disk(
+          image,
+          origin + x * spacing,
+          origin + y * spacing,
+          spacing * 0.42,
+          stone === 'white' ? [246, 246, 246] : [18, 18, 18]
+        );
+      }
+    }
+    const border = origin + size * spacing;
+    const dark: [number, number, number] = [120, 90, 50];
+    // The sheet darkens across the outer spacing, so the true line and the
+    // false border are both material edges. A board on a dark table is only
+    // an edge at its real outer line.
+    for (let y = Math.round(far); y < side; y += 1) {
+      const blend = Math.min(1, (y - far) / spacing);
+      const color: [number, number, number] = [
+        Math.round(wood[0] * (1 - blend) + dark[0] * blend),
+        Math.round(wood[1] * (1 - blend) + dark[1] * blend),
+        Math.round(wood[2] * (1 - blend) + dark[2] * blend)
+      ];
+      for (let x = 0; x < side; x += 1) paint(image, x, y, color);
+    }
+    stroke(image, 0, border, side - 1, border, line);
+
+    const grid = locateGrid(image);
+
+    expect(Math.abs((grid?.ys[0] ?? 0) - origin)).toBeLessThan(spacing * 0.4);
+  });
+
   it('returns no grid when the image has no lines', () => {
     const image = blank(120, wood);
     expect(locateGrid(image)).toBeNull();

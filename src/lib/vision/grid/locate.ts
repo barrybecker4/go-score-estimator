@@ -31,8 +31,101 @@ export function locateGrid(image: ImageData, region?: GridRegion): LocatedGrid |
   const located =
     fitGrid(image, horizontal, vertical, 0) ??
     fitGrid(image, thinPeaks(horizontal), thinPeaks(vertical), 0.06);
-  if (!located || image.width !== image.height) return located;
-  return marginGrid(image, located) ?? located;
+  if (!located) return null;
+  const snapped = snapPhase(image, horizontal, vertical, located);
+  if (image.width !== image.height) return snapped;
+  return marginGrid(image, snapped) ?? snapped;
+}
+
+// A sheet edge one spacing outside the grid can outscore a faint outer line.
+// If an outer line separates two materials, slide inward onto the grid.
+function snapPhase(
+  image: ImageData,
+  horizontal: Float64Array,
+  vertical: Float64Array,
+  grid: LocatedGrid
+): LocatedGrid {
+  return {
+    size: grid.size,
+    xs: shiftOffEdge(image, horizontal, grid.xs, 'x'),
+    ys: shiftOffEdge(image, vertical, grid.ys, 'y')
+  };
+}
+
+function shiftOffEdge(
+  image: ImageData,
+  scores: Float64Array,
+  positions: number[],
+  axis: 'x' | 'y'
+): number[] {
+  const step = positions[1] - positions[0];
+  if (!(step > 0)) return positions;
+  const length = axis === 'x' ? image.width : image.height;
+  // A grid that already reaches the frame is the rectified board. Sliding it
+  // again walks off the lines onto the margin.
+  const inset = Math.min(positions[0], length - 1 - positions[positions.length - 1]);
+  if (inset < step) return positions;
+  const startIsEdge = materialEdge(image, positions, positions[0], axis, true);
+  const endIsEdge = materialEdge(image, positions, positions[positions.length - 1], axis, false);
+  const direction = endIsEdge && !startIsEdge ? -1 : startIsEdge && !endIsEdge ? 1 : 0;
+  if (direction === 0) return positions;
+  const arriving = direction === -1 ? positions[positions.length - 2] : positions[1];
+  // The real outer line of a board on a dark table is an edge, but the next
+  // line in is still on the board. A sheet border one spacing too far out
+  // leaves the true outer line on that same edge, so both are boundaries.
+  if (!materialEdge(image, positions, arriving, axis, direction === 1)) return positions;
+  const shifted = positions.map((position) => position + direction * step);
+  if (!onImage(shifted, length, step)) return positions;
+  if (lineSupport(scores, shifted) < lineSupport(scores, positions) * 0.55) return positions;
+  return shifted;
+}
+
+function materialEdge(
+  image: ImageData,
+  positions: number[],
+  end: number,
+  axis: 'x' | 'y',
+  atStart: boolean
+): boolean {
+  const step = Math.abs(positions[1] - positions[0]);
+  if (!(step > 0)) return false;
+  const inward = atStart ? 1 : -1;
+  const inside = bandLuma(image, end + inward * step * 0.45, axis);
+  const outside = bandLuma(image, end - inward * step * 0.45, axis);
+  return inside - outside > 18;
+}
+
+function bandLuma(image: ImageData, position: number, axis: 'x' | 'y'): number {
+  const span = axis === 'y' ? image.width : image.height;
+  const start = Math.round(span * 0.25);
+  const end = Math.round(span * 0.75);
+  let total = 0;
+  let count = 0;
+  for (let cross = start; cross < end; cross += 4) {
+    const x = axis === 'y' ? cross : Math.round(position);
+    const y = axis === 'y' ? Math.round(position) : cross;
+    const pixel = rgbAt(
+      image,
+      Math.max(0, Math.min(image.width - 1, x)),
+      Math.max(0, Math.min(image.height - 1, y))
+    );
+    total += pixel.red * 0.2126 + pixel.green * 0.7152 + pixel.blue * 0.0722;
+    count += 1;
+  }
+  return count === 0 ? 0 : total / count;
+}
+
+function onImage(positions: number[], length: number, step: number): boolean {
+  return positions[0] >= -step * 0.2 && positions[positions.length - 1] <= length - 1 + step * 0.2;
+}
+
+function lineSupport(scores: Float64Array, positions: number[]): number {
+  let total = 0;
+  for (const position of positions) {
+    const index = Math.round(position);
+    if (index >= 0 && index < scores.length) total += scores[index];
+  }
+  return total;
 }
 
 // The warp leaves a margin around the outer lines, but the refit can sit on

@@ -1,7 +1,6 @@
 import type { Mat } from '@techstark/opencv-js';
 import {
   isSelfIntersecting,
-  orderCorners,
   quadrilateral,
   type ImagePoint,
   type Quadrilateral
@@ -12,7 +11,9 @@ export function snapToBoundary(
   corners: Quadrilateral,
   boundary: { x: number; y: number }[]
 ): Quadrilateral {
-  return orderCorners(
+  if (boundary.length === 0) return quadrilateral(corners.map((corner) => ({ ...corner })));
+  // Keep each corner at its input index. Sorting here pairs it with the wrong outer edge.
+  return quadrilateral(
     corners.map((corner) => {
       let nearest = boundary[0];
       let nearestDistance = Number.POSITIVE_INFINITY;
@@ -33,7 +34,7 @@ export function extendToBoardEdge(
   snapped: Quadrilateral,
   outer: Quadrilateral
 ): Quadrilateral {
-  return orderCorners(
+  return quadrilateral(
     snapped.map((corner, index) => {
       const target = outer[index];
       const dx = target.x - corner.x;

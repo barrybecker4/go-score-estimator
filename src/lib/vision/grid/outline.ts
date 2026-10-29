@@ -1,4 +1,4 @@
-import { orderCorners, type Quadrilateral } from '../geometry/quad';
+import { orderCorners, type ImagePoint, type Quadrilateral } from '../geometry/quad';
 import type { GridRegion, LocatedGrid } from './locate';
 
 export function cornersForBoard(
@@ -6,9 +6,9 @@ export function cornersForBoard(
   wood: Quadrilateral | null
 ): Quadrilateral | null {
   if (!grid) return wood;
-  if (wood && (woodFitsGrid(wood, grid) || gridLiesInsideBoard(wood, grid))) return wood;
-  const outline = gridOutline(grid);
-  return wood ? clampOutline(outline, wood) : outline;
+  if (!wood || !gridCoveredBy(wood, grid)) return gridOutline(grid);
+  if (woodFitsGrid(wood, grid) || gridLiesInsideBoard(wood, grid)) return wood;
+  return clampOutline(gridOutline(grid), wood);
 }
 
 export function gridOutline(grid: LocatedGrid): Quadrilateral {
@@ -36,6 +36,62 @@ export function gridRegionFromCorners(corners: Quadrilateral): GridRegion {
     right: box.right - insetX,
     bottom: box.bottom - insetY
   };
+}
+
+// The bounding box of a skewed quad can look like a rim while the quad itself
+// slices through the lattice. A corner of the grid then has to stay near the quad.
+function gridCoveredBy(quad: Quadrilateral, grid: LocatedGrid): boolean {
+  const spacing = Math.abs(grid.xs[1] - grid.xs[0] + (grid.ys[1] - grid.ys[0])) / 2;
+  const corners = [
+    { x: grid.xs[0], y: grid.ys[0] },
+    { x: grid.xs[grid.xs.length - 1], y: grid.ys[0] },
+    { x: grid.xs[grid.xs.length - 1], y: grid.ys[grid.ys.length - 1] },
+    { x: grid.xs[0], y: grid.ys[grid.ys.length - 1] }
+  ];
+  // A tilted board's corners overhang an axis-aligned lattice by about a cell.
+  // A quad that cuts through the board leaves a corner nearly two cells outside.
+  return corners.every((point) => distanceOutside(quad, point) <= spacing * 1.6);
+}
+
+function distanceOutside(quad: Quadrilateral, point: ImagePoint): number {
+  if (pointInConvex(quad, point)) return 0;
+  let nearest = Infinity;
+  for (let index = 0; index < quad.length; index += 1) {
+    nearest = Math.min(
+      nearest,
+      distanceToSegment(point, quad[index], quad[(index + 1) % quad.length])
+    );
+  }
+  return nearest;
+}
+
+function pointInConvex(quad: Quadrilateral, point: ImagePoint): boolean {
+  let sign = 0;
+  for (let index = 0; index < quad.length; index += 1) {
+    const turn = cross(quad[index], quad[(index + 1) % quad.length], point);
+    if (turn === 0) continue;
+    const next = Math.sign(turn);
+    if (sign === 0) sign = next;
+    else if (next !== sign) return false;
+  }
+  return true;
+}
+
+function distanceToSegment(point: ImagePoint, start: ImagePoint, end: ImagePoint): number {
+  const dx = end.x - start.x;
+  const dy = end.y - start.y;
+  const length = dx * dx + dy * dy;
+  const ratio =
+    length === 0
+      ? 0
+      : Math.min(1, Math.max(0, ((point.x - start.x) * dx + (point.y - start.y) * dy) / length));
+  const x = start.x + ratio * dx - point.x;
+  const y = start.y + ratio * dy - point.y;
+  return Math.hypot(x, y);
+}
+
+function cross(start: ImagePoint, end: ImagePoint, point: ImagePoint): number {
+  return (end.x - start.x) * (point.y - start.y) - (end.y - start.y) * (point.x - start.x);
 }
 
 function gridLiesInsideBoard(wood: Quadrilateral, grid: LocatedGrid): boolean {

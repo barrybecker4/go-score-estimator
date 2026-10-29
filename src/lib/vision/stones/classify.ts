@@ -2,8 +2,8 @@ import { createBoard } from '#lib/go/board';
 import type { Board, BoardSize, Point } from '#lib/go/types';
 import { locateGrid, type LocatedGrid } from '../grid/locate';
 import {
-  judge,
   lowContrast,
+  readStones,
   sampleIntersection,
   type StoneFeatures,
   type StoneSample
@@ -43,14 +43,10 @@ export function classifyBoard(
     }
   }
 
+  const labeled = readStones(features);
   const samples: StoneSample[][] = [];
-  for (let y = 0; y < size; y += 1) {
-    const row: StoneSample[] = [];
-    for (let x = 0; x < size; x += 1) row.push(judge(features[y * size + x]));
-    samples.push(row);
-  }
+  for (let y = 0; y < size; y += 1) samples.push(labeled.slice(y * size, (y + 1) * size));
   rescueBeigeWhites(features, samples, size);
-
   return samples;
 }
 

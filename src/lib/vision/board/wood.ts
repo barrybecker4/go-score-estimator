@@ -99,7 +99,8 @@ function quadFromRect(cv: CV, source: Mat, contour: Mat): Quadrilateral | null {
   const snapped = boundary.length >= 4 ? snapToBoundary(corners, boundary) : corners;
   const onWood = extendToBoardEdge(source, snapped, corners);
   const traced = traceBoardEdges(source, corners);
-  return traced ? cornersPastOcclusion(onWood, traced, corners) : onWood;
+  const fitted = traced ? cornersPastOcclusion(onWood, traced, corners) : onWood;
+  return orderCorners(fitted);
 }
 
 function thresholdMask(

@@ -71,6 +71,30 @@ describe('stone classification', () => {
     expect(samples[0][0].confidence).toBeGreaterThanOrEqual(lowConfidenceThreshold);
   });
 
+  it('reads a white stone that is only slightly lighter than beige paper', () => {
+    const size: BoardSize = 9;
+    const side = 576;
+    const expected = emptyStones(size);
+    expected[1][4] = 'white';
+    expected[4][4] = 'white';
+    expected[6][2] = 'black';
+    const image = renderBoard(size, side, expected, new Set(), [240, 214, 168], [236, 230, 214]);
+    const spacing = side / size;
+    const grid = {
+      size,
+      xs: Array.from({ length: size }, (_, index) => (index + 0.5) * spacing),
+      ys: Array.from({ length: size }, (_, index) => (index + 0.5) * spacing)
+    };
+
+    const samples = classifyBoard(image, size, grid);
+
+    expect(samples[1][4].features.contrast).toBeLessThan(10);
+    expect(samples[1][4].stone).toBe('white');
+    expect(samples[4][4].stone).toBe('white');
+    expect(samples[6][2].stone).toBe('black');
+    expect(samples[0][0].stone).toBeNull();
+  });
+
   it('flags a point whose color sits between the stones and the wood', () => {
     const size: BoardSize = 9;
     const side = 576;
@@ -123,7 +147,9 @@ function renderBoard(
   size: BoardSize,
   side: number,
   stones: Stone[][],
-  ambiguousPoints = new Set<string>()
+  ambiguousPoints = new Set<string>(),
+  paper: [number, number, number] = wood,
+  whiteStone: [number, number, number] = white
 ): ImageData {
   const image = {
     width: side,
@@ -131,7 +157,7 @@ function renderBoard(
     data: new Uint8ClampedArray(side * side * 4),
     colorSpace: 'srgb'
   } as ImageData;
-  fill(image, wood);
+  fill(image, paper);
   const spacing = side / size;
   for (let index = 0; index < size; index += 1) {
     const position = intersectionCenter(size, index, 0, side, side).x;
@@ -146,7 +172,7 @@ function renderBoard(
       const color = ambiguousPoints.has(`${x},${y}`)
         ? ambiguous
         : stone === 'white'
-          ? white
+          ? whiteStone
           : black;
       disk(image, center.x, center.y, spacing * 0.42, color);
     }
