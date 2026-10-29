@@ -1,0 +1,10 @@
+9 1080 810
+....B....
+..BBBWWB.
+.B..BBWB.
+B.BBBW.WB
+BBWWBWWWW
+.BBWW.WWW
+.BBW.W...
+B.WW.WWW.
+B...W...W

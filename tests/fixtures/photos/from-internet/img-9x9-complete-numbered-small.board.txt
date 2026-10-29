@@ -1,0 +1,10 @@
+9 160 160
+.........
+.......BB
+BBBB..BWW
+BWBWBBBW.
+WWWWBWBW.
+..WBBWW..
+.WWBBBWW.
+.WBWBBW..
+.WBWBWW..

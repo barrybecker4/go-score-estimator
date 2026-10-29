@@ -1,7 +1,8 @@
 // @vitest-environment node
 
 import { createRequire } from 'node:module';
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { inflateSync } from 'node:zlib';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { CV } from '@techstark/opencv-js';
@@ -24,10 +25,7 @@ type ExpectedBoard = {
   stones: Stone[][];
 };
 
-const fixtures = readdirSync(fixturesDir)
-  .filter((name) => name.endsWith('.jpg'))
-  .map((name) => name.replace(/\.jpg$/, ''))
-  .sort();
+const fixtures = collectFixtures(fixturesDir);
 
 let cv: CV;
 
@@ -52,7 +50,7 @@ describe('real board photo fixtures', () => {
     'reads %s',
     (name) => {
       const expected = loadExpected(name);
-      const image = loadJpeg(name);
+      const image = loadFixture(name);
 
       expect(image.width).toBe(expected.width);
       expect(image.height).toBe(expected.height);
@@ -73,9 +71,89 @@ describe('real board photo fixtures', () => {
   );
 });
 
-function loadJpeg(name: string): ImageData {
-  const raw = decode(readFileSync(join(fixturesDir, `${name}.jpg`)), { formatAsRGBA: true });
+function collectFixtures(directory: string, prefix = ''): string[] {
+  const names: string[] = [];
+  for (const entry of readdirSync(directory, { withFileTypes: true })) {
+    const relative = prefix ? `${prefix}/${entry.name}` : entry.name;
+    if (entry.isDirectory()) names.push(...collectFixtures(join(directory, entry.name), relative));
+    else if (entry.name.endsWith('.jpg') || entry.name.endsWith('.png')) {
+      names.push(relative.replace(/\.(jpg|png)$/, ''));
+    }
+  }
+  return names.sort();
+}
+
+function loadFixture(name: string): ImageData {
+  const png = join(fixturesDir, `${name}.png`);
+  if (existsSync(png)) return loadPng(png);
+  return loadJpeg(join(fixturesDir, `${name}.jpg`));
+}
+
+function loadJpeg(path: string): ImageData {
+  const raw = decode(readFileSync(path), { formatAsRGBA: true });
   return new ImageData(new Uint8ClampedArray(raw.data), raw.width, raw.height);
+}
+
+function loadPng(path: string): ImageData {
+  const buffer = readFileSync(path);
+  if (buffer.subarray(0, 8).toString('hex') !== '89504e470d0a1a0a') {
+    throw new Error(`${path} is not a png`);
+  }
+  let offset = 8;
+  let width = 0;
+  let height = 0;
+  const parts: Buffer[] = [];
+  while (offset + 8 <= buffer.length) {
+    const length = buffer.readUInt32BE(offset);
+    const type = buffer.toString('ascii', offset + 4, offset + 8);
+    const data = buffer.subarray(offset + 8, offset + 8 + length);
+    if (type === 'IHDR') {
+      width = data.readUInt32BE(0);
+      height = data.readUInt32BE(4);
+      if (data[8] !== 8 || data[9] !== 6 || data[12] !== 0) {
+        throw new Error(`${path} is not an 8-bit RGBA png`);
+      }
+    } else if (type === 'IDAT') parts.push(data);
+    else if (type === 'IEND') break;
+    offset += 12 + length;
+  }
+
+  const inflated = inflateSync(Buffer.concat(parts));
+  const stride = width * 4;
+  const pixels = new Uint8ClampedArray(width * height * 4);
+  let source = 0;
+  const previous = Buffer.alloc(stride);
+  const current = Buffer.alloc(stride);
+  for (let y = 0; y < height; y += 1) {
+    const filter = inflated[source];
+    source += 1;
+    inflated.copy(current, 0, source, source + stride);
+    source += stride;
+    for (let index = 0; index < stride; index += 1) {
+      const left = index >= 4 ? current[index - 4] : 0;
+      const up = previous[index];
+      const upLeft = index >= 4 ? previous[index - 4] : 0;
+      let value = current[index];
+      if (filter === 1) value += left;
+      else if (filter === 2) value += up;
+      else if (filter === 3) value += Math.floor((left + up) / 2);
+      else if (filter === 4) value += paeth(left, up, upLeft);
+      current[index] = value & 255;
+    }
+    pixels.set(current, y * stride);
+    previous.set(current);
+  }
+  return new ImageData(pixels, width, height);
+}
+
+function paeth(left: number, up: number, upLeft: number): number {
+  const estimate = left + up - upLeft;
+  const leftDistance = Math.abs(estimate - left);
+  const upDistance = Math.abs(estimate - up);
+  const upLeftDistance = Math.abs(estimate - upLeft);
+  if (leftDistance <= upDistance && leftDistance <= upLeftDistance) return left;
+  if (upDistance <= upLeftDistance) return up;
+  return upLeft;
 }
 
 function loadExpected(name: string): ExpectedBoard {
