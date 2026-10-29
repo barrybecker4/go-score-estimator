@@ -20,11 +20,7 @@
     writeConfidenceThreshold
   } from '#lib/vision/confidence-threshold';
   import { readOwnership } from '#lib/workers/ownership-client';
-  import {
-    recognitionBoard,
-    uncertainPoints,
-    type StoneSample
-  } from '#lib/vision/stones/classify';
+  import { recognitionBoard, uncertainPoints, type StoneSample } from '#lib/vision/stones/classify';
 
   const boardSizes: BoardSize[] = [9, 13, 19];
 
@@ -310,7 +306,7 @@
     boardSize={board.size}
     view={step === 'capture' ? 'capture' : step === 'align' ? 'align' : 'closed'}
     {resetToken}
-    confidenceThreshold={confidenceThreshold}
+    {confidenceThreshold}
     onRecognize={applyRecognition}
     onPhotoChange={photoChanged}
   />

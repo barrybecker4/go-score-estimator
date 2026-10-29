@@ -114,9 +114,9 @@ it('shows recognition confidence on hover and in the accessible name', () => {
     })
   ).toBeInTheDocument();
   expect(container.querySelector('title')?.textContent).toBe('95% confident');
-  expect(
-    [...container.querySelectorAll('title')].map((node) => node.textContent)
-  ).toEqual(expect.arrayContaining(['95% confident', '61% confident, marked for review']));
+  expect([...container.querySelectorAll('title')].map((node) => node.textContent)).toEqual(
+    expect.arrayContaining(['95% confident', '61% confident, marked for review'])
+  );
 });
 
 it('toggles a chain from the board without changing the stone', async () => {

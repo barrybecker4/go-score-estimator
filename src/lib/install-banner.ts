@@ -56,8 +56,6 @@ export function dismissInstallBannerStorage(): void {
 
 export function shouldShowInstallBanner(hasInstallPrompt: boolean): boolean {
   return (
-    !isStandaloneMode() &&
-    !wasInstallBannerDismissed() &&
-    (isPhoneOrTablet() || hasInstallPrompt)
+    !isStandaloneMode() && !wasInstallBannerDismissed() && (isPhoneOrTablet() || hasInstallPrompt)
   );
 }
