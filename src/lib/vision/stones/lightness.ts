@@ -99,7 +99,7 @@ export function judge(features: StoneFeatures): StoneSample {
     features.core > 16 &&
     features.lightness > 40
   ) {
-    return { stone: null, confidence: 0.9, features };
+    return { stone: null, confidence: 0.65, features };
   }
   return {
     stone: features.contrast < 0 ? 'black' : 'white',
