@@ -90,6 +90,35 @@ it('marks an uncertain intersection for review', () => {
   expect(container.querySelectorAll('.uncertain')).toHaveLength(1);
 });
 
+it('shows recognition confidence on hover and in the accessible name', () => {
+  const board = updateStone(
+    updateStone(createBoard(9), { x: 0, y: 0 }, 'white'),
+    { x: 1, y: 0 },
+    'white'
+  );
+  const confidence = Array.from({ length: 9 }, () => Array<number>(9).fill(0.95));
+  confidence[0][0] = 0.95;
+  confidence[0][1] = 0.612;
+  const { container } = render(BoardEditor, {
+    board,
+    confidence,
+    uncertain: ['1,0']
+  });
+
+  expect(
+    screen.getByRole('button', { name: 'Row 1, column 1: white, 95% confident' })
+  ).toBeInTheDocument();
+  expect(
+    screen.getByRole('button', {
+      name: 'Row 1, column 2: white, 61% confident, needs review'
+    })
+  ).toBeInTheDocument();
+  expect(container.querySelector('title')?.textContent).toBe('95% confident');
+  expect(
+    [...container.querySelectorAll('title')].map((node) => node.textContent)
+  ).toEqual(expect.arrayContaining(['95% confident', '61% confident, marked for review']));
+});
+
 it('toggles a chain from the board without changing the stone', async () => {
   const board = updateStone(
     updateStone(createBoard(9), { x: 0, y: 0 }, 'black'),

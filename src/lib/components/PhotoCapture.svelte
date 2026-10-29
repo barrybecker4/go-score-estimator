@@ -13,12 +13,14 @@
     boardSize,
     view = 'capture',
     resetToken = 0,
+    confidenceThreshold = lowConfidenceThreshold,
     onRecognize = () => {},
     onPhotoChange = () => {}
   }: {
     boardSize: BoardSize;
     view?: 'capture' | 'align' | 'closed';
     resetToken?: number;
+    confidenceThreshold?: number;
     onRecognize?: (recognition: { samples: StoneSample[][]; size: BoardSize }) => void;
     onPhotoChange?: (loaded: boolean) => void;
   } = $props();
@@ -114,7 +116,7 @@
       warpedUrl = imageUrl(warped);
       reviewCount = read.samples
         .flat()
-        .filter((sample) => sample.confidence < lowConfidenceThreshold).length;
+        .filter((sample) => sample.confidence < confidenceThreshold).length;
       onRecognize(read);
       status = 'ready';
       message =

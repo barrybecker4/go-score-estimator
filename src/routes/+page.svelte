@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
   import BoardEditor from '#lib/components/BoardEditor.svelte';
   import InstallBanner from '#lib/components/InstallBanner.svelte';
   import PhotoCapture from '#lib/components/PhotoCapture.svelte';
@@ -14,22 +15,35 @@
     type ChainDecision
   } from '#lib/go/life-death';
   import type { Board, BoardSize, GroupMark, GroupStatus, Point } from '#lib/go/types';
+  import {
+    readConfidenceThreshold,
+    writeConfidenceThreshold
+  } from '#lib/vision/confidence-threshold';
   import { readOwnership } from '#lib/workers/ownership-client';
-  import { recognitionBoard, type StoneSample } from '#lib/vision/stones/classify';
+  import {
+    recognitionBoard,
+    uncertainPoints,
+    type StoneSample
+  } from '#lib/vision/stones/classify';
 
   const boardSizes: BoardSize[] = [9, 13, 19];
 
   type EditorSnapshot = {
     board: Board;
     manual: string[];
-    uncertain: string[];
+    confidence: number[][];
   };
 
   let board = $state(createBoard(9));
   let history = $state<EditorSnapshot[]>([]);
   let manual = $state<string[]>([]);
-  let uncertain = $state<string[]>([]);
+  let confidence = $state<number[][]>([]);
+  let confidenceThreshold = $state(readConfidenceThreshold());
   type Step = 'capture' | 'align' | 'correct' | 'review' | 'score';
+
+  onMount(() => {
+    confidenceThreshold = readConfidenceThreshold();
+  });
 
   const steps: { id: Step; label: string }[] = [
     { id: 'capture', label: 'Photo' },
@@ -62,6 +76,13 @@
   const markingGroups = $derived(chains !== null && (step === 'review' || step === 'score'));
   const showBoard = $derived(step === 'correct' || step === 'review' || step === 'score');
   const showSize = $derived(step === 'capture' || step === 'align' || step === 'correct');
+  const uncertain = $derived(
+    uncertainPoints(confidence, new Set(manual), confidenceThreshold).map(
+      (point) => `${point.x},${point.y}`
+    )
+  );
+  const confidencePercent = $derived(Math.round(confidenceThreshold * 100));
+  const showThreshold = $derived(step === 'correct' && confidence.length > 0);
 
   function clearGroups() {
     analysisController?.abort();
@@ -73,9 +94,8 @@
 
   function updateBoard(nextBoard: Board) {
     const edited = changedPoints(board, nextBoard);
-    history = [...history, { board, manual, uncertain }];
+    history = [...history, { board, manual, confidence }];
     manual = [...new Set([...manual, ...edited])];
-    uncertain = uncertain.filter((key) => !edited.includes(key));
     clearGroups();
     board = nextBoard;
   }
@@ -83,17 +103,25 @@
   function applyRecognition(recognition: { samples: StoneSample[][]; size: BoardSize }) {
     const sameSize = recognition.size === board.size;
     const source = sameSize ? board : createBoard(recognition.size);
+    const nextManual = sameSize ? manual : [];
     const result = recognitionBoard(
       source,
       recognition.samples,
-      sameSize ? new Set(manual) : new Set()
+      new Set(nextManual),
+      confidenceThreshold
     );
-    history = [...history, { board, manual, uncertain }];
+    history = [...history, { board, manual, confidence }];
     board = result.board;
-    manual = sameSize ? manual : [];
-    uncertain = result.uncertain.map((point) => `${point.x},${point.y}`);
+    manual = nextManual;
+    confidence = recognition.samples.map((row) => row.map((sample) => sample.confidence));
     clearGroups();
     step = 'correct';
+  }
+
+  function setConfidenceThreshold(percent: number) {
+    const next = Math.min(1, Math.max(0, percent / 100));
+    confidenceThreshold = next;
+    writeConfidenceThreshold(next);
   }
 
   function photoChanged(loaded: boolean) {
@@ -127,7 +155,7 @@
     board = createBoard(9);
     history = [];
     manual = [];
-    uncertain = [];
+    confidence = [];
     clearGroups();
     hasPhoto = false;
     step = 'capture';
@@ -141,7 +169,7 @@
     board = nextBoard;
     history = [];
     manual = [];
-    uncertain = [];
+    confidence = [];
     clearGroups();
   }
 
@@ -151,7 +179,7 @@
 
     board = previous.board;
     manual = previous.manual;
-    uncertain = previous.uncertain;
+    confidence = previous.confidence;
     history = history.slice(0, -1);
     clearGroups();
   }
@@ -282,6 +310,7 @@
     boardSize={board.size}
     view={step === 'capture' ? 'capture' : step === 'align' ? 'align' : 'closed'}
     {resetToken}
+    confidenceThreshold={confidenceThreshold}
     onRecognize={applyRecognition}
     onPhotoChange={photoChanged}
   />
@@ -306,10 +335,30 @@
     </p>
   {/if}
 
+  {#if showThreshold}
+    <div class="threshold">
+      <label for="confidence-threshold">
+        Mark for review below {confidencePercent}%
+        {#if uncertain.length > 0}
+          · {uncertain.length} marked
+        {/if}
+      </label>
+      <input
+        id="confidence-threshold"
+        type="range"
+        min="0"
+        max="100"
+        step="1"
+        value={confidencePercent}
+        oninput={(event) => setConfidenceThreshold(Number(event.currentTarget.value))}
+      />
+    </div>
+  {/if}
+
   {#if showBoard && uncertain.length > 0}
     <p class="review-note">
       Orange rings are intersections the reader was unsure about. Tap one to set black, white, or
-      empty.
+      empty. Hover a stone to see how confident the read was.
     </p>
   {/if}
 
@@ -317,6 +366,7 @@
     <BoardEditor
       {board}
       {uncertain}
+      {confidence}
       {statuses}
       onchange={updateBoard}
       onToggleChain={step === 'review' || step === 'score' ? toggleGroup : undefined}
@@ -390,6 +440,26 @@
     margin: 0.65rem 0 0;
     color: #5f5547;
     line-height: 1.5;
+  }
+
+  .threshold {
+    display: grid;
+    gap: 0.35rem;
+    max-width: 34rem;
+    margin: 0.65rem 0 0;
+  }
+
+  .threshold label {
+    color: #5f5547;
+    font-size: 0.9rem;
+    font-weight: 650;
+    line-height: 1.4;
+  }
+
+  .threshold input[type='range'] {
+    width: 100%;
+    margin: 0;
+    accent-color: #5a3514;
   }
 
   .steps {

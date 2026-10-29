@@ -23,4 +23,13 @@ describe('intersectionLabel', () => {
       'Row 1, column 1: black, unsure'
     );
   });
+
+  it('includes recognition confidence and review wording', () => {
+    expect(intersectionLabel(0, 0, 'white', { confidence: 0.95 })).toBe(
+      'Row 1, column 1: white, 95% confident'
+    );
+    expect(intersectionLabel(0, 0, 'white', { confidence: 0.612, review: true })).toBe(
+      'Row 1, column 1: white, 61% confident, needs review'
+    );
+  });
 });

@@ -3,17 +3,19 @@
   import { cycleStone } from '#lib/go/board';
   import type { Board, GroupMark, Point, Stone } from '#lib/go/types';
   import { arrowDelta } from './arrow-delta';
-  import { intersectionLabel } from './board-label';
+  import { confidenceLabel, intersectionLabel } from './board-label';
 
   let {
     board,
     uncertain = [],
+    confidence = [],
     statuses = {},
     onchange = () => {},
     onToggleChain
   }: {
     readonly board: Board;
     uncertain?: readonly string[];
+    confidence?: readonly (readonly number[])[];
     statuses?: Readonly<Record<string, GroupMark>>;
     onchange?: (board: Board) => void;
     onToggleChain?: (point: Point) => void;
@@ -31,11 +33,18 @@
 
   const coordinate = (index: number) => padding + (index * boardSpan) / (board.size - 1);
   const uncertainKeys = $derived(new Set(uncertain));
+  const confidenceAt = (x: number, y: number) => confidence[y]?.[x];
   const labelFor = (x: number, y: number, stone: Stone) =>
     intersectionLabel(x, y, stone, {
       review: uncertainKeys.has(`${x},${y}`),
-      status: statuses[`${x},${y}`]
+      status: statuses[`${x},${y}`],
+      confidence: confidenceAt(x, y)
     });
+  const hoverTitle = (x: number, y: number) => {
+    const value = confidenceAt(x, y);
+    if (value === undefined) return '';
+    return confidenceLabel(value, uncertainKeys.has(`${x},${y}`));
+  };
 
   function activate(point: Point) {
     if (onToggleChain && board.intersections[point.y][point.x]) {
@@ -115,6 +124,9 @@
           onclick={() => activate({ x, y })}
           onkeydown={(event) => handleKeydown(event, { x, y })}
         >
+          {#if hoverTitle(x, y)}
+            <title>{hoverTitle(x, y)}</title>
+          {/if}
           <circle
             class="tap-target"
             cx={coordinate(x)}

@@ -59,26 +59,47 @@ export function readBoard(
   };
 }
 
+export function uncertainPoints(
+  confidence: readonly (readonly number[])[],
+  manual: ReadonlySet<string>,
+  threshold = lowConfidenceThreshold
+): Point[] {
+  const uncertain: Point[] = [];
+  for (let y = 0; y < confidence.length; y += 1) {
+    for (let x = 0; x < confidence[y].length; x += 1) {
+      const key = `${x},${y}`;
+      if (!manual.has(key) && confidence[y][x] < threshold) uncertain.push({ x, y });
+    }
+  }
+  return uncertain;
+}
+
 export function recognitionBoard(
   current: Board,
   samples: StoneSample[][],
-  manual: ReadonlySet<string>
+  manual: ReadonlySet<string>,
+  threshold = lowConfidenceThreshold
 ): { board: Board; uncertain: Point[] } {
   if (samples.length !== current.size || samples.some((row) => row.length !== current.size)) {
     throw new Error('The recognized board does not match the selected size.');
   }
 
   const board = createBoard(current.size);
-  const uncertain: Point[] = [];
   for (let y = 0; y < current.size; y += 1) {
     for (let x = 0; x < current.size; x += 1) {
       const key = `${x},${y}`;
       const sample = samples[y][x];
       board.intersections[y][x] = manual.has(key) ? current.intersections[y][x] : sample.stone;
-      if (!manual.has(key) && sample.confidence < lowConfidenceThreshold) uncertain.push({ x, y });
     }
   }
-  return { board, uncertain };
+  return {
+    board,
+    uncertain: uncertainPoints(
+      samples.map((row) => row.map((sample) => sample.confidence)),
+      manual,
+      threshold
+    )
+  };
 }
 
 function gap(positions: number[]): number {

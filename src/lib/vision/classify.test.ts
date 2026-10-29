@@ -101,6 +101,18 @@ describe('stone classification', () => {
     expect(second.board.intersections[3][2]).toBe('white');
     expect(second.uncertain).toEqual([{ x: 2, y: 3 }]);
   });
+
+  it('marks a 0.4 confidence point only when the cutoff is above 0.4', () => {
+    const size: BoardSize = 9;
+    const samples = classifyBoard(renderBoard(size, 576, emptyStones(size)), size);
+    samples[3][2] = { ...samples[3][2], stone: 'white', confidence: 0.4 };
+
+    const strict = recognitionBoard(createBoard(size), samples, new Set(), 0.5);
+    const lenient = recognitionBoard(createBoard(size), samples, new Set(), 0.4);
+
+    expect(strict.uncertain).toEqual([{ x: 2, y: 3 }]);
+    expect(lenient.uncertain).toEqual([]);
+  });
 });
 
 function emptyStones(size: number): Stone[][] {

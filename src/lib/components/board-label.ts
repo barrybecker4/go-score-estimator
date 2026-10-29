@@ -1,5 +1,10 @@
 import type { GroupMark, Stone } from '#lib/go/types';
 
+export function confidenceLabel(confidence: number, review = false): string {
+  const percent = Math.round(confidence * 100);
+  return review ? `${percent}% confident, marked for review` : `${percent}% confident`;
+}
+
 export function intersectionLabel(
   x: number,
   y: number,
@@ -7,8 +12,13 @@ export function intersectionLabel(
   options: {
     review?: boolean;
     status?: GroupMark;
+    confidence?: number;
   }
 ): string {
+  const confidence =
+    options.confidence === undefined
+      ? ''
+      : `, ${Math.round(options.confidence * 100)}% confident`;
   const review = options.review ? ', needs review' : '';
   const decision =
     options.status === 'alive'
@@ -22,5 +32,5 @@ export function intersectionLabel(
             : options.status === 'ambiguous'
               ? ', unsure'
               : '';
-  return `Row ${y + 1}, column ${x + 1}: ${stone ?? 'empty'}${review}${decision}`;
+  return `Row ${y + 1}, column ${x + 1}: ${stone ?? 'empty'}${confidence}${review}${decision}`;
 }
