@@ -7,6 +7,7 @@ export const confidentContrast = 20;
 export type StoneFeatures = {
   lightness: number;
   contrast: number;
+  coolness: number;
 };
 
 export type StoneSample = {
@@ -21,11 +22,14 @@ export function sampleIntersection(
   spacing: number
 ): StoneFeatures {
   const diskRadius = spacing * 0.26;
-  const lightness = median(lightnessValues(image, center, 0, diskRadius));
+  const disk = colorValues(image, center, diskRadius);
+  const lightness = median(disk.lightness);
   const surround = median(woodPocketValues(image, center, spacing));
+  const coolDisk = colorValues(image, center, spacing * 0.2);
   return {
     lightness,
-    contrast: lightness - surround
+    contrast: lightness - surround,
+    coolness: median(coolDisk.blue) - median(coolDisk.red)
   };
 }
 
@@ -77,6 +81,30 @@ function woodPocketValues(
     }
   }
   return values;
+}
+
+function colorValues(
+  image: ImageData,
+  center: { x: number; y: number },
+  radius: number
+): { lightness: number[]; red: number[]; blue: number[] } {
+  const lightness: number[] = [];
+  const red: number[] = [];
+  const blue: number[] = [];
+  const minX = Math.max(0, Math.floor(center.x - radius));
+  const maxX = Math.min(image.width - 1, Math.ceil(center.x + radius));
+  const minY = Math.max(0, Math.floor(center.y - radius));
+  const maxY = Math.min(image.height - 1, Math.ceil(center.y + radius));
+  for (let y = minY; y <= maxY; y += 1) {
+    for (let x = minX; x <= maxX; x += 1) {
+      if (Math.hypot(x - center.x, y - center.y) > radius) continue;
+      const pixel = rgbAt(image, x, y);
+      red.push(pixel.red);
+      blue.push(pixel.blue);
+      lightness.push(rgbLightness(pixel.red, pixel.green, pixel.blue));
+    }
+  }
+  return { lightness, red, blue };
 }
 
 function lightnessValues(

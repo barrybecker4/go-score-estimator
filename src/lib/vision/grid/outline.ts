@@ -45,7 +45,9 @@ function gridLiesInsideBoard(wood: Quadrilateral, grid: LocatedGrid): boolean {
   if (spanX <= 0 || spanY <= 0) return false;
   const scaleX = (box.right - box.left) / spanX;
   const scaleY = (box.bottom - box.top) / spanY;
-  return scaleX >= 1 && scaleX <= 1.9 && scaleY >= 1 && scaleY <= 1.9;
+  // A wooden rim is a little larger than the grid. A quad that also swallows the
+  // table around the board is several times that, and should not replace the lines.
+  return scaleX >= 1 && scaleX <= 1.8 && scaleY >= 1 && scaleY <= 1.8;
 }
 
 function woodFitsGrid(wood: Quadrilateral, grid: LocatedGrid): boolean {

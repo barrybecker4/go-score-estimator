@@ -28,6 +28,27 @@ export function ridgeScores(image: ImageData, axis: 'x' | 'y', region?: Region):
   return scores;
 }
 
+// Carpet weave keeps the score high across a band. A grid line is a thin peak
+// standing above that band.
+export function thinPeaks(scores: Float64Array): Float64Array {
+  const radius = Math.max(4, Math.round(scores.length / 80));
+  const thinned = new Float64Array(scores.length);
+  for (let index = 0; index < scores.length; index += 1) {
+    const start = Math.max(0, index - radius);
+    const end = Math.min(scores.length - 1, index + radius);
+    let total = 0;
+    let count = 0;
+    for (let cursor = start; cursor <= end; cursor += 1) {
+      if (Math.abs(cursor - index) <= 2) continue;
+      total += scores[cursor];
+      count += 1;
+    }
+    const baseline = count === 0 ? 0 : total / count;
+    thinned[index] = Math.max(0, scores[index] - baseline);
+  }
+  return thinned;
+}
+
 export function smooth(values: Float64Array): Float64Array {
   const smoothed = new Float64Array(values.length);
   for (let index = 0; index < values.length; index += 1) {

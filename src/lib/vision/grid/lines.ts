@@ -17,6 +17,25 @@ export function dominantSpacing(scores: Float64Array): { spacing: number; qualit
   return null;
 }
 
+export function peakNear(scores: Float64Array, target: number): number | null {
+  const correlation = autocorrelation(scores);
+  if (correlation[0] <= 0) return null;
+  const window = Math.max(3, Math.round(target * 0.12));
+  const start = Math.max(1, Math.round(target) - window);
+  const end = Math.min(correlation.length - 2, Math.round(target) + window);
+  let best = -1;
+  let bestValue = 0;
+  for (let lag = start; lag <= end; lag += 1) {
+    const localPeak =
+      correlation[lag] >= correlation[lag - 1] && correlation[lag] >= correlation[lag + 1];
+    if (!localPeak || correlation[lag] <= bestValue) continue;
+    best = lag;
+    bestValue = correlation[lag];
+  }
+  if (best < 0 || bestValue < correlation[0] * 0.08) return null;
+  return refinePeak(correlation, best);
+}
+
 export function refineLines(
   scores: Float64Array,
   offset: number,
@@ -73,19 +92,29 @@ export function refineLines(
 export function fitLines(
   scores: Float64Array,
   count: number,
-  spacing: number
+  spacing: number,
+  sampleWindow = 0
 ): { offset: number; score: number } | null {
   const span = (count - 1) * spacing;
   const maxOffset = scores.length - 1 - span;
   if (maxOffset < 0) return null;
+  const window = Math.max(0, Math.round(spacing * sampleWindow));
+  const peakAt = (position: number) => {
+    const center = Math.round(position);
+    let best = 0;
+    for (let cursor = center - window; cursor <= center + window; cursor += 1) {
+      if (cursor < 0 || cursor >= scores.length) continue;
+      best = Math.max(best, scores[cursor]);
+    }
+    return best;
+  };
   const candidates: { offset: number; score: number; first: number; last: number }[] = [];
   for (let offset = 0; offset <= maxOffset + 0.001; offset += 0.5) {
     let total = 0;
     let first = 0;
     let last = 0;
     for (let index = 0; index < count; index += 1) {
-      const position = Math.round(offset + index * spacing);
-      const score = scores[Math.max(0, Math.min(scores.length - 1, position))];
+      const score = peakAt(offset + index * spacing);
       total += score;
       if (index === 0) first = score;
       if (index === count - 1) last = score;

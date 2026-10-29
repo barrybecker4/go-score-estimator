@@ -1,7 +1,13 @@
 import { createBoard } from '#lib/go/board';
 import type { Board, BoardSize, Point } from '#lib/go/types';
 import { locateGrid, type LocatedGrid } from '../grid/locate';
-import { judge, sampleIntersection, type StoneFeatures, type StoneSample } from './lightness';
+import {
+  judge,
+  lowContrast,
+  sampleIntersection,
+  type StoneFeatures,
+  type StoneSample
+} from './lightness';
 
 export const lowConfidenceThreshold = 0.72;
 
@@ -43,8 +49,51 @@ export function classifyBoard(
     for (let x = 0; x < size; x += 1) row.push(judge(features[y * size + x]));
     samples.push(row);
   }
+  rescueBeigeWhites(features, samples, size);
 
   return samples;
+}
+
+// A white stone on beige paper can be only a few steps lighter than an empty
+// intersection, while the paper stays much redder than the stone. The two
+// colors only separate when most of the dim intersections are that red paper
+// and the rest match the whites already found.
+function rescueBeigeWhites(
+  features: StoneFeatures[],
+  samples: StoneSample[][],
+  size: number
+): void {
+  const whites = features.filter((feature) => feature.contrast >= 15);
+  if (whites.length < 4) return;
+  const whiteMin = Math.min(...whites.map((feature) => feature.coolness));
+  if (!(whiteMin < 0)) return;
+
+  const dim = features
+    .map((feature, index) => ({ feature, index }))
+    .filter(({ feature }) => Math.abs(feature.contrast) < lowContrast);
+  if (dim.length < 8) return;
+  const sorted = dim.slice().sort((left, right) => left.feature.coolness - right.feature.coolness);
+  let splitAt = 0;
+  let widest = 0;
+  for (let index = 1; index < sorted.length; index += 1) {
+    const gap = sorted[index].feature.coolness - sorted[index - 1].feature.coolness;
+    if (gap > widest) {
+      widest = gap;
+      splitAt = index;
+    }
+  }
+  if (widest < 15 || splitAt < 4) return;
+  const paper = sorted.slice(0, splitAt);
+  const stones = sorted.slice(splitAt);
+  if (paper.length <= stones.length) return;
+  if (!(paper[paper.length - 1].feature.coolness < whiteMin - 20)) return;
+
+  for (const point of stones) {
+    if (point.feature.lightness < 60) continue;
+    const y = Math.floor(point.index / size);
+    const x = point.index - y * size;
+    samples[y][x] = { stone: 'white', confidence: 0.86, features: point.feature };
+  }
 }
 
 export function readBoard(

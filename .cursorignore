@@ -1,0 +1,41 @@
+# Dependencies
+node_modules/
+
+# Build and test output
+build/
+dist/
+.svelte-kit/
+.vercel/
+.netlify/
+coverage/
+playwright-report/
+test-results/
+
+# Generated caches
+.vite/
+
+# Lockfiles
+package-lock.json
+pnpm-lock.yaml
+yarn.lock
+bun.lock
+bun.lockb
+npm-shrinkwrap.json
+
+# Large photo fixtures. Ground-truth *.board.txt labels stay visible.
+tests/fixtures/**/*.png
+tests/fixtures/**/*.jpg
+tests/fixtures/**/*.jpeg
+tests/fixtures/**/*.webp
+tests/fixtures/**/*.gif
+tests/fixtures/**/*.heic
+tests/fixtures/**/*.HEIC
+
+# Source photos used as inputs, not app icons in static/
+src/images/**/*.png
+src/images/**/*.jpg
+src/images/**/*.jpeg
+src/images/**/*.webp
+src/images/**/*.gif
+src/images/**/*.heic
+src/images/**/*.HEIC
