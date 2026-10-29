@@ -1,5 +1,6 @@
 <script lang="ts">
   import BoardEditor from '#lib/components/BoardEditor.svelte';
+  import InstallBanner from '#lib/components/InstallBanner.svelte';
   import PhotoCapture from '#lib/components/PhotoCapture.svelte';
   import ScorePanel from '#lib/components/ScorePanel.svelte';
   import { assessChains } from '#lib/go/assess';
@@ -203,6 +204,8 @@
     content="Photograph a Go board, correct the position, and show the score."
   />
 </svelte:head>
+
+<InstallBanner />
 
 <main>
   <header>

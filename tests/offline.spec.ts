@@ -40,3 +40,14 @@ test('installs an offline app shell and does not cache session photos', async ({
   await expect(page.getByRole('heading', { name: 'Go Score Estimator' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Place stones' })).toBeVisible();
 });
+
+test('shows the install banner on a phone and keeps Not now after reload', async ({ page }) => {
+  await page.goto('/');
+  const banner = page.getByTestId('install-banner');
+  await expect(banner).toBeVisible();
+  await expect(banner).toContainText('Install for full screen');
+  await page.getByTestId('install-banner-dismiss').click();
+  await expect(banner).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByTestId('install-banner')).toHaveCount(0);
+});

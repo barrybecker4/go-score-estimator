@@ -28,7 +28,7 @@ After the first online visit, the installed app caches its shell, the OpenCV scr
 
 Photos, the straightened preview, and the SGF file are kept only for the current session. They are not added to the offline cache.
 
-From the browser, add the app to the home screen. It opens in standalone mode.
+On a phone, the top banner offers Install (or Share → Add to Home Screen on iOS). The installed app opens in standalone mode.
 
 ## Scoring
 
