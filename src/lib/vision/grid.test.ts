@@ -128,6 +128,31 @@ describe('board grid', () => {
     expect(corners?.[2].y).toBeLessThan(250);
   });
 
+  it('keeps a 9 board when a border makes a 13-line comb fill the frame', () => {
+    const size: BoardSize = 9;
+    const side = 480;
+    const margin = 3;
+    const stones = emptyStones(size);
+    stones[2][2] = 'black';
+    stones[2][6] = 'black';
+    for (let x = 0; x < size; x += 1) {
+      stones[3][x] = 'black';
+      stones[4][x] = 'white';
+    }
+    stones[6][2] = 'white';
+    stones[6][6] = 'white';
+    const image = drawGrid(size, side, margin, stones);
+    const spacing = side / (size - 1 + margin * 2);
+    const origin = (side - 12 * spacing) / 2;
+    for (const index of [0, 1, 11, 12]) {
+      const position = origin + index * spacing;
+      stroke(image, position, 0, position, side - 1, line);
+      stroke(image, 0, position, side - 1, position, line);
+    }
+
+    expect(locateGrid(image)?.size).toBe(9);
+  });
+
   it('keeps a 19 board when stones hide the bottom lines', () => {
     const size: BoardSize = 19;
     const side = 480;

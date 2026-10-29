@@ -8,6 +8,8 @@ export type StoneFeatures = {
   lightness: number;
   contrast: number;
   coolness: number;
+  // Lightness of the darkest part of the disk. A stone is dark there; a smudge is not.
+  core?: number;
 };
 
 export type StoneSample = {
@@ -29,7 +31,8 @@ export function sampleIntersection(
   return {
     lightness,
     contrast: lightness - surround,
-    coolness: median(coolDisk.blue) - median(coolDisk.red)
+    coolness: median(coolDisk.blue) - median(coolDisk.red),
+    core: percentile(disk.lightness, 0.1)
   };
 }
 
@@ -88,6 +91,16 @@ export function readStones(features: StoneFeatures[]): StoneSample[] {
 export function judge(features: StoneFeatures): StoneSample {
   const magnitude = Math.abs(features.contrast);
   if (magnitude < lowContrast) return { stone: null, confidence: 0.92, features };
+  // A black stone is dark in its center. A stain that only darkens part of the
+  // intersection leaves the darkest tenth of the disk closer to the paper.
+  if (
+    features.contrast < 0 &&
+    features.core !== undefined &&
+    features.core > 16 &&
+    features.lightness > 40
+  ) {
+    return { stone: null, confidence: 0.9, features };
+  }
   return {
     stone: features.contrast < 0 ? 'black' : 'white',
     confidence: clamp((magnitude - lowContrast) / (confidentContrast - lowContrast)),
@@ -110,6 +123,13 @@ export function median(values: number[]): number {
   const sorted = values.slice().sort((left, right) => left - right);
   const middle = Math.floor(sorted.length / 2);
   return sorted.length % 2 === 1 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
+}
+
+function percentile(values: number[], fraction: number): number {
+  if (values.length === 0) return 0;
+  const sorted = values.slice().sort((left, right) => left - right);
+  const index = Math.min(sorted.length - 1, Math.floor(fraction * (sorted.length - 1)));
+  return sorted[index];
 }
 
 function stoneFromPaper(feature: StoneFeatures, paperLight: number, paperCool: number): Stone {

@@ -195,7 +195,7 @@ function fitGrid(
     });
   }
 
-  const best = chooseGrid(fitted);
+  const best = chooseGrid(image, fitted, xPeriod, yPeriod);
   if (!best) return null;
   return sharperGrid(
     image,
@@ -445,16 +445,64 @@ function step(positions: number[], fallback: number): number {
   return Math.abs(positions[1] - positions[0]);
 }
 
-function chooseGrid(fitted: GridCandidate[]): GridCandidate | undefined {
-  const bestScore = Math.max(0, ...fitted.map((candidate) => candidate.score));
-  const fullFrame = fitted.filter(
+function chooseGrid(
+  image: ImageData,
+  fitted: GridCandidate[],
+  xPeriod: number,
+  yPeriod: number
+): GridCandidate | undefined {
+  const placed = fitted.map((candidate) => ({
+    ...candidate,
+    xs: Array.from({ length: candidate.size }, (_, index) => candidate.xOffset + index * xPeriod),
+    ys: Array.from({ length: candidate.size }, (_, index) => candidate.yOffset + index * yPeriod)
+  }));
+  // A card border one spacing outside a 9×9 grid lets a 13-line comb reach the
+  // photo edge and outscore the real lines. That comb is not a bigger board:
+  // its extra intersections sit on the border, not on stones.
+  const supported = placed.filter(
+    (candidate) =>
+      !placed.some(
+        (smaller) =>
+          smaller.size < candidate.size &&
+          stoneCenterScore(image, smaller.xs, smaller.ys) >= 8 &&
+          strongStonesOutside(image, candidate.xs, candidate.ys, smaller.xs, smaller.ys) < 2
+      )
+  );
+  const pool = supported.length > 0 ? supported : placed;
+  const bestScore = Math.max(0, ...pool.map((candidate) => candidate.score));
+  const fullFrame = pool.filter(
     (candidate) => candidate.margin <= 2 && candidate.score >= bestScore * 0.4
   );
   const contenders =
     fullFrame.length > 0
       ? fullFrame
-      : fitted.filter((candidate) => candidate.score >= bestScore * 0.65);
+      : pool.filter((candidate) => candidate.score >= bestScore * 0.65);
   return contenders.sort(
     (left, right) => left.margin - right.margin || right.score - left.score
   )[0];
+}
+
+function strongStonesOutside(
+  image: ImageData,
+  xs: number[],
+  ys: number[],
+  innerXs: number[],
+  innerYs: number[]
+): number {
+  const spacing = Math.min(step(xs, image.width), step(ys, image.height));
+  const padX = Math.abs(xs[1] - xs[0]) * 0.45;
+  const padY = Math.abs(ys[1] - ys[0]) * 0.45;
+  let strong = 0;
+  for (const y of ys) {
+    for (const x of xs) {
+      const inside =
+        x >= innerXs[0] - padX &&
+        x <= innerXs[innerXs.length - 1] + padX &&
+        y >= innerYs[0] - padY &&
+        y <= innerYs[innerYs.length - 1] + padY;
+      if (inside) continue;
+      if (Math.abs(diskContrast(image, x, y, spacing)) >= 40) strong += 1;
+    }
+  }
+  return strong;
 }
