@@ -49,4 +49,4 @@ Orange rings are intersections the reader was unsure about. Purple dashed rings 
 - Finished games only. There is no mid-game estimate and no move history.
 - There is no ONNX stone detector and no KataGo.
 - The first reading of corners, stones, and groups is a draft. An uncorrected photo is not a final score.
-- This repository does not include a 30-photo field study. The automated checks use synthetic positions and a phone-sized browser. Confirm a real photo on your own phone before relying on it.
+- Unit checks include real board photos in `tests/fixtures/photos` (9×9 and 19×19), alongside synthetic positions and a phone-sized browser. Confirm a real photo on your own phone before relying on it.
