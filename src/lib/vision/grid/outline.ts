@@ -74,7 +74,8 @@ function pointInConvex(quad: Quadrilateral, point: ImagePoint): boolean {
     if (sign === 0) sign = next;
     else if (next !== sign) return false;
   }
-  return true;
+  // Every edge was collinear with the point, so the quad has no area.
+  return sign !== 0;
 }
 
 function distanceToSegment(point: ImagePoint, start: ImagePoint, end: ImagePoint): number {

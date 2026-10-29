@@ -1,7 +1,7 @@
 import type { BoardSize } from '#lib/go/types';
 import { rgbAt } from '../pixels';
 import { median, rgbLightness, sampleIntersection } from '../stones/lightness';
-import { dominantSpacing, fitLines, peaksNear, refineLines } from './lines';
+import { dominantSpacing, fitLines, peaksNear, refineLines, spacingPeaks } from './lines';
 import { ridgeScores, smooth, thinPeaks } from './ridges';
 
 export type LocatedGrid = {
@@ -22,15 +22,19 @@ type GridCandidate = {
   yOffset: number;
 };
 
-export function locateGrid(image: ImageData, region?: GridRegion): LocatedGrid | null {
+export function locateGrid(
+  image: ImageData,
+  region?: GridRegion,
+  options?: { sharePeriod?: boolean }
+): LocatedGrid | null {
   const horizontal = smooth(ridgeScores(image, 'x', region));
   const vertical = smooth(ridgeScores(image, 'y', region));
   // Exact sampling when the lines are already sharp. A carpet weave has no
   // raw period, and the thin peaks that remain are a pixel or two off the
   // spacing estimate, so those lines are sampled with a little slack.
   const located =
-    fitGrid(image, horizontal, vertical, 0) ??
-    fitGrid(image, thinPeaks(horizontal), thinPeaks(vertical), 0.06);
+    fitGrid(image, horizontal, vertical, 0, options) ??
+    fitGrid(image, thinPeaks(horizontal), thinPeaks(vertical), 0.06, options);
   if (!located) return null;
   const snapped = snapPhase(image, horizontal, vertical, located);
   if (image.width !== image.height) return snapped;
@@ -167,9 +171,10 @@ function fitGrid(
   image: ImageData,
   horizontal: Float64Array,
   vertical: Float64Array,
-  sampleWindow: number
+  sampleWindow: number,
+  options?: { sharePeriod?: boolean }
 ): LocatedGrid | null {
-  const spacing = alignedSpacing(horizontal, vertical);
+  const spacing = alignedSpacing(horizontal, vertical, options?.sharePeriod === true);
   if (!spacing) return null;
   const { xPeriod, yPeriod, alternateX, alternateY } = spacing;
   const fitted: GridCandidate[] = [];
@@ -205,7 +210,10 @@ function fitGrid(
   );
 }
 
-function alignedSpacing(
+// The smallest strong peak on one axis can be the stones, while the grid period
+// is the peak the other axis agrees with. Prefer that shared period, and the
+// shorter one when several shared periods are about as strong.
+function agreedSpacing(
   horizontal: Float64Array,
   vertical: Float64Array
 ): {
@@ -214,6 +222,44 @@ function alignedSpacing(
   alternateX: number[];
   alternateY: number[];
 } | null {
+  const xPeaks = spacingPeaks(horizontal, 0.7);
+  const yPeaks = spacingPeaks(vertical, 0.7);
+  const pairs: { xPeriod: number; yPeriod: number; quality: number }[] = [];
+  for (const xPeak of xPeaks) {
+    for (const yPeak of yPeaks) {
+      const period = Math.max(xPeak.spacing, yPeak.spacing);
+      if (Math.abs(xPeak.spacing - yPeak.spacing) / period > 0.15) continue;
+      const quality = Math.min(xPeak.quality, yPeak.quality);
+      if (quality < 0.12 || Math.max(xPeak.quality, yPeak.quality) < 0.18) continue;
+      pairs.push({ xPeriod: xPeak.spacing, yPeriod: yPeak.spacing, quality });
+    }
+  }
+  if (pairs.length === 0) return null;
+  const bestQuality = Math.max(...pairs.map((pair) => pair.quality));
+  const chosen = pairs
+    .filter((pair) => pair.quality >= bestQuality * 0.7)
+    .sort((left, right) => left.xPeriod + left.yPeriod - (right.xPeriod + right.yPeriod))[0];
+  // A square board has one spacing. Keeping each axis's own peak lets a stone
+  // column pull one side off the lines.
+  const period = (chosen.xPeriod + chosen.yPeriod) / 2;
+  return { xPeriod: period, yPeriod: period, alternateX: [], alternateY: [] };
+}
+
+function alignedSpacing(
+  horizontal: Float64Array,
+  vertical: Float64Array,
+  sharePeriod = false
+): {
+  xPeriod: number;
+  yPeriod: number;
+  alternateX: number[];
+  alternateY: number[];
+} | null {
+  if (sharePeriod) {
+    const agreed = agreedSpacing(horizontal, vertical);
+    if (agreed) return agreed;
+  }
+
   const xSpacing = dominantSpacing(horizontal);
   const ySpacing = dominantSpacing(vertical);
   if (!xSpacing || !ySpacing) return null;

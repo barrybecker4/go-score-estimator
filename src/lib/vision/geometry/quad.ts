@@ -47,11 +47,31 @@ export function orderCorners(points: ImagePoint[]): Quadrilateral {
       Math.atan2(left.y - center.y, left.x - center.x) -
       Math.atan2(right.y - center.y, right.x - center.x)
   );
+  // Smallest x + y is the bottom-left when a board leans left. Pick the
+  // rotation whose corners sit nearest the corners of the bounding box.
+  const left = Math.min(...ordered.map((point) => point.x));
+  const right = Math.max(...ordered.map((point) => point.x));
+  const top = Math.min(...ordered.map((point) => point.y));
+  const bottom = Math.max(...ordered.map((point) => point.y));
+  const targets = [
+    { x: left, y: top },
+    { x: right, y: top },
+    { x: right, y: bottom },
+    { x: left, y: bottom }
+  ];
   let start = 0;
-  for (let index = 1; index < ordered.length; index += 1) {
-    const sum = ordered[index].x + ordered[index].y;
-    const best = ordered[start].x + ordered[start].y;
-    if (sum < best) start = index;
+  let bestError = Number.POSITIVE_INFINITY;
+  for (let candidate = 0; candidate < ordered.length; candidate += 1) {
+    let error = 0;
+    for (let index = 0; index < ordered.length; index += 1) {
+      const point = ordered[(candidate + index) % ordered.length];
+      const target = targets[index];
+      error += (point.x - target.x) ** 2 + (point.y - target.y) ** 2;
+    }
+    if (error < bestError) {
+      bestError = error;
+      start = candidate;
+    }
   }
   return quadrilateral([...ordered.slice(start), ...ordered.slice(0, start)]);
 }

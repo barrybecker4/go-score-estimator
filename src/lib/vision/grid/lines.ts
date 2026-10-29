@@ -1,20 +1,33 @@
 export function dominantSpacing(scores: Float64Array): { spacing: number; quality: number } | null {
+  const peaks = spacingPeaks(scores, 0.85);
+  return peaks[0] ?? null;
+}
+
+// Every local period that is nearly as strong as the best one. A stone column
+// can outrank the grid on one axis; the other axis still has the real period.
+export function spacingPeaks(
+  scores: Float64Array,
+  floor = 0.7
+): { spacing: number; quality: number }[] {
   const correlation = autocorrelation(scores);
-  if (correlation[0] <= 0) return null;
+  if (correlation[0] <= 0) return [];
   const low = Math.max(4, Math.floor(scores.length / 40));
   const high = Math.max(low + 1, Math.floor(scores.length / 7));
   let peak = 0;
   for (let lag = low; lag <= high; lag += 1) peak = Math.max(peak, correlation[lag]);
-  if (peak <= 0) return null;
+  if (peak <= 0) return [];
 
+  const peaks: { spacing: number; quality: number }[] = [];
   for (let lag = low + 1; lag < high; lag += 1) {
     const localPeak =
       correlation[lag] >= correlation[lag - 1] && correlation[lag] >= correlation[lag + 1];
-    if (!localPeak || correlation[lag] < peak * 0.85) continue;
-    const spacing = refinePeak(correlation, lag);
-    return { spacing, quality: correlation[lag] / correlation[0] };
+    if (!localPeak || correlation[lag] < peak * floor) continue;
+    peaks.push({
+      spacing: refinePeak(correlation, lag),
+      quality: correlation[lag] / correlation[0]
+    });
   }
-  return null;
+  return peaks.sort((left, right) => left.spacing - right.spacing);
 }
 
 export function peakNear(scores: Float64Array, target: number): number | null {

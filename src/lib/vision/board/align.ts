@@ -1,5 +1,6 @@
 import type { Quadrilateral } from '../geometry/quad';
 import { locateGrid, type LocatedGrid } from '../grid/locate';
+import { orientedCorners } from '../grid/orient';
 import { cornersForBoard, gridRegionFromCorners } from '../grid/outline';
 
 export type DetectedCorners = { corners: Quadrilateral; confident: boolean };
@@ -13,6 +14,12 @@ export function alignPhoto(
   const stuck = stuckToPhotoEdge(detected.corners, seen, image.width, image.height);
   const region = framed && !stuck ? gridRegionFromCorners(detected.corners) : undefined;
   const grid = region ? locateGrid(image, region) : seen;
+  // A turned board has no axis-aligned lattice. Straighten from the angle
+  // where the lines agree, and warp that outline.
+  if (!grid) {
+    const oriented = orientedCorners(image);
+    if (oriented) return { corners: oriented, found: true };
+  }
   const wood = detected.confident && !stuck ? detected.corners : null;
   const corners = cornersForBoard(grid, wood) ?? detected.corners;
   return { corners, found: Boolean(detected.confident || grid) };

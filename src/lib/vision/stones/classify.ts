@@ -3,6 +3,7 @@ import type { Board, BoardSize, Point } from '#lib/go/types';
 import { locateGrid, type LocatedGrid } from '../grid/locate';
 import {
   lowContrast,
+  median,
   readStones,
   sampleIntersection,
   type StoneFeatures,
@@ -149,5 +150,10 @@ export function recognitionBoard(
 
 function gap(positions: number[]): number {
   if (positions.length < 2) return 1;
-  return positions[1] - positions[0];
+  const gaps: number[] = [];
+  for (let index = 1; index < positions.length; index += 1) {
+    gaps.push(Math.abs(positions[index] - positions[index - 1]));
+  }
+  // One bad interval, often the first, must not shrink the stone sample to a point.
+  return median(gaps);
 }
