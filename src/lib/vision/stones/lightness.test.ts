@@ -114,6 +114,15 @@ describe('readStones', () => {
     expect(samples[4].stone).toBe('black');
   });
 
+  it('clears a faint white that is as red as the paper', () => {
+    const glare = feature(85, 12, -50);
+    const real = feature(88, 25, -5);
+    const samples = readStones([...Array.from({ length: 8 }, () => paper), glare, real]);
+
+    expect(samples[8].stone).toBeNull();
+    expect(samples[9].stone).toBe('white');
+  });
+
   it('clears a weak black that matches the paper and keeps a dark stone', () => {
     const weak = feature(60, -12, -68);
     const dark = feature(18, -40, 0);

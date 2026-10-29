@@ -56,6 +56,15 @@ export function readStones(features: StoneFeatures[]): StoneSample[] {
     const fromPaper = stoneFromPaper(feature, paperLight, paperCool);
     const current = judged[index];
     if (fromPaper === current.stone) return current;
+    // A bright edge of the card can sit just above the empty threshold while
+    // staying as red as the paper. A white stone is cooler than that.
+    if (
+      current.stone === 'white' &&
+      current.confidence < 0.72 &&
+      feature.coolness < paperCool + 30
+    ) {
+      return { stone: null, confidence: 0.92, features: feature };
+    }
     if (current.stone === 'white') return current;
     if (!current.stone && fromPaper === 'white') {
       return {
