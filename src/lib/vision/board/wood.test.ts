@@ -43,18 +43,30 @@ describe('woodBoardCorners', () => {
     ).toBeNull();
   });
 
-  it('returns null for a long strip and for colors outside the wood range', () => {
+  it('returns null for a long strip that is not a board', () => {
     expect(
       corners(220, 220, (x, y) => (y >= 150 && y < 190 && x >= 10 && x < 210 ? wood : background))
     ).toBeNull();
-    expect(
-      corners(160, 160, (x, y) => (insideRect(x, y, 20, 20, 140, 140) ? [220, 20, 20] : background))
-    ).toBeNull();
-    expect(
-      corners(160, 160, (x, y) =>
-        insideRect(x, y, 20, 20, 140, 140) ? [245, 245, 245] : background
-      )
-    ).toBeNull();
+  });
+
+  it('finds a paper or plastic board from the color in the center', () => {
+    const expected: Quadrilateral = [
+      { x: 20, y: 20 },
+      { x: 140, y: 20 },
+      { x: 140, y: 140 },
+      { x: 20, y: 140 }
+    ];
+    const paper = corners(160, 160, (x, y) =>
+      insideRect(x, y, 20, 20, 140, 140) ? [220, 20, 20] : background
+    );
+    const plastic = corners(160, 160, (x, y) =>
+      insideRect(x, y, 20, 20, 140, 140) ? [245, 245, 245] : background
+    );
+
+    expect(paper).not.toBeNull();
+    expect(plastic).not.toBeNull();
+    expectNear(paper!, expected, 12);
+    expectNear(plastic!, expected, 12);
   });
 
   it('finds an upright wooden rectangle', () => {
@@ -87,6 +99,30 @@ describe('woodBoardCorners', () => {
 
     expect(found).not.toBeNull();
     expectNear(found!, expected, 12);
+  });
+
+  it('finds the wood when stones cover the center', () => {
+    const expected: Quadrilateral = [
+      { x: 36, y: 28 },
+      { x: 164, y: 28 },
+      { x: 164, y: 150 },
+      { x: 36, y: 150 }
+    ];
+    const white: [number, number, number] = [245, 245, 245];
+
+    const found = corners(200, 180, (x, y) => {
+      if (!insideRect(x, y, 36, 28, 164, 150)) return background;
+      const spacing = 14;
+      const column = Math.round((x - 36) / spacing);
+      const row = Math.round((y - 28) / spacing);
+      const centerX = 36 + column * spacing;
+      const centerY = 28 + row * spacing;
+      if (Math.hypot(x - centerX, y - centerY) > 6.5) return wood;
+      return (column + row) % 2 === 0 ? stone : white;
+    });
+
+    expect(found).not.toBeNull();
+    expectNear(found!, expected, 8);
   });
 
   it('keeps a corner that a stone covers', () => {

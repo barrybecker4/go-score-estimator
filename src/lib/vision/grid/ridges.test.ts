@@ -53,6 +53,13 @@ describe('ridgeScores', () => {
     expect(ridgeScores(image, 'x')[12]).toBe(0);
   });
 
+  it('scores a line on a dark board when the absolute gap is under ten', () => {
+    const image = grayImage(40, 16, 28);
+    paintColumn(image, 12, 20);
+
+    expect(ridgeScores(image, 'x')[12]).toBe(image.height);
+  });
+
   it('ignores a near-black stripe', () => {
     const image = grayImage(40, 16, 140);
     paintColumn(image, 12, 0);

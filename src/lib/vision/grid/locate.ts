@@ -35,10 +35,145 @@ export function locateGrid(
   const located =
     fitGrid(image, horizontal, vertical, 0, options) ??
     fitGrid(image, thinPeaks(horizontal), thinPeaks(vertical), 0.06, options);
-  if (!located) return null;
-  const snapped = snapPhase(image, horizontal, vertical, located);
-  if (image.width !== image.height) return snapped;
-  return marginGrid(image, snapped) ?? snapped;
+  if (region && !located) return null;
+  if (image.width !== image.height) {
+    if (!located) return null;
+    return snapPhase(image, horizontal, vertical, located);
+  }
+  const snapped = located ? snapPhase(image, horizontal, vertical, located) : null;
+  const searched = searchFillingLattices(image, snapped, horizontal, vertical);
+  if (!searched) return null;
+  return marginGrid(image, searched) ?? searched;
+}
+
+function searchFillingLattices(
+  image: ImageData,
+  current: LocatedGrid | null,
+  horizontal: Float64Array,
+  vertical: Float64Array
+): LocatedGrid | null {
+  if (!current) {
+    if (Math.min(image.width, image.height) < 32) return null;
+    if (!hasLines(horizontal) || !hasLines(vertical)) return null;
+  }
+  // Wide stone bodies raise the raw ridge. Thin peaks are the grid lines.
+  const xLines = thinPeaks(horizontal);
+  const yLines = thinPeaks(vertical);
+  const bestBySize = new Map<BoardSize, { grid: LocatedGrid; score: number }>();
+  const consider = (grid: LocatedGrid) => {
+    const score = ridgeLatticeScore(xLines, yLines, grid);
+    const previous = bestBySize.get(grid.size);
+    if (!previous || score > previous.score) bestBySize.set(grid.size, { grid, score });
+  };
+  if (current) consider(current);
+  for (const size of boardSizes) {
+    for (let margin = 0.2; margin <= 1.5; margin += 0.02) {
+      consider(evenGrid(size, image.width, margin));
+    }
+  }
+
+  const currentScore = current ? ridgeLatticeScore(xLines, yLines, current) : 0;
+  const side = image.width;
+  const ranked = [...bestBySize.values()].sort((left, right) => right.score - left.score);
+  for (const candidate of ranked) {
+    if (current && candidate.grid.size === current.size) return current;
+    const lines = candidate.grid.xs.length + candidate.grid.ys.length;
+    const floor = lines * side * 0.04;
+    if (candidate.score < floor) continue;
+    if (current && growsWithoutStones(image, candidate, bestBySize)) continue;
+    if (current && candidate.score < currentScore * 1.15) continue;
+    // Extra lines that barely touch a ridge raise the total without being a
+    // denser grid. A real larger board matches the smaller one's line strength.
+    if (
+      current &&
+      candidate.grid.size > current.size &&
+      candidate.score / lines < (currentScore / (current.xs.length + current.ys.length)) * 0.9
+    ) {
+      continue;
+    }
+    return alignLattice(xLines, yLines, candidate.grid);
+  }
+  return current;
+}
+
+function hasLines(scores: Float64Array): boolean {
+  let total = 0;
+  for (const value of scores) total += value;
+  return total > scores.length * 0.5;
+}
+
+function ridgeLatticeScore(
+  horizontal: Float64Array,
+  vertical: Float64Array,
+  grid: LocatedGrid
+): number {
+  return peakSupport(horizontal, grid.xs) + peakSupport(vertical, grid.ys);
+}
+
+function peakSupport(scores: Float64Array, positions: number[]): number {
+  let total = 0;
+  for (const position of positions) {
+    const index = Math.round(position);
+    let best = 0;
+    for (let offset = -2; offset <= 2; offset += 1) {
+      const at = index + offset;
+      if (at >= 0 && at < scores.length) best = Math.max(best, scores[at]);
+    }
+    total += best;
+  }
+  return total;
+}
+
+// The margin loop is coarser than a pixel. Slide the winning comb onto the ridges.
+function alignLattice(
+  horizontal: Float64Array,
+  vertical: Float64Array,
+  grid: LocatedGrid
+): LocatedGrid {
+  return {
+    size: grid.size,
+    xs: alignPhase(horizontal, grid.xs),
+    ys: alignPhase(vertical, grid.ys)
+  };
+}
+
+function alignPhase(scores: Float64Array, positions: number[]): number[] {
+  const spacing = positions.length > 1 ? positions[1] - positions[0] : 0;
+  if (!(spacing > 0)) return positions;
+  const limit = spacing * 0.45;
+  let bestShift = 0;
+  let best = peakSupport(scores, positions);
+  for (let shift = -limit; shift <= limit; shift += 0.5) {
+    const support = peakSupport(
+      scores,
+      positions.map((position) => position + shift)
+    );
+    if (support > best) {
+      best = support;
+      bestShift = shift;
+    }
+  }
+  return positions.map((position) => position + bestShift);
+}
+
+function growsWithoutStones(
+  image: ImageData,
+  candidate: { grid: LocatedGrid; score: number },
+  bestBySize: ReadonlyMap<BoardSize, { grid: LocatedGrid; score: number }>
+): boolean {
+  for (const [size, smaller] of bestBySize) {
+    if (size >= candidate.grid.size || smaller.score < 2) continue;
+    if (stoneCenterScore(image, smaller.grid.xs, smaller.grid.ys) < 8) continue;
+    const outside = strongStonesOutside(
+      image,
+      candidate.grid.xs,
+      candidate.grid.ys,
+      smaller.grid.xs,
+      smaller.grid.ys
+    );
+    if (outside < 2) return true;
+  }
+  return false;
 }
 
 // A sheet edge one spacing outside the grid can outscore a faint outer line.

@@ -19,7 +19,17 @@ export function ridgeScores(image: ImageData, axis: 'x' | 'y', region?: Region):
         axis === 'x' ? luma(image, position + gap, cross) : luma(image, cross, position + gap);
       const x = axis === 'x' ? position : cross;
       const y = axis === 'x' ? cross : position;
-      if (before - center > 10 && after - center > 10 && center > 12 && inRegion(region, x, y)) {
+      const darker = Math.min(before, after);
+      const brighter = Math.max(before, after);
+      const contrast = darker - center;
+      // Both neighbors have to be dark. One dark side is a stone edge, and
+      // counting it pulls the grid off the line.
+      const onDarkBoard = brighter < 32 && contrast >= 8 && contrast / darker > 0.18;
+      if (
+        ((before - center > 10 && after - center > 10) || onDarkBoard) &&
+        center > 12 &&
+        inRegion(region, x, y)
+      ) {
         count += 1;
       }
     }
