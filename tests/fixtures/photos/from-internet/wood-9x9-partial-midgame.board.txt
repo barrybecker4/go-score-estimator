@@ -2,9 +2,9 @@
 .........
 ...W.....
 ..W.W.B..
-.B.WB.B..
+.B.WB....
 .W.WB.B..
-.BBW.WB..
-.BBW.WBB.
-.BWW.WBB.
-.BWW...W.
+..B..WB..
+..BW.WB..
+..BWW.WBB
+.......W.

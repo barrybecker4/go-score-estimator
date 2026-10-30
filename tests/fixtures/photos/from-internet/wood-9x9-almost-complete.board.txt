@@ -3,8 +3,8 @@
 ..BBBWWB.
 .B..BBWB.
 B.BBBW.WB
-BBWWBWWWW
+BBWWBWW.W
 .BBWW.WWW
 .BBW.W...
 B.WW.WWW.
-B...W...W
+....W...W

@@ -1,10 +1,10 @@
 9 680 540
 .........
-...W.B...
-.W.WB.W..
-.W.BBB.W.
-.WWBB.W..
-.WWBB.WB.
-..BB..WB.
-.....B...
+.WWW.BBW.
+W..WBWW..
+.WWBB.BW.
+W..WBB.W.
+.WWWB....
+.BBB..WB.
+......B..
 .........
