@@ -1,6 +1,8 @@
 // @vitest-environment node
 
+import { writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
 import type { CV } from '@techstark/opencv-js';
 import { beforeAll, expect, it } from 'vitest';
 import { alignPhoto } from './board/align';
@@ -13,6 +15,9 @@ import { classifyBoard } from './stones/classify';
 import { warpBoard } from './warp';
 
 const require = createRequire(import.meta.url);
+const diagnosisReportPath = fileURLToPath(
+  new URL('../../../tests/vision-diagnosis.txt', import.meta.url)
+);
 let cv: CV;
 
 beforeAll(async () => {
@@ -20,7 +25,8 @@ beforeAll(async () => {
 }, 30000);
 
 // Opt-in benchmark. `npm run vision:diagnose` prints size, grid shift, and
-// residual stone errors for every fixture without failing on accuracy.
+// residual stone errors for every fixture without failing on accuracy, and
+// rewrites tests/vision-diagnosis.txt so the diff can be committed.
 it('reports board, grid, and stone stages for every photo fixture', () => {
   const rows: FixtureDiagnosis[] = [];
   for (const name of collectPhotoFixtures()) {
@@ -46,7 +52,9 @@ it('reports board, grid, and stone stages for every photo fixture', () => {
     );
   }
 
-  console.log(`\n${formatDiagnosis(rows)}\n`);
+  const report = formatDiagnosis(rows);
+  console.log(`\n${report}\n`);
+  writeFileSync(diagnosisReportPath, `${report}\n`);
   expect(rows.length).toBeGreaterThan(0);
   expect(rows.every((row) => row.grid.length > 0)).toBe(true);
 }, 180000);
