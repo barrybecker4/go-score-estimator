@@ -1,8 +1,10 @@
 19 1200 1600
-.B.B.....BB....WBW.
-...BB....B..BBBBBBB
-.BBWBB.BBBW......W.
-..WW.....BW.....W..
+.BWW.....WWB...W.B.
+.B.BW..W.WB.B.BBW.W
+.B.B.W..WBB...WWBW.
+...BBW.WWB..BBBBBBB
+.BBWBB.BBBW.W....W.
+.WWW.....BW...W.W..
 .....W.B.BW.....WWW
 ......WB.BWW..WWBBB
 ......WB..BWB..BB.B
@@ -10,11 +12,9 @@
 ....W.B....W..WB.B.
 ...WWB...BW..W.WBBB
 .WWBWB...B....W.W.W
-..BBWB...BWW.W.W.W.
+.WBBWB...BWW.W.W.W.
 ..WBBBBB.B..W..W...
-...B..BWWB.BBB.BW..
-...BW.WBB......BW..
-.......WBWB..B.BW..
-.........B....BW...
-.WW.W....W..W.WWWWW
-...................
+..WB.WBW.B.BBB.BW..
+..WBW.WBB......BW..
+...W.W.WB.B..B.BW..
+.......WWB....BWW..

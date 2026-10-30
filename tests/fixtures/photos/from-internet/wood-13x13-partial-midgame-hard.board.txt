@@ -1,0 +1,15 @@
+13 452 463
+.WWWB...B.BB.
+BWBWBWW.WBB.B
+.WBBWW..WWWBW
+WWWBBW....WWW
+BWB.BW.W.BWB.
+BBBB.BW.WBWB.
+.....B...WB.B
+.........W.B.
+.B......W.WBB
+WBBB...B..WWW
+.WWB..B.WWBBW
+..WB.BWWWB.BB
+..WWB....B...
+

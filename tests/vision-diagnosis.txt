@@ -13,6 +13,7 @@ from-internet/img-9x9-complete-small                      yes    9/9    aligned 
 from-internet/plastic-19x19-almost-complete               yes    19/19  aligned          38%   38%   39  146    40
 from-internet/wood-13x13-early-game                       yes    —/13   size               —     —    0    0     0
 from-internet/wood-13x13-partial-green-and-black-stones   yes    —/13   size               —     —    0    0     0
+from-internet/wood-13x13-partial-midgame-hard             yes    13/13  aligned         100%  100%    0    0     0
 from-internet/wood-19-19-complete-easy-chinese            yes    19/19  aligned          23%   23%   74    0   205
 from-internet/wood-19x19-almost-complete-angle            yes    19/19  aligned          49%   49%   92   79    13
 from-internet/wood-19x19-almost-complete-flat             yes    19/19  aligned          94%   94%    2   18     0
@@ -26,17 +27,15 @@ from-internet/wood-19x19-complete-small-shutterstock      yes    19/19  aligned 
 from-internet/wood-19x19-complete-ugly                    yes    13/19  size               —     —    0    0     0
 from-internet/wood-19x19-partial-lategame-block           yes    —/19   size               —     —    0    0     0
 from-internet/wood-19x19-partial-lategame-digital         yes    19/19  aligned         100%  100%    0    0     0
-from-internet/wood-19x19-partial-midgame-hard             yes    13/19  size               —     —    0    0     0
 from-internet/wood-9x9-almost-complete                    yes    9/9    aligned         100%  100%    0    0     0
 from-internet/wood-9x9-complete                           yes    9/9    shift 0,-1       35%   81%    1   12     1
 from-internet/wood-9x9-partial-midgame                    yes    9/9    aligned         100%  100%    0    0     0
 paper-19x19-partial-early                                 yes    19/19  shift -1,-1      81%   94%    1   19     0
-paper-19x19-partial-late                                  yes    19/19  aligned          94%   94%    9   14     0
-paper-19x19-partial-midgame                               yes    19/19  aligned          72%   72%   44   48    10
+paper-19x19-partial-late                                  yes    19/19  shift 0,-2       49%   90%    8   23     0
 paper-19x19-partial-opening                               yes    19/19  shift 0,+2       91%   94%    5   13     1
 wood-19x19-complete-indoor                                yes    19/19  aligned         100%  100%    0    0     0
 wood-19x19-complete-outdoor                               yes    19/19  aligned         100%  100%    0    1     0
-wood-19x19-partial                                        yes    19/19  aligned          99%   99%    2    0     0
+wood-19x19-partial                                        yes    19/19  aligned         100%  100%    0    0     0
 wood-9x9-complete-a                                       yes    9/9    aligned         100%  100%    0    0     0
 wood-9x9-complete-b                                       yes    9/9    aligned         100%  100%    0    0     0
 wood-9x9-partial-columns                                  yes    9/9    aligned         100%  100%    0    0     0
@@ -44,12 +43,12 @@ wood-9x9-partial-corners                                  yes    9/9    aligned 
 wood-9x9-partial-diagonal                                 yes    9/9    aligned         100%  100%    0    0     0
 wood-9x9-partial-rows                                     yes    9/9    aligned          99%   99%    0    1     0
 
-found 43/44
-size 37/44
-aligned 33
-shifted 4
+found 42/43
+size 37/43
+aligned 32
+shifted 5
 mean end-to-end 79% (n=37)
-mean residual 82% (n=37)
-false positives 689
-false negatives 621
-swaps 564
+mean residual 83% (n=37)
+false positives 642
+false negatives 582
+swaps 554
