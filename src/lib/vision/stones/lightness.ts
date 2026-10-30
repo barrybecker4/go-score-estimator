@@ -1,9 +1,6 @@
 import type { Stone } from '#lib/go/types';
 import { rgbAt } from '../pixels';
 
-export const lowContrast = 10;
-export const confidentContrast = 20;
-
 export type LabColor = { l: number; a: number; b: number };
 
 export type StoneFeatures = {
@@ -52,70 +49,6 @@ export function sampleIntersection(
     wood,
     pockets,
     uniform: ringIsUniform(ring, wood.l)
-  };
-}
-
-// Whites on beige paper can sit only a few steps above an empty intersection.
-// Compare each crop with the paper in this photo: the paper is redder than a
-// white stone, and a black stone is much darker than either.
-export function readStones(features: StoneFeatures[]): StoneSample[] {
-  const judged = features.map((feature) => judge(feature));
-  const paper = features.filter(
-    (feature) => feature.lightness > 40 && Math.abs(feature.contrast) < 20
-  );
-  // A crowded board has too few empty intersections to show the paper color.
-  // The contrast test already separates stones there.
-  if (paper.length < Math.max(4, features.length * 0.6)) return judged;
-  const byCool = paper.slice().sort((left, right) => left.coolness - right.coolness);
-  const redder = byCool.slice(0, Math.ceil(byCool.length / 2));
-  const paperCool = median(redder.map((feature) => feature.coolness));
-  const paperLight = median(redder.map((feature) => feature.lightness));
-  // Beige card stock is much redder than wood. On wood, the cooler empty
-  // intersections are lighting, not white stones.
-  if (paperCool > -50) return judged;
-
-  return features.map((feature, index) => {
-    const fromPaper = stoneFromPaper(feature, paperLight, paperCool);
-    const current = judged[index];
-    if (fromPaper === current.stone) return current;
-    // A bright edge of the card can sit just above the empty threshold while
-    // staying as red as the paper. A white stone is cooler than that.
-    if (
-      current.stone === 'white' &&
-      current.confidence < 0.72 &&
-      feature.coolness < paperCool + 30
-    ) {
-      return { stone: null, confidence: 0.92, features: feature };
-    }
-    if (current.stone === 'white') return current;
-    if (!current.stone && fromPaper === 'white') {
-      return {
-        stone: 'white',
-        confidence: separationConfidence(feature, paperLight, paperCool),
-        features: feature
-      };
-    }
-    if (
-      current.stone === 'black' &&
-      fromPaper !== 'black' &&
-      current.confidence < 0.72 &&
-      nearPaper(feature, paperLight, paperCool)
-    ) {
-      return { stone: null, confidence: 0.55, features: feature };
-    }
-    return current;
-  });
-}
-
-export function judge(features: StoneFeatures): StoneSample {
-  const magnitude = Math.abs(features.contrast);
-  if (magnitude < lowContrast) return { stone: null, confidence: 0.92, features };
-  // Quadrant uniformity stays on the features for clustering. Blanking every
-  // uneven ring under contrast 20 removes more real stones than smudges.
-  return {
-    stone: features.contrast < 0 ? 'black' : 'white',
-    confidence: clamp((magnitude - lowContrast) / (confidentContrast - lowContrast)),
-    features
   };
 }
 
@@ -298,29 +231,4 @@ function bilinearRgb(
     return top * (1 - ty) + bottom * ty;
   };
   return { red: blend('red'), green: blend('green'), blue: blend('blue') };
-}
-
-function stoneFromPaper(feature: StoneFeatures, paperLight: number, paperCool: number): Stone {
-  if (feature.lightness < paperLight - 25) return 'black';
-  if (feature.coolness > paperCool + 30 && feature.lightness > paperLight - 8) return 'white';
-  return null;
-}
-
-function nearPaper(feature: StoneFeatures, paperLight: number, paperCool: number): boolean {
-  return feature.lightness > paperLight - 18 && feature.coolness < paperCool + 30;
-}
-
-function separationConfidence(
-  feature: StoneFeatures,
-  paperLight: number,
-  paperCool: number
-): number {
-  const lightnessGap = feature.lightness - (paperLight - 8);
-  const coolGap = feature.coolness - (paperCool + 15);
-  const darkGap = paperLight - 25 - feature.lightness;
-  return clamp(Math.max(lightnessGap, coolGap, darkGap, 8) / 24);
-}
-
-function clamp(value: number): number {
-  return Math.min(1, Math.max(0, value));
 }

@@ -1,13 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  judge,
-  median,
-  readStones,
-  rgbLightness,
-  rgbToLab,
-  sampleIntersection,
-  type StoneFeatures
-} from './lightness';
+import { median, rgbLightness, rgbToLab, sampleIntersection } from './lightness';
 
 describe('rgbToLab', () => {
   it('maps black and white to the Lab extremes', () => {
@@ -35,48 +27,6 @@ describe('rgbLightness', () => {
   });
 });
 
-describe('judge', () => {
-  it('treats absolute contrast below 10 as empty', () => {
-    expect(judge({ lightness: 50, contrast: 9, coolness: 0 }).stone).toBeNull();
-    expect(judge({ lightness: 50, contrast: 9, coolness: 0 }).confidence).toBe(0.92);
-    expect(judge({ lightness: 50, contrast: -9, coolness: 0 }).stone).toBeNull();
-  });
-
-  it('marks black at the contrast boundaries', () => {
-    expect(judge({ lightness: 40, contrast: -10, coolness: 0 })).toEqual({
-      stone: 'black',
-      confidence: 0,
-      features: { lightness: 40, contrast: -10, coolness: 0 }
-    });
-    expect(judge({ lightness: 30, contrast: -20, coolness: 0 }).confidence).toBe(1);
-    expect(judge({ lightness: 20, contrast: -30, coolness: 0 }).stone).toBe('black');
-    expect(judge({ lightness: 20, contrast: -30, coolness: 0 }).confidence).toBe(1);
-  });
-
-  it('marks white for positive contrast', () => {
-    expect(judge({ lightness: 70, contrast: 20, coolness: 0 }).stone).toBe('white');
-    expect(judge({ lightness: 70, contrast: 20, coolness: 0 }).confidence).toBe(1);
-  });
-
-  it('classifies an uneven ring by contrast once it clears the empty threshold', () => {
-    expect(judge({ lightness: 45, contrast: -12, coolness: 0, uniform: false }).stone).toBe(
-      'black'
-    );
-    expect(judge({ lightness: 80, contrast: 12, coolness: 0, uniform: false }).stone).toBe('white');
-    expect(judge({ lightness: 45, contrast: -8, coolness: 0, uniform: false }).stone).toBeNull();
-  });
-
-  it('ramps confidence from zero at contrast 10 to one at contrast 20', () => {
-    expect(judge({ lightness: 70, contrast: 10, coolness: 0 })).toMatchObject({
-      stone: 'white',
-      confidence: 0
-    });
-    expect(judge({ lightness: 40, contrast: 15, coolness: 0 }).confidence).toBeCloseTo(0.5);
-    expect(judge({ lightness: 80, contrast: 50, coolness: 0 }).confidence).toBe(1);
-    expect(judge({ lightness: 10, contrast: -50, coolness: 0 }).confidence).toBe(1);
-  });
-});
-
 describe('median', () => {
   it('returns the middle value without reordering the input', () => {
     const values = [4, 1, 3];
@@ -86,74 +36,6 @@ describe('median', () => {
     expect(median(values)).toBe(3);
     expect(values).toEqual([4, 1, 3]);
     expect(median([1, 2, 3, 10])).toBe(2.5);
-  });
-});
-
-function feature(lightness: number, contrast: number, coolness: number): StoneFeatures {
-  return { lightness, contrast, coolness };
-}
-
-describe('readStones', () => {
-  const paper = feature(72, 0, -70);
-
-  it('returns an empty list for no intersections', () => {
-    expect(readStones([])).toEqual([]);
-  });
-
-  it('promotes a pale stone on red paper and leaves a strong white alone', () => {
-    const pale = feature(65, 2, -39);
-    const strong = feature(90, 25, -5);
-    const samples = readStones([...Array.from({ length: 8 }, () => paper), pale, strong]);
-
-    expect(samples[8]).toMatchObject({ stone: 'white', confidence: 2 / 3 });
-    expect(samples[9]).toMatchObject({ stone: 'white', confidence: 1 });
-    expect(samples[0].stone).toBeNull();
-  });
-
-  it('does not relabel stones when the empty points are not red paper', () => {
-    const pale = feature(65, 2, -39);
-    const samples = readStones([
-      ...Array.from({ length: 8 }, () => feature(72, 0, -20)),
-      pale,
-      pale
-    ]);
-
-    expect(samples[8].stone).toBeNull();
-    expect(samples[9].stone).toBeNull();
-  });
-
-  it('does not relabel stones when too few points show the paper', () => {
-    const pale = feature(65, 2, -39);
-    const black = feature(18, -40, 0);
-    const samples = readStones([
-      paper,
-      paper,
-      paper,
-      pale,
-      ...Array.from({ length: 6 }, () => black)
-    ]);
-
-    expect(samples[3].stone).toBeNull();
-    expect(samples[4].stone).toBe('black');
-  });
-
-  it('clears a faint white that is as red as the paper', () => {
-    const glare = feature(85, 12, -50);
-    const real = feature(88, 25, -5);
-    const samples = readStones([...Array.from({ length: 8 }, () => paper), glare, real]);
-
-    expect(samples[8].stone).toBeNull();
-    expect(samples[9].stone).toBe('white');
-  });
-
-  it('clears a weak black that matches the paper and keeps a dark stone', () => {
-    const weak = feature(60, -12, -68);
-    const dark = feature(18, -40, 0);
-    const samples = readStones([...Array.from({ length: 8 }, () => paper), weak, dark]);
-
-    expect(samples[8]).toMatchObject({ stone: null, confidence: 0.55 });
-    expect(samples[9].stone).toBe('black');
-    expect(samples[9].confidence).toBe(1);
   });
 });
 
