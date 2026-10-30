@@ -53,11 +53,40 @@ export function classifyBoard(
     const row: StoneSample[] = [];
     for (let x = 0; x < size; x += 1) {
       const index = y * size + x;
-      row.push({ ...labeled[index], features: features[index] });
+      const label = labeled[index];
+      row.push({
+        ...label,
+        stone: label.stone === 'white' && onOwnPaper(features[index]) ? null : label.stone,
+        features: features[index]
+      });
     }
     samples.push(row);
   }
   return samples;
+}
+
+// The bright end of a lighting ramp is only a few L* above the paper in its own
+// squares, and about the same color. A white stone is lighter than those squares
+// or clearly a different color. Spread-out pockets have landed on the stone, so
+// they are not a paper reading.
+const ownPaperLightness = 5;
+const ownPaperChroma = 5;
+const ownPaperSpread = 9;
+
+function onOwnPaper(feature: StoneFeatures): boolean {
+  const pockets = feature.pockets ?? [];
+  if (!feature.lab || pockets.length < 3) return false;
+  const levels = pockets.map((pocket) => pocket.l);
+  if (Math.max(...levels) - Math.min(...levels) > ownPaperSpread) return false;
+  const wood = {
+    l: median(levels),
+    a: median(pockets.map((pocket) => pocket.a)),
+    b: median(pockets.map((pocket) => pocket.b))
+  };
+  return (
+    feature.lab.l - wood.l < ownPaperLightness &&
+    Math.hypot(feature.lab.a - wood.a, feature.lab.b - wood.b) < ownPaperChroma
+  );
 }
 
 function applyLocalWood(features: StoneFeatures[], size: number): void {

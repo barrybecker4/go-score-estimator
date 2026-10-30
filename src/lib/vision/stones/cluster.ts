@@ -17,6 +17,8 @@ export type ClusterLabel = {
 const chromaScale = 2;
 // A stone seed that lands on the wood is a missing color, not a third cluster.
 const emptyClusterDistance = 10;
+// Paper is already light, so a white stone may sit only this far above it in L*.
+const paleStoneLightness = 8;
 const iterations = 16;
 
 type Centroid = ClusterPoint;
@@ -110,7 +112,8 @@ function collapse(
       ? nearest.centroid
       : null;
   const kept = groups.filter((group) => {
-    if (!wood) return true;
+    if (!wood || group.centroid === wood) return !wood;
+    if (group.centroid.deltaL - wood.deltaL >= paleStoneLightness) return true;
     return plainDistance(group.centroid, wood) > emptyClusterDistance;
   });
   const labeled = kept.map((group) => ({

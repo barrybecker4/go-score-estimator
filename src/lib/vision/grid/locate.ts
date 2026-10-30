@@ -43,7 +43,8 @@ export function locateGrid(
   const snapped = located ? snapPhase(image, horizontal, vertical, located) : null;
   const searched = searchFillingLattices(image, snapped, horizontal, vertical);
   if (!searched) return null;
-  return marginGrid(image, searched) ?? searched;
+  const placed = marginGrid(image, searched) ?? searched;
+  return followRidgeLines(placed, horizontal, vertical);
 }
 
 function searchFillingLattices(
@@ -270,6 +271,89 @@ function lineSupport(scores: Float64Array, positions: number[]): number {
 // The warp leaves a margin around the outer lines, but the refit can sit on
 // stone edges instead of that margin. A centered comb wins when it puts more
 // intersections on stone centers.
+function followRidgeLines(
+  grid: LocatedGrid,
+  horizontal: Float64Array,
+  vertical: Float64Array
+): LocatedGrid {
+  return {
+    size: grid.size,
+    xs: ridgeRun(horizontal, grid.xs) ?? grid.xs,
+    ys: ridgeRun(vertical, grid.ys) ?? grid.ys
+  };
+}
+
+// An even comb can sit on every line but the first, then drift as the spacing
+// grows toward the far edge of a curved sheet. The printed lines are the smooth
+// run of ridges that still overlaps that comb and picks up the line it missed.
+function ridgeRun(scores: Float64Array, positions: number[]): number[] | null {
+  const spacing =
+    positions.length > 1
+      ? (positions[positions.length - 1] - positions[0]) / (positions.length - 1)
+      : 0;
+  if (!(spacing > 8)) return null;
+  const peaks = spacedPeaks(thinPeaks(scores), spacing * 0.55);
+  if (peaks.length < positions.length) return null;
+  const strongest = Math.max(...peaks.map((peak) => peak.score));
+  const usable = peaks.filter((peak) => peak.score >= strongest * 0.22);
+  const missed = usable.filter((peak) =>
+    positions.every((position) => Math.abs(position - peak.at) > spacing * 0.3)
+  );
+  if (missed.length === 0) return null;
+
+  let best: { at: number[]; error: number; support: number } | null = null;
+  for (let start = 0; start <= usable.length - positions.length; start += 1) {
+    const window = usable.slice(start, start + positions.length);
+    const at = window.map((peak) => peak.at);
+    if (!smoothGaps(at)) continue;
+    if (!missed.some((peak) => window.includes(peak))) continue;
+    let error = 0;
+    for (let index = 0; index < positions.length; index += 1) {
+      error += Math.abs(at[index] - positions[index]);
+    }
+    if (error / positions.length > spacing * 0.9) continue;
+    const support = window.reduce((total, peak) => total + peak.score, 0);
+    if (!best || support > best.support) best = { at, error, support };
+  }
+  if (!best) return null;
+  const current = positions.reduce((total, position) => {
+    let nearest = 0;
+    for (const peak of usable) {
+      if (Math.abs(peak.at - position) <= spacing * 0.45) nearest = Math.max(nearest, peak.score);
+    }
+    return total + nearest;
+  }, 0);
+  return best.support > current * 1.02 ? best.at : null;
+}
+
+function spacedPeaks(scores: Float64Array, minGap: number): { at: number; score: number }[] {
+  const peaks: { at: number; score: number }[] = [];
+  for (let index = 1; index < scores.length - 1; index += 1) {
+    if (scores[index] < scores[index - 1] || scores[index] < scores[index + 1]) continue;
+    if (scores[index] <= 0) continue;
+    const previous = peaks[peaks.length - 1];
+    if (previous && index - previous.at < minGap) {
+      if (scores[index] > previous.score)
+        peaks[peaks.length - 1] = { at: index, score: scores[index] };
+      continue;
+    }
+    peaks.push({ at: index, score: scores[index] });
+  }
+  return peaks;
+}
+
+function smoothGaps(positions: number[]): boolean {
+  const gaps = positions.slice(1).map((position, index) => position - positions[index]);
+  const ordered = gaps.slice().sort((left, right) => left - right);
+  const middle = ordered[Math.floor(ordered.length / 2)];
+  if (!(middle > 8)) return false;
+  if (gaps.some((gap) => gap < middle * 0.72 || gap > middle * 1.4)) return false;
+  for (let index = 1; index < gaps.length; index += 1) {
+    if (Math.abs(gaps[index] - gaps[index - 1]) > middle * 0.28) return false;
+  }
+  return true;
+}
+
 function marginGrid(image: ImageData, located: LocatedGrid): LocatedGrid | null {
   const xStep = located.xs[1] - located.xs[0];
   const yStep = located.ys[1] - located.ys[0];

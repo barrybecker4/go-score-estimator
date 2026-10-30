@@ -68,6 +68,19 @@ describe('clusterStones', () => {
     expect(labels[20].stone).toBe('white');
   });
 
+  it('keeps a pale paper stone with the white stones', () => {
+    const labels = clusterStones([
+      ...repeat({ deltaL: 0, deltaChroma: 1 }, 300),
+      ...repeat({ deltaL: -75, deltaChroma: 4 }, 27),
+      ...repeat({ deltaL: 9, deltaChroma: 3 }, 12),
+      ...repeat({ deltaL: 16, deltaChroma: 6 }, 6)
+    ]);
+
+    expect(labels.slice(0, 300).every((label) => label.stone === null)).toBe(true);
+    expect(labels.slice(300, 327).every((label) => label.stone === 'black')).toBe(true);
+    expect(labels.slice(327).every((label) => label.stone === 'white')).toBe(true);
+  });
+
   it('gives a point between two clusters less confidence than a point on one', () => {
     const labels = clusterStones([
       ...repeat({ deltaL: 0, deltaChroma: 1 }, 16),
