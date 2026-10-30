@@ -15,6 +15,7 @@
     "lint": "prettier --check . && eslint .",
     "format": "prettier --write .",
     "test:unit": "vitest run",
+    "vision:diagnose": "VISION_DIAGNOSE=1 vitest run src/lib/vision/photos-diagnose.test.ts --disableConsoleIntercept",
     "test:e2e": "playwright test"
   },
   "license": "MIT",

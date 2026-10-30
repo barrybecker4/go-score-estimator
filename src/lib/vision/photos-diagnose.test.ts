@@ -1,0 +1,52 @@
+// @vitest-environment node
+
+import { createRequire } from 'node:module';
+import type { CV } from '@techstark/opencv-js';
+import { beforeAll, expect, it } from 'vitest';
+import { alignPhoto } from './board/align';
+import { detectBoardCorners } from './board/detect';
+import { diagnoseReading, formatDiagnosis, type FixtureDiagnosis } from './diagnose';
+import { straightenedSide } from './geometry/quad';
+import { locateGrid } from './grid/locate';
+import { collectPhotoFixtures, loadExpectedBoard, loadPhotoFixture } from './photo-fixtures';
+import { classifyBoard } from './stones/classify';
+import { warpBoard } from './warp';
+
+const require = createRequire(import.meta.url);
+let cv: CV;
+
+beforeAll(async () => {
+  cv = await require('@techstark/opencv-js');
+}, 30000);
+
+// Opt-in benchmark. `npm run vision:diagnose` prints size, grid shift, and
+// residual stone errors for every fixture without failing on accuracy.
+it('reports board, grid, and stone stages for every photo fixture', () => {
+  const rows: FixtureDiagnosis[] = [];
+  for (const name of collectPhotoFixtures()) {
+    const expected = loadExpectedBoard(name);
+    const image = loadPhotoFixture(name);
+    const detected = detectBoardCorners(cv, image);
+    const aligned = alignPhoto(image, detected);
+    const warped = warpBoard(cv, image, aligned.corners, straightenedSide);
+    const grid = locateGrid(warped);
+    const sizeMatched = aligned.found && grid?.size === expected.size;
+    const actual = sizeMatched
+      ? classifyBoard(warped, grid.size, grid).map((row) => row.map((sample) => sample.stone))
+      : null;
+    rows.push(
+      diagnoseReading({
+        name,
+        found: aligned.found,
+        detectedSize: grid?.size ?? null,
+        expectedSize: expected.size,
+        actual,
+        expected: expected.stones
+      })
+    );
+  }
+
+  console.log(`\n${formatDiagnosis(rows)}\n`);
+  expect(rows.length).toBeGreaterThan(0);
+  expect(rows.every((row) => row.grid.length > 0)).toBe(true);
+}, 180000);
