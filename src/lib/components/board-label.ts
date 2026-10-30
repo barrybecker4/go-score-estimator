@@ -16,9 +16,7 @@ export function intersectionLabel(
   }
 ): string {
   const confidence =
-    options.confidence === undefined
-      ? ''
-      : `, ${Math.round(options.confidence * 100)}% confident`;
+    options.confidence === undefined ? '' : `, ${Math.round(options.confidence * 100)}% confident`;
   const review = options.review ? ', needs review' : '';
   const decision =
     options.status === 'alive'
