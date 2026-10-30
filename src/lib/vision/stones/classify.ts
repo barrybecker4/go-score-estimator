@@ -1,6 +1,7 @@
 import { createBoard } from '#lib/go/board';
 import type { Board, BoardSize, Point } from '#lib/go/types';
 import { locateGrid, type LocatedGrid } from '../grid/locate';
+import { normalizeIntersections } from './normalize';
 import {
   lowContrast,
   median,
@@ -46,11 +47,38 @@ export function classifyBoard(
     }
   }
 
+  applyLocalWood(features, size);
   const labeled = readStones(features);
   const samples: StoneSample[][] = [];
   for (let y = 0; y < size; y += 1) samples.push(labeled.slice(y * size, (y + 1) * size));
   rescueBeigeWhites(features, samples, size);
   return samples;
+}
+
+function applyLocalWood(features: StoneFeatures[], size: number): void {
+  const grid = [];
+  for (let y = 0; y < size; y += 1) {
+    const row = [];
+    for (let x = 0; x < size; x += 1) {
+      const feature = features[y * size + x];
+      row.push({
+        annulus: feature.lab ?? { l: feature.lightness, a: 0, b: 0 },
+        pockets: feature.pockets ?? []
+      });
+    }
+    grid.push(row);
+  }
+  const normalized = normalizeIntersections(grid);
+  for (let y = 0; y < size; y += 1) {
+    for (let x = 0; x < size; x += 1) {
+      const feature = features[y * size + x];
+      const local = normalized[y][x];
+      feature.wood = local.wood;
+      feature.contrast = local.deltaL;
+      feature.deltaL = local.deltaL;
+      feature.deltaChroma = local.deltaChroma;
+    }
+  }
 }
 
 // A white stone on beige paper can be only a few steps lighter than an empty

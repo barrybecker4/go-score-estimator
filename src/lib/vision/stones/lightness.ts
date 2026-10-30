@@ -12,6 +12,9 @@ export type StoneFeatures = {
   coolness: number;
   lab?: LabColor;
   wood?: LabColor;
+  pockets?: LabColor[];
+  deltaL?: number;
+  deltaChroma?: number;
   // False when the ring is stone-colored in only some quadrants, as with a grid line or a smudge.
   uniform?: boolean;
 };
@@ -38,15 +41,16 @@ export function sampleIntersection(
   spacing: number
 ): StoneFeatures {
   const ring = withoutGlare(ringSamples(image, center, spacing));
-  const woodSamples = pocketSamples(image, center, spacing);
+  const pockets = pocketLabs(image, center, spacing);
   const lab = medianLab(ring);
-  const wood = medianLab(woodSamples);
+  const wood = medianLab(pockets);
   return {
     lightness: lab.l,
     contrast: lab.l - wood.l,
     coolness: median(ring.map((sample) => sample.blue)) - median(ring.map((sample) => sample.red)),
     lab,
     wood,
+    pockets,
     uniform: ringIsUniform(ring, wood.l)
   };
 }
@@ -205,29 +209,28 @@ function bilinearRing(
   return samples;
 }
 
-function pocketSamples(
+function pocketLabs(
   image: ImageData,
   center: { x: number; y: number },
   spacing: number
-): RingSample[] {
+): LabColor[] {
   // Center of the square between four intersections. Closer in, the sample
   // lands on a stone that fills its intersection and the contrast collapses.
   const offset = spacing * 0.5;
   const radius = spacing * 0.08;
-  const samples: RingSample[] = [];
+  const pockets: LabColor[] = [];
   for (const horizontal of [-1, 1]) {
     for (const vertical of [-1, 1]) {
-      samples.push(
-        ...pixelRing(
-          image,
-          { x: center.x + horizontal * offset, y: center.y + vertical * offset },
-          0,
-          radius
-        )
+      const samples = pixelRing(
+        image,
+        { x: center.x + horizontal * offset, y: center.y + vertical * offset },
+        0,
+        radius
       );
+      if (samples.length > 0) pockets.push(medianLab(samples));
     }
   }
-  return samples;
+  return pockets;
 }
 
 function withoutGlare(samples: RingSample[]): RingSample[] {
@@ -254,7 +257,7 @@ function ringIsUniform(samples: RingSample[], woodL: number): boolean {
   return true;
 }
 
-function medianLab(samples: RingSample[]): LabColor {
+function medianLab(samples: LabColor[]): LabColor {
   if (samples.length === 0) return { l: 0, a: 0, b: 0 };
   return {
     l: median(samples.map((sample) => sample.l)),

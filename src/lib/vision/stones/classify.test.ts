@@ -147,4 +147,18 @@ describe('classifyBoard', () => {
 
     expect(classifyBoard(image, 9, shifted)[4][4].stone).toBe('white');
   });
+
+  it('scores a stone against the shade around it', () => {
+    const image = blank(90, [80, 50, 25]);
+    for (let y = 0; y < image.height; y += 1) {
+      for (let x = 40; x < image.width; x += 1) paint(image, x, y, [220, 180, 110]);
+    }
+    const center = intersectionCenter(9, 0, 4, 90, 90);
+    disk(image, center.x, center.y, 3.5, [210, 210, 210]);
+
+    const samples = classifyBoard(image, 9);
+
+    expect(samples[4][0].features.deltaL).toBeGreaterThan(5);
+    expect(samples[4][0].features.wood?.l).toBeLessThan((samples[4][8].features.wood?.l ?? 0) - 10);
+  });
 });
