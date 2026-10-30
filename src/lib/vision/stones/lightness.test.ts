@@ -4,9 +4,24 @@ import {
   median,
   readStones,
   rgbLightness,
+  rgbToLab,
   sampleIntersection,
   type StoneFeatures
 } from './lightness';
+
+describe('rgbToLab', () => {
+  it('maps black and white to the Lab extremes', () => {
+    expect(rgbToLab(0, 0, 0)).toEqual({ l: 0, a: 0, b: 0 });
+    expect(rgbToLab(255, 255, 255).l).toBeCloseTo(100, 0);
+    expect(rgbToLab(255, 255, 255).a).toBeCloseTo(0, 0);
+    expect(rgbToLab(255, 255, 255).b).toBeCloseTo(0, 0);
+  });
+
+  it('puts red toward positive a and yellow wood toward positive b', () => {
+    expect(rgbToLab(255, 0, 0).a).toBeGreaterThan(40);
+    expect(rgbToLab(200, 160, 80).b).toBeGreaterThan(20);
+  });
+});
 
 describe('rgbLightness', () => {
   it('maps black and white to Lab L extremes', () => {
@@ -41,6 +56,14 @@ describe('judge', () => {
   it('marks white for positive contrast', () => {
     expect(judge({ lightness: 70, contrast: 20, coolness: 0 }).stone).toBe('white');
     expect(judge({ lightness: 70, contrast: 20, coolness: 0 }).confidence).toBe(1);
+  });
+
+  it('classifies an uneven ring by contrast once it clears the empty threshold', () => {
+    expect(judge({ lightness: 45, contrast: -12, coolness: 0, uniform: false }).stone).toBe(
+      'black'
+    );
+    expect(judge({ lightness: 80, contrast: 12, coolness: 0, uniform: false }).stone).toBe('white');
+    expect(judge({ lightness: 45, contrast: -8, coolness: 0, uniform: false }).stone).toBeNull();
   });
 
   it('ramps confidence from zero at contrast 10 to one at contrast 20', () => {
@@ -201,5 +224,77 @@ describe('sampleIntersection', () => {
     expect(Number.isFinite(features.lightness)).toBe(true);
     expect(Number.isFinite(features.contrast)).toBe(true);
     expect(Number.isFinite(features.coolness)).toBe(true);
+    expect(Number.isFinite(features.lab?.l ?? Number.NaN)).toBe(true);
+  });
+
+  it('reads color from the ring and not the center', () => {
+    const image = fill(80, 80, [180, 140, 80]);
+    const spacing = 40;
+    const center = { x: 40, y: 40 };
+    paintRing(image, center, spacing * 0.16, spacing * 0.32, [200, 20, 20]);
+    disk(image, center.x, center.y, spacing * 0.15, [20, 20, 200]);
+
+    expect(sampleIntersection(image, center, spacing).coolness).toBeLessThan(-50);
+  });
+
+  it('drops saturated highlight pixels before the ring median', () => {
+    const image = fill(80, 80, [180, 140, 80]);
+    const spacing = 40;
+    const center = { x: 40, y: 40 };
+    paintRing(image, center, 0, spacing * 0.32, (x) =>
+      x < center.x ? [140, 140, 140] : [255, 255, 255]
+    );
+
+    const features = sampleIntersection(image, center, spacing);
+
+    expect(features.lightness).toBeLessThan(70);
+    expect(features.lightness).toBeGreaterThan(40);
+  });
+
+  it('requires the ring to be dark in every quadrant', () => {
+    const image = fill(80, 80, [180, 140, 80]);
+    const spacing = 40;
+    const center = { x: 40, y: 40 };
+    paintRing(image, center, spacing * 0.16, spacing * 0.3, (x, y) =>
+      x > center.x && y > center.y ? [180, 140, 80] : [12, 12, 12]
+    );
+
+    const partial = sampleIntersection(image, center, spacing);
+    expect(partial.contrast).toBeLessThan(-10);
+    expect(partial.uniform).toBe(false);
+
+    paintRing(image, center, spacing * 0.16, spacing * 0.3, [12, 12, 12]);
+    expect(sampleIntersection(image, center, spacing).uniform).toBe(true);
+  });
+
+  it('samples the ring on a small grid without using the center', () => {
+    const image = fill(40, 40, [180, 140, 80]);
+    const spacing = 10;
+    const center = { x: 20, y: 20 };
+    paintRing(image, center, spacing * 0.16, spacing * 0.32, [200, 20, 20]);
+    disk(image, center.x, center.y, spacing * 0.15, [20, 20, 200]);
+
+    expect(sampleIntersection(image, center, spacing).coolness).toBeLessThan(-20);
   });
 });
+
+function paintRing(
+  image: ImageData,
+  center: { x: number; y: number },
+  inner: number,
+  outer: number,
+  colorAt: [number, number, number] | ((x: number, y: number) => [number, number, number])
+) {
+  const color = typeof colorAt === 'function' ? colorAt : () => colorAt;
+  const minX = Math.max(0, Math.floor(center.x - outer));
+  const maxX = Math.min(image.width - 1, Math.ceil(center.x + outer));
+  const minY = Math.max(0, Math.floor(center.y - outer));
+  const maxY = Math.min(image.height - 1, Math.ceil(center.y + outer));
+  for (let y = minY; y <= maxY; y += 1) {
+    for (let x = minX; x <= maxX; x += 1) {
+      const distance = Math.hypot(x - center.x, y - center.y);
+      if (distance < inner || distance > outer) continue;
+      paint(image, x, y, color(x, y));
+    }
+  }
+}
