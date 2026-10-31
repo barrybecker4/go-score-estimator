@@ -228,6 +228,26 @@ describe('board grid', () => {
     const image = blank(120, wood);
     expect(locateGrid(image)).toBeNull();
   });
+
+  it('snaps a sparse board when stones sit one spacing below the ridge phase', () => {
+    const size: BoardSize = 9;
+    const side = 360;
+    const margin = 0.5;
+    const spacing = side / (size - 1 + margin * 2);
+    const origin = margin * spacing;
+    const stones = emptyStones(size);
+    stones[2][2] = 'black';
+    stones[2][4] = 'white';
+    stones[4][3] = 'black';
+    stones[6][6] = 'white';
+    const image = drawGrid(size, side, margin, stones);
+    stroke(image, origin, origin - spacing, origin + (size - 1) * spacing, origin - spacing, line);
+
+    const grid = locateGrid(image);
+
+    expect(grid?.size).toBe(size);
+    expect(Math.abs((grid?.ys[0] ?? 0) - origin)).toBeLessThan(spacing * 0.35);
+  });
 });
 
 function drawGrid(size: BoardSize, side: number, margin: number, stones: Stone[][]): ImageData {

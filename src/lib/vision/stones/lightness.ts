@@ -27,6 +27,7 @@ type RingSample = LabColor & {
   green: number;
   blue: number;
   quadrant: number;
+  radius: number;
 };
 
 const ringInner = 0.16;
@@ -35,9 +36,14 @@ const ringOuter = 0.3;
 export function sampleIntersection(
   image: ImageData,
   center: { x: number; y: number },
-  spacing: number
+  spacing: number,
+  options?: { inkAware?: boolean }
 ): StoneFeatures {
-  const ring = withoutGlare(ringSamples(image, center, spacing));
+  const raw = withoutGlare(ringSamples(image, center, spacing));
+  // Ink cleaning changes contrast enough to move the lattice phase, so only the
+  // stone classifier asks for it.
+  const cleaned = options?.inkAware ? stoneBodyRing(raw) : raw;
+  const ring = cleaned.length > 0 ? cleaned : raw;
   const pockets = pocketLabs(image, center, spacing);
   const lab = medianLab(ring);
   const wood = medianLab(pockets);
@@ -114,7 +120,7 @@ function pixelRing(
       const dy = y - center.y;
       const distance = Math.hypot(dx, dy);
       if (distance < inner || distance > outer) continue;
-      samples.push(ringSample(rgbAt(image, x, y), Math.atan2(dy, dx)));
+      samples.push(ringSample(rgbAt(image, x, y), Math.atan2(dy, dx), distance));
     }
   }
   return samples;
@@ -136,7 +142,7 @@ function bilinearRing(
         center.x + Math.cos(angle) * radius,
         center.y + Math.sin(angle) * radius
       );
-      if (pixel) samples.push(ringSample(pixel, angle));
+      if (pixel) samples.push(ringSample(pixel, angle, radius));
     }
   }
   return samples;
@@ -174,6 +180,53 @@ function withoutGlare(samples: RingSample[]): RingSample[] {
   return kept;
 }
 
+// A printed move number sits near the center. Drop a quadrant that disagrees
+// with the others, and when the ring is strongly bimodal keep the outer-mode
+// samples that sit on the stone body.
+function stoneBodyRing(samples: RingSample[]): RingSample[] {
+  if (samples.length === 0) return samples;
+  const withoutInk = dropDisagreeingQuadrants(samples);
+  if (withoutInk.length < samples.length) return preferOuterRing(withoutInk);
+  return preferOuterRing(samples, 28);
+}
+
+function dropDisagreeingQuadrants(samples: RingSample[]): RingSample[] {
+  const levels = [0, 1, 2, 3].map((quadrant) => {
+    const values = samples
+      .filter((sample) => sample.quadrant === quadrant)
+      .map((sample) => sample.l);
+    return values.length === 0 ? null : median(values);
+  });
+  const present = levels.filter((level): level is number => level !== null);
+  if (present.length < 3) return samples;
+  const boardLevel = median(present);
+  const kept = samples.filter((sample) => {
+    const level = levels[sample.quadrant];
+    return level !== null && Math.abs(level - boardLevel) <= 25;
+  });
+  return kept.length >= samples.length * 0.35 ? kept : samples;
+}
+
+function preferOuterRing(samples: RingSample[], minGap = 18): RingSample[] {
+  if (samples.length < 8) return samples;
+  const levels = samples.map((sample) => sample.l).sort((left, right) => left - right);
+  const low = median(levels.slice(0, Math.ceil(levels.length / 2)));
+  const high = median(levels.slice(Math.floor(levels.length / 2)));
+  // Ink and stone body form two lightness clumps. A soft shade gradient does not.
+  if (high - low < minGap) return samples;
+  const outermost = samples
+    .slice()
+    .sort((left, right) => right.radius - left.radius)
+    .slice(0, Math.max(4, Math.floor(samples.length / 4)));
+  const outerL = median(outermost.map((sample) => sample.l));
+  const mode = Math.abs(outerL - high) <= Math.abs(outerL - low) ? high : low;
+  const other = mode === high ? low : high;
+  const kept = samples.filter(
+    (sample) => Math.abs(sample.l - mode) <= Math.abs(sample.l - other)
+  );
+  return kept.length >= samples.length * 0.25 ? kept : samples;
+}
+
 function ringIsUniform(samples: RingSample[], woodL: number): boolean {
   if (samples.length === 0) return false;
   const delta = median(samples.map((sample) => sample.l)) - woodL;
@@ -201,7 +254,8 @@ function medianLab(samples: LabColor[]): LabColor {
 
 function ringSample(
   pixel: { red: number; green: number; blue: number },
-  angle: number
+  angle: number,
+  radius: number
 ): RingSample {
   const turned = (angle + Math.PI * 2) % (Math.PI * 2);
   return {
@@ -209,7 +263,8 @@ function ringSample(
     red: pixel.red,
     green: pixel.green,
     blue: pixel.blue,
-    quadrant: Math.min(3, Math.floor(turned / (Math.PI / 2)))
+    quadrant: Math.min(3, Math.floor(turned / (Math.PI / 2))),
+    radius
   };
 }
 

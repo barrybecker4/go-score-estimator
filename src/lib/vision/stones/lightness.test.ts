@@ -149,6 +149,21 @@ describe('sampleIntersection', () => {
     expect(sampleIntersection(image, center, spacing).uniform).toBe(true);
   });
 
+  it('ignores printed number ink on a white stone when ink-aware', () => {
+    const image = fill(80, 80, [180, 140, 80]);
+    const spacing = 40;
+    const center = { x: 40, y: 40 };
+    paintRing(image, center, spacing * 0.16, spacing * 0.3, [235, 235, 235]);
+    // Dark ink fills the inner half of one quadrant.
+    paintRing(image, center, spacing * 0.16, spacing * 0.22, (x, y) =>
+      x >= center.x && y < center.y ? [20, 20, 20] : [235, 235, 235]
+    );
+
+    const features = sampleIntersection(image, center, spacing, { inkAware: true });
+
+    expect(features.contrast).toBeGreaterThan(20);
+  });
+
   it('samples the ring on a small grid without using the center', () => {
     const image = fill(40, 40, [180, 140, 80]);
     const spacing = 10;

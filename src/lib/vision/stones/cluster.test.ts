@@ -101,4 +101,14 @@ describe('clusterStones', () => {
 
     expect(labels.every((label) => label.stone === null)).toBe(true);
   });
+
+  it('recovers pale high-chroma whites when the white seed collapsed', () => {
+    const points = [];
+    for (let i = 0; i < 30; i += 1) points.push({ deltaL: 0, deltaChroma: 0 });
+    for (let i = 0; i < 25; i += 1) points.push({ deltaL: -45, deltaChroma: 35 });
+    for (let i = 0; i < 20; i += 1) points.push({ deltaL: 3, deltaChroma: 35 });
+    const labeled = clusterStones(points);
+    const whites = labeled.filter((row) => row.stone === 'white').length;
+    expect(whites).toBeGreaterThan(10);
+  });
 });

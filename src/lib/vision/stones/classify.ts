@@ -37,7 +37,7 @@ export function classifyBoard(
       const center = aligned
         ? { x: columns![y][x], y: rows![y] }
         : intersectionCenter(size, x, y, image.width, image.height);
-      features.push(sampleIntersection(image, center, spacing));
+      features.push(sampleIntersection(image, center, spacing, { inkAware: true }));
     }
   }
 

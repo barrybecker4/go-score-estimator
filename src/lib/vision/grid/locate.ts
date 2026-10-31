@@ -44,7 +44,8 @@ export function locateGrid(
   const searched = searchFillingLattices(image, snapped, horizontal, vertical);
   if (!searched) return null;
   const placed = marginGrid(image, searched) ?? searched;
-  return followRidgeLines(placed, horizontal, vertical);
+  const ridged = followRidgeLines(placed, horizontal, vertical);
+  return snapSparsePhase(image, ridged, horizontal, vertical);
 }
 
 function searchFillingLattices(
@@ -281,6 +282,67 @@ function followRidgeLines(
     xs: ridgeRun(horizontal, grid.xs) ?? grid.xs,
     ys: ridgeRun(vertical, grid.ys) ?? grid.ys
   };
+}
+
+// Sparse boards: a sheet border can win the ridge score by one spacing while
+// the stones sit on the true lattice. Crowded boards look stone-like at every
+// phase, so only snap when most intersections are empty.
+function snapSparsePhase(
+  image: ImageData,
+  grid: LocatedGrid,
+  horizontal: Float64Array,
+  vertical: Float64Array
+): LocatedGrid {
+  const xStep = grid.xs.length > 1 ? grid.xs[1] - grid.xs[0] : 0;
+  const yStep = grid.ys.length > 1 ? grid.ys[1] - grid.ys[0] : 0;
+  if (!(xStep > 0) || !(yStep > 0)) return grid;
+  const xLines = thinPeaks(horizontal);
+  const yLines = thinPeaks(vertical);
+  const current = sparsePhaseScore(image, grid.xs, grid.ys);
+  if (current.stones > grid.size * grid.size * 0.3) return grid;
+  if (current.clear < grid.size * 2) return grid;
+  const currentRidge = ridgeLatticeScore(xLines, yLines, grid);
+  let best = grid;
+  let bestClear = current.clear;
+  for (let shiftX = -2; shiftX <= 2; shiftX += 1) {
+    for (let shiftY = -2; shiftY <= 2; shiftY += 1) {
+      if (shiftX === 0 && shiftY === 0) continue;
+      const xs = grid.xs.map((position) => position + shiftX * xStep);
+      const ys = grid.ys.map((position) => position + shiftY * yStep);
+      if (!onImage(xs, image.width, xStep) || !onImage(ys, image.height, yStep)) continue;
+      const ridge = ridgeLatticeScore(xLines, yLines, { size: grid.size, xs, ys });
+      if (ridge < currentRidge * 0.97) continue;
+      const next = sparsePhaseScore(image, xs, ys);
+      if (next.clear > bestClear) {
+        bestClear = next.clear;
+        best = { size: grid.size, xs, ys };
+      }
+    }
+  }
+  if (bestClear < current.clear + 4 || bestClear < current.clear * 1.08) return grid;
+  return best;
+}
+
+function sparsePhaseScore(
+  image: ImageData,
+  xs: number[],
+  ys: number[]
+): { clear: number; stones: number } {
+  const spacing = Math.min(step(xs, image.width), step(ys, image.height));
+  let clear = 0;
+  let stones = 0;
+  for (const y of ys) {
+    for (const x of xs) {
+      const sample = sampleIntersection(image, { x, y }, spacing);
+      const magnitude = Math.abs(sample.contrast);
+      if (magnitude < 10) clear += 1;
+      else if (magnitude > 22 && sample.uniform !== false) {
+        clear += 1;
+        stones += 1;
+      }
+    }
+  }
+  return { clear, stones };
 }
 
 // An even comb can sit on every line but the first, then drift as the spacing
