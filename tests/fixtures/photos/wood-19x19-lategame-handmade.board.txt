@@ -1,0 +1,20 @@
+19 1368 1329
+...W..........B....
+.BW.W.......WWB....
+.BBWWW.WW.WW.B.....
+...BBB.BWWBW...B.B.
+.......B..BBB...BB.
+..B.W....B..B..WWBW
+...BWBBWBWBWBW...W.
+..BBBWBBBWBBWW.W...
+...BWWWW.W.WBW.BW..
+.BBB..BW.W.WBW.BW..
+.WWB...WBB.WBBB....
+W..W.WBB..BWWB..W..
+.WW...WB.BWW.WB..W.
+W.WWWW.WB.B.WWWWWBW
+.WBB..WWB..BWB..BB.
+.BWB..W.WB.BWB.BBB.
+.BWB.BBWB...B..BWB.
+.WWB...WB.....BW.W.
+................W..

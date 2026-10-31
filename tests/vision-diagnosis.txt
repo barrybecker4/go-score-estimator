@@ -1,4 +1,6 @@
 fixture                                                   found  size   grid            e2e  resid  fp  fn  swap
+card-19x19-earlygame                                      yes    19/19  aligned         100%  100%    0    0     0
+card-19x19-lategame                                       yes    19/19  aligned          70%   70%   21   63    24
 card-9x9-complete-a                                       yes    9/9    aligned         100%  100%    0    0     0
 card-9x9-complete-b                                       yes    9/9    aligned         100%  100%    0    0     0
 card-9x9-partial-columns                                  yes    9/9    aligned         100%  100%    0    0     0
@@ -16,15 +18,13 @@ from-internet/wood-13x13-partial-green-and-black-stones   yes    —/13   size  
 from-internet/wood-13x13-partial-midgame-hard             yes    13/13  aligned         100%  100%    0    0     0
 from-internet/wood-19-19-complete-easy-chinese            yes    19/19  aligned          23%   23%   74    0   205
 from-internet/wood-19x19-almost-complete-angle            yes    19/19  aligned          51%   51%   49  101    28
-from-internet/wood-19x19-almost-complete-flat             yes    19/19  shift 0,-1       44%   92%    9   10     8
-from-internet/wood-19x19-almost-complete-newbie           yes    19/19  aligned          35%   35%   66  142    27
+from-internet/wood-19x19-almost-complete-flat             yes    19/19  shift 0,-1       42%   92%    8    7    13
+from-internet/wood-19x19-almost-complete-newbie           yes    19/19  aligned          41%   41%   49  126    38
 from-internet/wood-19x19-almost-complete-steep-angle      yes    —/19   size               —     —    0    0     0
-from-internet/wood-19x19-complete-angle-lighting          yes    19/19  aligned          27%   27%  169    0    94
-from-internet/wood-19x19-complete-bad-lighting            yes    19/19  aligned          48%   48%   12  139    35
-from-internet/wood-19x19-complete-beginners               yes    19/19  aligned          27%   27%  169    0    94
-from-internet/wood-19x19-complete-small-shutterstock      yes    19/19  aligned          90%   90%    0   37     0
-from-internet/wood-19x19-complete-ugly                    yes    13/19  size               —     —    0    0     0
-from-internet/wood-19x19-partial-lategame-block           yes    —/19   size               —     —    0    0     0
+from-internet/wood-19x19-complete-angle-lighting          yes    19/19  aligned          36%   36%   70    0   160
+from-internet/wood-19x19-complete-bad-lighting            yes    19/19  aligned          49%   49%   21  131    32
+from-internet/wood-19x19-complete-beginners               yes    19/19  aligned          36%   36%   75    0   157
+from-internet/wood-19x19-complete-small-shutterstock      yes    19/19  aligned          99%   99%    1    1     0
 from-internet/wood-19x19-partial-lategame-digital         yes    19/19  aligned         100%  100%    0    0     0
 from-internet/wood-9x9-almost-complete                    yes    9/9    aligned         100%  100%    0    0     0
 from-internet/wood-9x9-complete                           yes    9/9    shift 0,-1       35%   81%    1   12     1
@@ -34,6 +34,7 @@ paper-19x19-partial-late                                  yes    19/19  shift 0,
 paper-19x19-partial-opening                               yes    19/19  shift 0,+2       91%   94%    5   13     1
 wood-19x19-complete-indoor                                yes    19/19  aligned         100%  100%    0    1     0
 wood-19x19-complete-outdoor                               yes    19/19  aligned         100%  100%    0    1     0
+wood-19x19-lategame-handmade                              yes    19/19  aligned          44%   44%   58   90    55
 wood-19x19-partial                                        yes    19/19  aligned         100%  100%    0    0     0
 wood-9x9-complete-a                                       yes    9/9    aligned         100%  100%    0    0     0
 wood-9x9-complete-b                                       yes    9/9    aligned         100%  100%    0    0     0
@@ -42,12 +43,12 @@ wood-9x9-partial-corners                                  yes    9/9    aligned 
 wood-9x9-partial-diagonal                                 yes    9/9    aligned         100%  100%    0    0     0
 wood-9x9-partial-rows                                     yes    9/9    aligned          99%   99%    0    1     0
 
-found 42/42
-size 37/42
-aligned 32
+found 43/43
+size 40/43
+aligned 35
 shifted 5
-mean end-to-end 77% (n=37)
-mean residual 82% (n=37)
-false positives 617
-false negatives 656
-swaps 612
+mean end-to-end 77% (n=40)
+mean residual 82% (n=40)
+false positives 495
+false negatives 746
+swaps 833
