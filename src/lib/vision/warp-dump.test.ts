@@ -38,12 +38,12 @@ beforeAll(async () => {
 
 it('dumps 9x9 warped fixtures', () => {
   for (const name of [
-    'wood-9x9-partial-columns',
-    'wood-9x9-partial-rows',
-    'wood-9x9-partial-diagonal',
-    'wood-9x9-partial-corners',
-    'wood-9x9-complete-a',
-    'wood-9x9-complete-b'
+    'card-9x9-partial-columns',
+    'card-9x9-partial-rows',
+    'card-9x9-partial-diagonal',
+    'card-9x9-partial-corners',
+    'card-9x9-complete-a',
+    'card-9x9-complete-b'
   ]) {
     const raw = decode(readFileSync(join(fixtures, `${name}.jpg`)), { formatAsRGBA: true });
     const image = new ImageData(new Uint8ClampedArray(raw.data), raw.width, raw.height);

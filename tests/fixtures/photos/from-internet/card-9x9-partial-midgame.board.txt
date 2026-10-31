@@ -5,6 +5,6 @@
 .B.W.BBB.
 ..WB..WB.
 .BW.WBBWB
-..B...WW.
+...B..WW.
 ....WWB..
 .........

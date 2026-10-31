@@ -4,7 +4,7 @@ B.BW.....WWWB..BBWW
 ..BW....WWBBB..BWWW
 ..BW...WBB.....BW..
 .BWW...WB......BBWW
-.BW....WBBB....WBW.
+.BW....WBBB.....BW.
 BBWWWW.WBWWB.BBBW.W
 .BBWBBW.WWB.BWWWWW.
 BWWWBBW.WBB.BW.....
