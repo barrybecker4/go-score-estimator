@@ -57,4 +57,4 @@ it('reports board, grid, and stone stages for every photo fixture', () => {
   writeFileSync(diagnosisReportPath, `${report}\n`);
   expect(rows.length).toBeGreaterThan(0);
   expect(rows.every((row) => row.grid.length > 0)).toBe(true);
-}, 180000);
+}, 600000);

@@ -22,8 +22,10 @@ export function collectPhotoFixtures(directory = photoFixturesDir, prefix = ''):
     const relative = prefix ? `${prefix}/${entry.name}` : entry.name;
     if (entry.isDirectory()) {
       names.push(...collectPhotoFixtures(join(directory, entry.name), relative));
-    } else if (entry.name.endsWith('.jpg') || entry.name.endsWith('.png')) {
-      names.push(relative.replace(/\.(jpg|png)$/, ''));
+    } else if (photoExtension(entry.name)) {
+      const stem = entry.name.replace(/\.(jpg|jpeg|png)$/, '');
+      if (!existsSync(join(directory, `${stem}.board.txt`))) continue;
+      names.push(prefix ? `${prefix}/${stem}` : stem);
     }
   }
   return names.sort();
@@ -33,7 +35,11 @@ export function loadPhotoFixture(name: string): ImageData {
   ensureImageData();
   const png = join(photoFixturesDir, `${name}.png`);
   if (existsSync(png)) return loadPng(png);
-  return loadJpeg(join(photoFixturesDir, `${name}.jpg`));
+  const jpeg = ['.jpg', '.jpeg']
+    .map((extension) => join(photoFixturesDir, `${name}${extension}`))
+    .find((path) => existsSync(path));
+  if (!jpeg) throw new Error(`${name}: image not found`);
+  return loadJpeg(jpeg);
 }
 
 export function loadExpectedBoard(name: string): ExpectedBoard {
@@ -91,6 +97,10 @@ export function ensureImageData(): void {
       this.height = height;
     }
   } as unknown as typeof globalThis.ImageData;
+}
+
+function photoExtension(filename: string): boolean {
+  return /\.(jpg|jpeg|png)$/.test(filename);
 }
 
 function loadJpeg(path: string): ImageData {
