@@ -6,6 +6,7 @@ A phone-first web app for a finished Go game. Photograph the board or place the 
 
 - Node.js 22.17 or newer
 - npm
+- Python 3 (only to retrain the stone classifier)
 
 ## Scripts
 
@@ -18,13 +19,24 @@ npm run test:unit
 npm run test:e2e
 npm run build        # static site in build/
 npm run preview      # http://127.0.0.1:4173
+npm run vision:diagnose       # fixture accuracy report
+npm run vision:disagreements  # crops where CNN ≠ board.txt
+npm run vision:train          # retrain stones.onnx (needs trainer/.venv)
 ```
 
 `npm run build` writes a static site. The app has no server, account, database, or analytics.
 
+Committed model files live in `static/models/` (`stones.onnx`, `stones.json`, ORT wasm). Retrain with:
+
+```bash
+python3 -m venv trainer/.venv
+trainer/.venv/bin/pip install -r trainer/requirements.txt
+npm run vision:train
+```
+
 ## Offline and privacy
 
-After the first online visit, the installed app caches its shell, the OpenCV script, and the life-and-death worker. Later visits can reload without a network.
+After the first online visit, the installed app caches its shell, the OpenCV script, the stone model, and the life-and-death worker. Later visits can reload without a network.
 
 Photos, the straightened preview, and the SGF file are kept only for the current session. They are not added to the offline cache.
 
@@ -47,6 +59,6 @@ Orange rings are intersections the reader was unsure about. Purple dashed rings 
 ## Limitations
 
 - Finished games only. There is no mid-game estimate and no move history.
-- There is no ONNX stone detector and no KataGo.
+- Stones are read by a small three-class ONNX model after the board is straightened. There is no KataGo and no mid-game engine.
 - The first reading of corners, stones, and groups is a draft. An uncorrected photo is not a final score.
 - Unit checks include real board photos in `tests/fixtures/photos` (9×9 and 19×19), alongside synthetic positions and a phone-sized browser. Confirm a real photo on your own phone before relying on it.

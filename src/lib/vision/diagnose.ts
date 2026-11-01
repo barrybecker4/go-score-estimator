@@ -31,6 +31,8 @@ export type FixtureDiagnosis = {
   accuracy: number | null;
   residualAccuracy: number | null;
   counts: StoneCounts | null;
+  cnnResidualAccuracy: number | null;
+  cnnCounts: StoneCounts | null;
 };
 
 // A one-row slide on a crowded board removes most mismatches. A handful of
@@ -117,6 +119,7 @@ export function diagnoseReading(input: {
   expectedSize: BoardSize;
   actual: readonly (readonly Stone[])[] | null;
   expected: readonly (readonly Stone[])[];
+  cnnActual?: readonly (readonly Stone[])[] | null;
 }): FixtureDiagnosis {
   const sizeMatched =
     input.found &&
@@ -134,11 +137,22 @@ export function diagnoseReading(input: {
       shiftY: 0,
       accuracy: null,
       residualAccuracy: null,
-      counts: null
+      counts: null,
+      cnnResidualAccuracy: null,
+      cnnCounts: null
     };
   }
 
   const alignment = bestShift(input.actual, input.expected);
+  const cnn =
+    input.cnnActual && sameShape(input.cnnActual, input.expected)
+      ? scoreShift(
+          input.cnnActual,
+          input.expected,
+          alignment.chosen.shiftX,
+          alignment.chosen.shiftY
+        )
+      : null;
   return {
     name: input.name,
     found: input.found,
@@ -150,7 +164,9 @@ export function diagnoseReading(input: {
     shiftY: alignment.chosen.shiftY,
     accuracy: alignment.zero.accuracy,
     residualAccuracy: alignment.chosen.accuracy,
-    counts: alignment.chosen.counts
+    counts: alignment.chosen.counts,
+    cnnResidualAccuracy: cnn?.accuracy ?? null,
+    cnnCounts: cnn?.counts ?? null
   };
 }
 
@@ -164,10 +180,14 @@ export function formatDiagnosis(rows: readonly FixtureDiagnosis[]): string {
     'resid',
     'fp',
     'fn',
-    'swap'
+    'swap',
+    'cnn',
+    'cnn_fn',
+    'cnn_sw'
   ].join('  ');
   const lines = rows.map((row) => {
     const counts = row.counts;
+    const cnn = row.cnnCounts;
     return [
       row.name.padEnd(56),
       (row.found ? 'yes' : 'no').padEnd(5),
@@ -177,7 +197,10 @@ export function formatDiagnosis(rows: readonly FixtureDiagnosis[]): string {
       percent(row.residualAccuracy),
       String(counts?.falsePositive ?? 0).padStart(3),
       String(counts?.falseNegative ?? 0).padStart(3),
-      String(counts?.swap ?? 0).padStart(4)
+      String(counts?.swap ?? 0).padStart(4),
+      percent(row.cnnResidualAccuracy),
+      String(cnn?.falseNegative ?? 0).padStart(6),
+      String(cnn?.swap ?? 0).padStart(6)
     ].join('  ');
   });
   return [header, ...lines, summary(rows)].join('\n');
@@ -238,6 +261,8 @@ function summary(rows: readonly FixtureDiagnosis[]): string {
   const scored = rows.filter((row) => row.accuracy !== null && row.residualAccuracy !== null);
   const endToEnd = mean(scored.map((row) => row.accuracy ?? 0));
   const residual = mean(scored.map((row) => row.residualAccuracy ?? 0));
+  const cnnScored = rows.filter((row) => row.cnnResidualAccuracy !== null);
+  const cnnResidual = mean(cnnScored.map((row) => row.cnnResidualAccuracy ?? 0));
   const totals = scored.reduce(
     (sum, row) => {
       sum.falsePositive += row.counts?.falsePositive ?? 0;
@@ -246,6 +271,14 @@ function summary(rows: readonly FixtureDiagnosis[]): string {
       return sum;
     },
     { falsePositive: 0, falseNegative: 0, swap: 0 }
+  );
+  const cnnTotals = cnnScored.reduce(
+    (sum, row) => {
+      sum.falseNegative += row.cnnCounts?.falseNegative ?? 0;
+      sum.swap += row.cnnCounts?.swap ?? 0;
+      return sum;
+    },
+    { falseNegative: 0, swap: 0 }
   );
   return [
     '',
@@ -257,7 +290,10 @@ function summary(rows: readonly FixtureDiagnosis[]): string {
     `mean residual ${Math.round(residual * 100)}% (n=${scored.length})`,
     `false positives ${totals.falsePositive}`,
     `false negatives ${totals.falseNegative}`,
-    `swaps ${totals.swap}`
+    `swaps ${totals.swap}`,
+    `mean cnn residual ${Math.round(cnnResidual * 100)}% (n=${cnnScored.length})`,
+    `cnn false negatives ${cnnTotals.falseNegative}`,
+    `cnn swaps ${cnnTotals.swap}`
   ].join('\n');
 }
 

@@ -1,0 +1,38 @@
+[
+  {
+    "file": "empty-0.png",
+    "class": "empty"
+  },
+  {
+    "file": "empty-1.png",
+    "class": "empty"
+  },
+  {
+    "file": "empty-2.png",
+    "class": "empty"
+  },
+  {
+    "file": "black-0.png",
+    "class": "black"
+  },
+  {
+    "file": "black-1.png",
+    "class": "black"
+  },
+  {
+    "file": "black-2.png",
+    "class": "black"
+  },
+  {
+    "file": "white-0.png",
+    "class": "white"
+  },
+  {
+    "file": "white-1.png",
+    "class": "white"
+  },
+  {
+    "file": "white-2.png",
+    "class": "white"
+  }
+]

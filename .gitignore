@@ -29,3 +29,10 @@ npm-debug.log*
 # Local git worktrees and agent workflow
 .worktrees/
 .superpowers/
+
+# Stone CNN training output (committed models live in static/models/)
+trainer/out/
+trainer/.venv/
+
+# Local review queue for board.txt vs CNN disagreements
+tests/stone-disagreements/

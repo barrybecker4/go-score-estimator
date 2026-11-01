@@ -12,6 +12,7 @@ import { straightenedSide } from './geometry/quad';
 import { locateGrid } from './grid/locate';
 import { collectPhotoFixtures, loadExpectedBoard, loadPhotoFixture } from './photo-fixtures';
 import { classifyBoard } from './stones/classify';
+import { classifyBoardWithModel, loadStoneModel, type LoadedStoneModel } from './stones/model';
 import { warpBoard } from './warp';
 
 const require = createRequire(import.meta.url);
@@ -19,15 +20,17 @@ const diagnosisReportPath = fileURLToPath(
   new URL('../../../tests/vision-diagnosis.txt', import.meta.url)
 );
 let cv: CV;
+let model: LoadedStoneModel;
 
 beforeAll(async () => {
   cv = await require('@techstark/opencv-js');
-}, 30000);
+  model = await loadStoneModel();
+}, 60000);
 
 // Opt-in benchmark. `npm run vision:diagnose` prints size, grid shift, and
 // residual stone errors for every fixture without failing on accuracy, and
 // rewrites tests/vision-diagnosis.txt so the diff can be committed.
-it('reports board, grid, and stone stages for every photo fixture', () => {
+it('reports board, grid, and stone stages for every photo fixture', async () => {
   const rows: FixtureDiagnosis[] = [];
   for (const name of collectPhotoFixtures()) {
     const expected = loadExpectedBoard(name);
@@ -40,6 +43,11 @@ it('reports board, grid, and stone stages for every photo fixture', () => {
     const actual = sizeMatched
       ? classifyBoard(warped, grid.size, grid).map((row) => row.map((sample) => sample.stone))
       : null;
+    const cnnActual = sizeMatched
+      ? (await classifyBoardWithModel(warped, grid.size, model, grid)).map((row) =>
+          row.map((sample) => sample.stone)
+        )
+      : null;
     rows.push(
       diagnoseReading({
         name,
@@ -47,7 +55,8 @@ it('reports board, grid, and stone stages for every photo fixture', () => {
         detectedSize: grid?.size ?? null,
         expectedSize: expected.size,
         actual,
-        expected: expected.stones
+        expected: expected.stones,
+        cnnActual
       })
     );
   }

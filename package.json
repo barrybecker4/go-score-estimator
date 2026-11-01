@@ -16,6 +16,8 @@
     "format": "prettier --write .",
     "test:unit": "vitest run",
     "vision:diagnose": "VISION_DIAGNOSE=1 vitest run src/lib/vision/photos-diagnose.test.ts --disableConsoleIntercept",
+    "vision:disagreements": "VISION_DISAGREE=1 vitest run src/lib/vision/stone-disagreements.test.ts --disableConsoleIntercept",
+    "vision:train": "trainer/.venv/bin/python trainer/train.py",
     "test:e2e": "playwright test"
   },
   "license": "MIT",
@@ -48,6 +50,7 @@
     "fsevents@2.3.3": true
   },
   "dependencies": {
-    "@sabaki/deadstones": "^2.2.0"
+    "@sabaki/deadstones": "^2.2.0",
+    "onnxruntime-web": "^1.22.0"
   }
 }

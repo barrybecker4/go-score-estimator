@@ -6,6 +6,7 @@
   import { decodePhoto } from '#lib/vision/image';
   import { loadOpenCv } from '#lib/vision/opencv';
   import { lowConfidenceThreshold, readBoard, type StoneSample } from '#lib/vision/stones/classify';
+  import { loadStoneModel, readBoardWithModel } from '#lib/vision/stones/model';
   import { warpBoard } from '#lib/vision/warp';
   import CornerEditor from './CornerEditor.svelte';
 
@@ -112,7 +113,13 @@
     try {
       const cv = await loadOpenCv();
       const warped = warpBoard(cv, imageData, current, straightenedSide);
-      const read = readBoard(warped, boardSize);
+      let read: { samples: StoneSample[][]; size: BoardSize };
+      try {
+        const model = await loadStoneModel();
+        read = await readBoardWithModel(warped, boardSize, model);
+      } catch {
+        read = readBoard(warped, boardSize);
+      }
       warpedUrl = imageUrl(warped);
       reviewCount = read.samples
         .flat()

@@ -1,0 +1,1007 @@
+[
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-indoor/2-4.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-indoor/8-11.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-indoor/8-15.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-indoor/10-9.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-indoor/10-17.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-indoor/11-8.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-indoor/13-3.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-indoor/14-0.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-indoor/15-2.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-indoor/17-4.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-indoor/18-15.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/2-0.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/3-0.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/10-0.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/3-1.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/9-1.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/10-1.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/11-1.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/17-1.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/18-1.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/3-2.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/8-2.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/9-2.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/16-2.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/17-2.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/18-2.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/3-3.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/7-3.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/16-3.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/2-4.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/3-4.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/7-4.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/17-4.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/18-4.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/2-5.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/7-5.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/17-5.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/2-6.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/3-6.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/4-6.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/5-6.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/7-6.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/9-6.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/10-6.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/16-6.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/18-6.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/3-7.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/6-7.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/8-7.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/9-7.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/13-7.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/14-7.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/15-7.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/16-7.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/17-7.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/1-8.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/2-8.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/3-8.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/6-8.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/8-8.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/13-8.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/1-9.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/2-9.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/5-9.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/6-9.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/8-9.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/14-9.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/1-10.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/6-10.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/8-10.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/9-10.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/14-10.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/2-11.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/7-11.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/9-11.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/10-11.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/13-11.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/15-11.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/16-11.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/17-11.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/18-11.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/8-12.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/9-12.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/12-12.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/13-12.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/15-12.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/18-12.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/0-13.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/1-13.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/7-13.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/8-13.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/10-13.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/13-13.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/14-13.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/0-14.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/1-14.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/2-14.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/6-14.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/7-14.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/8-14.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/12-14.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/15-14.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/2-15.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/3-15.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/7-15.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/8-15.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/12-15.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/14-15.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/15-15.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/0-16.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/2-16.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/3-16.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/8-16.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/9-16.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/12-16.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/14-16.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/1-17.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/2-17.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/3-17.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/7-17.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/8-17.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/11-17.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/12-17.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/14-17.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/3-18.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/8-18.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/10-18.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/11-18.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/12-18.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-outdoor/13-18.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/card-9x9-complete-a/0-4.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/card-9x9-complete-a/1-4.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/card-9x9-complete-a/7-7.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/card-9x9-complete-a/7-8.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/card-9x9-complete-b/7-7.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/card-9x9-complete-b/7-8.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/card-9x9-partial-diagonal/5-5.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-counting-uclib-glare/4-0.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-counting-uclib-glare/14-0.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-counting-uclib-glare/15-0.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-counting-uclib-glare/4-1.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-counting-uclib-glare/5-1.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-counting-uclib-glare/15-1.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-counting-uclib-glare/3-2.ppm",
+    "class": "white",
+    "note": "actual white; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-counting-uclib-glare/4-2.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-counting-uclib-glare/5-2.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-counting-uclib-glare/14-2.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-counting-uclib-glare/15-2.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-counting-uclib-glare/16-2.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-counting-uclib-glare/18-2.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-counting-uclib-glare/4-3.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-counting-uclib-glare/5-3.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-counting-uclib-glare/6-3.ppm",
+    "class": "white",
+    "note": "off-center white; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-counting-uclib-glare/18-3.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-counting-uclib-glare/4-4.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-counting-uclib-glare/18-4.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-counting-uclib-glare/3-5.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-counting-uclib-glare/4-5.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-counting-uclib-glare/5-5.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-counting-uclib-glare/6-5.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-counting-uclib-glare/12-5.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-counting-uclib-glare/13-5.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-counting-uclib-glare/6-6.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-counting-uclib-glare/13-6.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-counting-uclib-glare/2-7.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-counting-uclib-glare/3-7.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-counting-uclib-glare/5-7.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-counting-uclib-glare/6-7.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-counting-uclib-glare/11-7.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-counting-uclib-glare/12-7.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-counting-uclib-glare/13-7.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-counting-uclib-glare/14-7.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-counting-uclib-glare/11-8.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-counting-uclib-glare/13-8.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-counting-uclib-glare/12-9.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-counting-uclib-glare/13-9.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-counting-uclib-glare/2-10.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-counting-uclib-glare/8-10.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-counting-uclib-glare/9-10.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-counting-uclib-glare/12-10.ppm",
+    "class": "white",
+    "note": "off-center white; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-counting-uclib-glare/13-10.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-counting-uclib-glare/8-11.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-counting-uclib-glare/9-11.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-counting-uclib-glare/10-11.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-counting-uclib-glare/11-11.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-counting-uclib-glare/12-11.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-counting-uclib-glare/13-11.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-counting-uclib-glare/2-12.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-counting-uclib-glare/3-12.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-counting-uclib-glare/6-12.ppm",
+    "class": "black",
+    "note": "board.txt corrected empty to B"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-counting-uclib-glare/12-12.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-counting-uclib-glare/13-13.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-counting-uclib-glare/17-13.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-counting-uclib-glare/16-14.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-counting-uclib-glare/1-15.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-counting-uclib-glare/9-15.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-counting-uclib-glare/11-16.ppm",
+    "class": "black",
+    "note": "board.txt corrected W to B"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-counting-uclib-glare/16-16.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-counting-uclib-glare/17-16.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-counting-uclib-glare/18-16.ppm",
+    "class": "white",
+    "note": "board.txt already W; CNN missed"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-counting-uclib-glare/5-17.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said B"
+  }
+]

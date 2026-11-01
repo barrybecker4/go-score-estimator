@@ -9,6 +9,13 @@ export const lowConfidenceThreshold = 0.72;
 
 export type { StoneFeatures, StoneSample };
 
+export type CropCenter = { x: number; y: number };
+
+export type IntersectionLayout = {
+  spacing: number;
+  centers: CropCenter[][];
+};
+
 export function intersectionCenter(
   size: number,
   x: number,
@@ -17,6 +24,32 @@ export function intersectionCenter(
   height: number
 ): { x: number; y: number } {
   return { x: ((x + 0.5) * width) / size, y: ((y + 0.5) * height) / size };
+}
+
+export function boardLayout(
+  image: ImageData,
+  size: BoardSize,
+  grid?: LocatedGrid
+): IntersectionLayout {
+  const aligned = grid?.size === size ? grid : undefined;
+  const spacing = aligned
+    ? Math.min(gap(aligned.xs), gap(aligned.ys))
+    : Math.min(image.width, image.height) / size;
+  const columns = aligned ? fannedColumns(image, aligned) : undefined;
+  const rows = aligned && columns ? alignedRows(image, aligned, columns) : undefined;
+  const centers: CropCenter[][] = [];
+  for (let y = 0; y < size; y += 1) {
+    const row: CropCenter[] = [];
+    for (let x = 0; x < size; x += 1) {
+      row.push(
+        aligned
+          ? { x: columns![y][x], y: rows![y] }
+          : intersectionCenter(size, x, y, image.width, image.height)
+      );
+    }
+    centers.push(row);
+  }
+  return { spacing, centers };
 }
 
 export function classifyBoard(
