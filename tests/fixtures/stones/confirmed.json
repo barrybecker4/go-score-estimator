@@ -1003,5 +1003,1115 @@
     "crop": "tests/stone-disagreements/wood-19x19-counting-uclib-glare/5-17.ppm",
     "class": "empty",
     "note": "empty intersection; CNN said B"
+  },
+  {
+    "crop": "tests/stone-disagreements/card-9x9-complete-a/6-0.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/card-9x9-complete-b/7-0.ppm",
+    "class": "empty",
+    "note": "empty edgeintersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/card-9x9-complete-b/8-4.ppm",
+    "class": "white",
+    "note": "white intersection; CNN said empty"
+  },
+  {
+    "crop": "tests/stone-disagreements/card-9x9-partial-columns/0-0.ppm",
+    "class": "empty",
+    "note": "empty corner intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/card-9x9-partial-columns/8-0.ppm",
+    "class": "empty",
+    "note": "empty corner intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/card-9x9-partial-corners/0-0.ppm",
+    "class": "empty",
+    "note": "empty corner intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/card-9x9-partial-corners/8-8.ppm",
+    "class": "empty",
+    "note": "empty corner intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__card-9x9-partial-midgame/4-1.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__card-9x9-partial-midgame/5-1.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__card-9x9-partial-midgame/6-2.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__card-9x9-partial-midgame-grass/0-0.ppm",
+    "class": "empty",
+    "note": "empty corner intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__card-9x9-partial-midgame-grass/1-0.ppm",
+    "class": "empty",
+    "note": "empty corner intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__card-9x9-partial-midgame-grass/2-0.ppm",
+    "class": "empty",
+    "note": "empty corner intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__card-9x9-partial-midgame-grass/3-0.ppm",
+    "class": "empty",
+    "note": "empty corner intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__card-9x9-partial-midgame-grass/4-0.ppm",
+    "class": "empty",
+    "note": "empty corner intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__img-9x9-complete-numbered-small/7-2.ppm",
+    "class": "white",
+    "note": "white intersection; CNN said empty"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__img-9x9-complete-numbered-small/8-2.ppm",
+    "class": "white",
+    "note": "white intersection; CNN said empty"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__img-9x9-complete-numbered-small/1-3.ppm",
+    "class": "white",
+    "note": "white intersection; CNN said empty"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__img-9x9-complete-numbered-small/3-3.ppm",
+    "class": "white",
+    "note": "white intersection; CNN said empty"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__img-9x9-complete-numbered-small/7-3.ppm",
+    "class": "white",
+    "note": "white intersection; CNN said empty"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__img-9x9-complete-numbered-small/0-4.ppm",
+    "class": "white",
+    "note": "white intersection; CNN said empty"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__img-9x9-complete-numbered-small/1-4.ppm",
+    "class": "white",
+    "note": "white intersection; CNN said empty"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__img-9x9-complete-numbered-small/2-4.ppm",
+    "class": "white",
+    "note": "white intersection; CNN said empty"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__img-9x9-complete-numbered-small/3-4.ppm",
+    "class": "white",
+    "note": "white intersection; CNN said empty"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__img-9x9-complete-numbered-small/5-4.ppm",
+    "class": "white",
+    "note": "white intersection; CNN said empty"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__img-9x9-complete-numbered-small/7-4.ppm",
+    "class": "white",
+    "note": "white intersection; CNN said empty"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__img-9x9-complete-numbered-small/2-5.ppm",
+    "class": "white",
+    "note": "white intersection; CNN said empty"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__img-9x9-complete-numbered-small/5-5.ppm",
+    "class": "white",
+    "note": "white intersection; CNN said empty"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__img-9x9-complete-numbered-small/1-6.ppm",
+    "class": "white",
+    "note": "white intersection; CNN said empty"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__img-9x9-complete-numbered-small/2-6.ppm",
+    "class": "white",
+    "note": "white intersection; CNN said empty"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__img-9x9-complete-numbered-small/6-6.ppm",
+    "class": "white",
+    "note": "white intersection; CNN said empty"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__img-9x9-complete-numbered-small/7-6.ppm",
+    "class": "white",
+    "note": "white intersection; CNN said empty"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__img-9x9-complete-numbered-small/1-7.ppm",
+    "class": "white",
+    "note": "white intersection; CNN said empty"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__img-9x9-complete-numbered-small/3-7.ppm",
+    "class": "white",
+    "note": "white intersection; CNN said empty"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__img-9x9-complete-numbered-small/6-7.ppm",
+    "class": "white",
+    "note": "white intersection; CNN said empty"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__img-9x9-complete-numbered-small/1-8.ppm",
+    "class": "white",
+    "note": "white intersection; CNN said empty"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__img-9x9-complete-numbered-small/5-8.ppm",
+    "class": "white",
+    "note": "white intersection; CNN said empty"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__img-9x9-complete-numbered-small/6-8.ppm",
+    "class": "white",
+    "note": "white intersection; CNN said empty"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/0-0.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/1-0.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/2-0.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/3-0.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/4-0.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/5-0.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/6-0.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/7-0.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/8-0.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/9-0.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/10-0.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/11-0.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/12-0.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/0-1.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/1-1.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/2-1.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/3-1.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/4-1.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/5-1.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/6-1.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/7-1.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/8-1.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/9-1.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/10-1.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/11-1.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/12-1.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/0-2.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/1-2.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/2-2.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/4-2.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/5-2.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/6-2.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/8-2.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/9-2.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/10-2.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/11-2.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/12-2.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/0-3.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/1-3.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/2-3.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/3-3.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/4-3.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/5-3.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/6-3.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/7-3.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/8-3.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/10-3.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/11-3.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/12-3.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/0-4.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/1-4.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/2-4.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/3-4.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/4-4.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/5-4.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/6-4.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/7-4.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/8-4.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/9-4.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/10-4.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/11-4.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/12-4.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/0-5.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/1-5.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/2-5.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/3-5.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/4-5.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/5-5.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/6-5.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/7-5.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/8-5.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/9-5.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/11-5.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/12-5.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/0-6.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/1-6.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/2-6.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/3-6.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/4-6.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/5-6.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/6-6.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/7-6.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/8-6.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/9-6.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/10-6.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/11-6.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/12-6.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/0-7.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/1-7.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/2-7.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/4-7.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/5-7.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/6-7.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/7-7.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/9-7.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/11-7.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/12-7.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/0-8.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/1-8.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/2-8.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/3-8.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/4-8.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/5-8.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/6-8.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/7-8.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/8-8.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/9-8.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/10-8.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/11-8.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/12-8.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/0-9.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/1-9.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/3-9.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/5-9.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/6-9.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/8-9.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/9-9.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/11-9.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/12-9.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/0-10.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/1-10.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/2-10.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/3-10.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/4-10.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/5-10.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/6-10.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/7-10.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/8-10.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/10-10.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/11-10.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/12-10.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/0-11.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/1-11.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/2-11.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/3-11.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/4-11.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/5-11.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/6-11.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/7-11.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/8-11.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/9-11.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/10-11.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/11-11.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/12-11.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/0-12.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/1-12.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/2-12.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/3-12.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/4-12.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/5-12.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/6-12.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/7-12.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/8-12.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/9-12.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/10-12.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/11-12.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-13x13-early-game/12-12.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-19x19-complete-small-shutterstock/18-8.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-19x19-complete-small-shutterstock/18-9.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said B"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-19x19-complete-small-shutterstock/8-12.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-19x19-complete-small-shutterstock/4-15.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said B"
+  },
+  {
+    "crop": "tests/stone-disagreements/from-internet__wood-19x19-complete-small-shutterstock/18-16.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/paper-19x19-partial-early/5-13.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/paper-19x19-partial-early/1-14.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/paper-19x19-partial-early/0-16.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/paper-19x19-partial-early/8-16.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/paper-19x19-partial-early/0-17.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/paper-19x19-partial-early/6-17.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/paper-19x19-partial-early/7-17.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/paper-19x19-partial-early/0-18.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/paper-19x19-partial-early/8-18.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/paper-19x19-partial-early/11-18.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-indoor/6-0.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-indoor/6-1.ppm",
+    "class": "empty",
+    "note": "empty intersection; CNN said W"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-partial/0-0.ppm",
+    "class": "empty",
+    "note": "empty corner intersection; CNN said white"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-partial/1-0.ppm",
+    "class": "empty",
+    "note": "empty edge intersection; CNN said white"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-partial/15-0.ppm",
+    "class": "empty",
+    "note": "empty edge intersection; CNN said white"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-partial/16-0.ppm",
+    "class": "empty",
+    "note": "empty edge intersection; CNN said white"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-partial/17-0.ppm",
+    "class": "empty",
+    "note": "empty edge intersection; CNN said white"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-partial/18-0.ppm",
+    "class": "empty",
+    "note": "empty corner intersection; CNN said white"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-partial/0-1.ppm",
+    "class": "empty",
+    "note": "empty edge intersection; CNN said white"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-partial/0-2.ppm",
+    "class": "empty",
+    "note": "empty edge intersection; CNN said white"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-partial/0-5.ppm",
+    "class": "empty",
+    "note": "empty edge intersection; CNN said white"
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-partial/18-18.ppm",
+    "class": "empty",
+    "note": "empty corner intersection; CNN said white"
   }
 ]
