@@ -1,7 +1,9 @@
+import { mapFromSquare } from '../geometry/homography';
 import type { Quadrilateral } from '../geometry/quad';
+import { latticeCorners } from '../grid/lattice';
 import { locateGrid, type LocatedGrid } from '../grid/locate';
 import { orientedCorners } from '../grid/orient';
-import { cornersForBoard, gridRegionFromCorners } from '../grid/outline';
+import { cornersForBoard, gridOutline, gridRegionFromCorners } from '../grid/outline';
 import { ridgeScores, smooth, thinPeaks } from '../grid/ridges';
 
 export type DetectedCorners = { corners: Quadrilateral; confident: boolean };
@@ -15,15 +17,86 @@ export function alignPhoto(
   const stuck = stuckToPhotoEdge(detected.corners, seen, image.width, image.height);
   const region = framed && !stuck ? gridRegionFromCorners(detected.corners) : undefined;
   const grid = region ? locateGrid(image, region) : seen;
-  // A turned board has no axis-aligned lattice. Straighten from the angle
-  // where the lines agree, and warp that outline.
+  const wood = detected.confident && !stuck ? detected.corners : null;
+  const baseline =
+    grid || wood
+      ? coverOuterLine(image, cornersForBoard(grid, wood) ?? detected.corners, grid)
+      : null;
+
+  // No axis-aligned lattice: tilted board or wood that blends into the table.
+  // A confident wood quad can still be right; only replace it when the
+  // projective lattice scores clearly better after a trial warp.
   if (!grid) {
+    const lattice = latticeCorners(image);
+    const baselineScore = baseline ? outlineScore(image, baseline) : 0;
+    const latticeScore = lattice ? outlineScore(image, lattice) : 0;
+    if (lattice && latticeScore > 0 && latticeScore >= Math.max(baselineScore * 1.15, 1)) {
+      return { corners: lattice, found: true };
+    }
+    if (baseline && baselineScore > 0) {
+      return { corners: baseline, found: true };
+    }
     const oriented = orientedCorners(image);
     if (oriented) return { corners: oriented, found: true };
+    if (lattice && latticeScore > 0) return { corners: lattice, found: true };
   }
-  const wood = detected.confident && !stuck ? detected.corners : null;
-  const corners = coverOuterLine(image, cornersForBoard(grid, wood) ?? detected.corners, grid);
+
+  const corners = baseline ?? detected.corners;
   return { corners, found: Boolean(detected.confident || grid) };
+}
+
+function outlineScore(image: ImageData, corners: Quadrilateral): number {
+  try {
+    const side = 160;
+    const warped = sampleWarp(image, corners, side);
+    const found = locateGrid(warped, undefined, { sharePeriod: true }) ?? locateGrid(warped);
+    if (!found || found.xs.length < 2 || found.ys.length < 2) return 0;
+    const stepX = found.xs[1] - found.xs[0];
+    const stepY = found.ys[1] - found.ys[0];
+    if (!(stepX > 0) || !(stepY > 0)) return 0;
+    const agree = Math.min(stepX, stepY) / Math.max(stepX, stepY);
+    if (agree < 0.85) return 0;
+    const horizontal = thinPeaks(smooth(ridgeScores(warped, 'x')));
+    const vertical = thinPeaks(smooth(ridgeScores(warped, 'y')));
+    const support = peakSupport(horizontal, found.xs) + peakSupport(vertical, found.ys);
+    const outline = gridOutline(found);
+    const spanX = (outline[1].x - outline[0].x) / side;
+    const spanY = (outline[3].y - outline[0].y) / side;
+    const span = Math.min(spanX, spanY);
+    if (span < 0.55) return 0;
+    return support * agree * span;
+  } catch {
+    return 0;
+  }
+}
+
+function sampleWarp(image: ImageData, corners: Quadrilateral, side: number): ImageData {
+  const data = new Uint8ClampedArray(side * side * 4);
+  for (let y = 0; y < side; y += 1) {
+    for (let x = 0; x < side; x += 1) {
+      const source = mapFromSquare(corners, side, { x, y });
+      const sx = Math.max(0, Math.min(image.width - 1, Math.round(source.x)));
+      const sy = Math.max(0, Math.min(image.height - 1, Math.round(source.y)));
+      const from = (sy * image.width + sx) * 4;
+      data.set(image.data.subarray(from, from + 4), (y * side + x) * 4);
+    }
+  }
+  if (typeof ImageData !== 'undefined') return new ImageData(data, side, side);
+  return { width: side, height: side, data, colorSpace: 'srgb' } as ImageData;
+}
+
+function peakSupport(scores: Float64Array, positions: number[]): number {
+  let total = 0;
+  for (const position of positions) {
+    const index = Math.round(position);
+    let best = 0;
+    for (let offset = -2; offset <= 2; offset += 1) {
+      const at = index + offset;
+      if (at >= 0 && at < scores.length) best = Math.max(best, scores[at]);
+    }
+    total += best;
+  }
+  return total;
 }
 
 // The lattice can lock onto the second printed line. The real outer line then
