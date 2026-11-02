@@ -13,6 +13,7 @@ import { straightenedSide } from './geometry/quad';
 import { locateGrid } from './grid/locate';
 import {
   collectPhotoFixtures,
+  deferredDisagreementFixtures,
   loadExpectedBoard,
   loadPhotoFixture,
   loadSavedCorners,
@@ -30,6 +31,7 @@ import { warpBoard } from './warp';
 const require = createRequire(import.meta.url);
 const outRoot = fileURLToPath(new URL('../../../tests/stone-disagreements', import.meta.url));
 const savedCornerFixtureNames = new Set<string>(savedCornerFixtures);
+const deferredDisagreementNames = new Set<string>(deferredDisagreementFixtures);
 
 let cv: CV;
 let model: LoadedStoneModel;
@@ -59,7 +61,7 @@ it('writes CNN vs board.txt disagreement crops', async () => {
     const expected = loadExpectedBoard(name);
     const image = loadPhotoFixture(name);
     const saved = loadSavedCorners(name, image.width, image.height);
-    if (!saved && savedCornerFixtureNames.has(name)) {
+    if (deferredDisagreementNames.has(name) || (!saved && savedCornerFixtureNames.has(name))) {
       rmSync(join(outRoot, name.replaceAll('/', '__')), { recursive: true, force: true });
       continue;
     }

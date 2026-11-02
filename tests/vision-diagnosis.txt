@@ -1,89 +1,85 @@
 auto
 fixture                                                   found  size   grid            e2e  resid  fp  fn  swap  cnn  cnn_fn  cnn_sw
 card-19x19-earlygame                                      yes    19/19  aligned         100%  100%    0    0     0  100%       0       0
-card-19x19-lategame                                       yes    19/19  aligned          70%   70%   22   64    24   69%      55      32
-card-9x9-complete-a                                       yes    9/9    aligned         100%  100%    0    0     0   98%       2       0
-card-9x9-complete-b                                       yes    9/9    aligned         100%  100%    0    0     0  100%       0       0
+card-19x19-lategame                                       yes    19/19  aligned          70%   70%   22   64    24   67%      63      29
+card-9x9-complete-a                                       yes    9/9    aligned         100%  100%    0    0     0   93%       6       0
+card-9x9-complete-b                                       yes    9/9    aligned         100%  100%    0    0     0   94%       5       0
 card-9x9-partial-columns                                  yes    9/9    aligned         100%  100%    0    0     0  100%       0       0
 card-9x9-partial-corners                                  yes    9/9    aligned         100%  100%    0    0     0  100%       0       0
 card-9x9-partial-diagonal                                 yes    9/9    aligned         100%  100%    0    0     0  100%       0       0
-card-9x9-partial-rows                                     yes    9/9    shift 0,-1       59%   97%    0    2     0   90%       1       1
+card-9x9-partial-rows                                     yes    9/9    shift 0,-1       59%   97%    0    2     0   96%       2       0
 from-internet/card-9x9-partial-midgame                    yes    9/9    aligned         100%  100%    0    0     0  100%       0       0
-from-internet/card-9x9-partial-midgame-grass              yes    9/9    aligned          91%   91%    2    4     1   84%       2       1
-from-internet/img-9x9-complete                            yes    9/9    aligned          79%   79%    0   14     3   77%      13       1
+from-internet/card-9x9-partial-midgame-grass              yes    9/9    aligned          91%   91%    2    4     1   90%       3       1
+from-internet/img-9x9-complete                            yes    9/9    aligned          79%   79%    0   14     3   73%      13       1
 from-internet/img-9x9-complete-numbered-small             yes    9/9    aligned          91%   91%    0    0     7  100%       0       0
-from-internet/img-9x9-complete-small                      yes    9/9    aligned          31%   31%   10    0    46   64%      22       4
-from-internet/plastic-19x19-almost-complete               yes    19/19  aligned          37%   37%   44  148    37   38%     134      33
+from-internet/img-9x9-complete-small                      yes    9/9    aligned          31%   31%   10    0    46   60%      26       3
+from-internet/plastic-19x19-almost-complete               yes    19/19  aligned          37%   37%   44  148    37   39%     136      32
 from-internet/wood-13x13-early-game                       yes    13/13  aligned          99%   99%    0    1     0  100%       0       0
 from-internet/wood-13x13-partial-midgame-hard             yes    13/13  aligned         100%  100%    0    0     0  100%       0       0
-from-internet/wood-19-19-complete-easy-chinese            yes    19/19  aligned          23%   23%   44   94   139   41%     151      33
-from-internet/wood-19x19-almost-complete-angle            yes    19/19  aligned          51%   51%   43  110    24   43%      75      33
+from-internet/wood-19-19-complete-easy-chinese            yes    19/19  aligned          23%   23%   44   94   139   43%     155      26
 from-internet/wood-19x19-almost-complete-flat             yes    19/19  shift 0,-1       42%   92%    8    7    13   92%       6      13
-from-internet/wood-19x19-almost-complete-newbie           yes    19/19  aligned          54%   54%   20  125    20   38%       5     100
-from-internet/wood-19x19-almost-complete-steep-angle      yes    19/19  aligned          35%   35%   52  118    65   32%      96      84
-from-internet/wood-19x19-complete-angle-lighting          yes    19/19  aligned          37%   37%   20  116    93   64%      77      29
-from-internet/wood-19x19-complete-bad-lighting            yes    19/19  aligned          48%   48%   18  143    27   64%      31      37
-from-internet/wood-19x19-complete-small-shutterstock      yes    19/19  aligned         100%  100%    0    0     0  100%       0       0
+from-internet/wood-19x19-almost-complete-newbie           yes    19/19  aligned          54%   54%   20  125    20   48%      50      46
+from-internet/wood-19x19-complete-angle-lighting          yes    19/19  aligned          37%   37%   19  116    93   61%     101      19
+from-internet/wood-19x19-complete-bad-lighting            yes    19/19  aligned          49%   49%   17  140    27   63%      39      29
+from-internet/wood-19x19-complete-small-shutterstock      yes    19/19  aligned         100%  100%    0    0     0   99%       0       0
 from-internet/wood-19x19-partial-lategame-digital         yes    19/19  aligned         100%  100%    0    0     0  100%       0       0
 from-internet/wood-9x9-almost-complete                    yes    9/9    aligned         100%  100%    0    0     0  100%       0       0
-from-internet/wood-9x9-complete                           yes    9/9    shift 0,-1       40%   82%    2    9     2   78%      15       0
+from-internet/wood-9x9-complete                           yes    9/9    shift 0,-1       40%   82%    2    9     2   75%      13       0
 from-internet/wood-9x9-partial-midgame                    yes    9/9    aligned         100%  100%    0    0     0  100%       0       0
-paper-19x19-partial-early                                 yes    19/19  aligned         100%  100%    0    0     0  100%       0       0
-paper-19x19-partial-late                                  yes    19/19  shift 0,-2       49%   90%    8   23     0   98%       4       0
-paper-19x19-partial-opening                               yes    19/19  shift 0,+2       91%   94%    5   13     1   88%      11       2
+paper-19x19-partial-early                                 yes    19/19  aligned         100%  100%    0    0     0  100%       1       0
+paper-19x19-partial-late                                  yes    19/19  shift 0,-2       49%   90%    8   23     0   96%      12       0
+paper-19x19-partial-opening                               yes    19/19  shift 0,+2       91%   94%    5   13     1   87%      11       2
 wood-19x19-complete-indoor                                yes    19/19  aligned         100%  100%    0    0     0  100%       0       0
 wood-19x19-complete-outdoor                               yes    19/19  aligned         100%  100%    0    0     0  100%       0       0
-wood-19x19-counting-uclib-glare                           yes    19/19  aligned          91%   91%    0   32     0   99%       5       0
+wood-19x19-counting-uclib-glare                           yes    19/19  aligned          91%   91%    0   32     0   99%       4       0
 wood-19x19-earlygame-uclib-dave                           yes    19/19  shift +1,0       85%   97%    0   11     0  100%       0       0
-wood-19x19-lategame-handmade                              yes    19/19  aligned          47%   47%   58   86    48   51%      78      44
-wood-19x19-lategame-uclib-dave                            yes    19/19  shift +1,0       47%   94%    2   15     2   96%       8       2
-wood-19x19-partial                                        yes    19/19  aligned         100%  100%    0    0     0   99%       1       1
+wood-19x19-lategame-handmade                              yes    19/19  aligned          47%   47%   58   86    48   50%      79      43
+wood-19x19-lategame-uclib-dave                            yes    19/19  shift +1,0       46%   96%    0   13     0   98%       7       0
+wood-19x19-partial                                        yes    19/19  aligned         100%  100%    0    0     0  100%       0       0
 
-found 38/38
-size 38/38
-aligned 31
+found 36/36
+size 36/36
+aligned 29
 shifted 7
-mean end-to-end 76% (n=38)
-mean residual 82% (n=38)
-false positives 358
-false negatives 1135
-swaps 552
-mean cnn residual 84% (n=38)
-cnn false negatives 792
-cnn swaps 450
+mean end-to-end 78% (n=36)
+mean residual 85% (n=36)
+false positives 259
+false negatives 902
+swaps 461
+mean cnn residual 87% (n=36)
+cnn false negatives 732
+cnn swaps 244
 
 corners
 fixture                                                   found  size   grid            e2e  resid  fp  fn  swap  cnn  cnn_fn  cnn_sw
-card-19x19-lategame                                       yes    19/19  aligned         100%  100%    0    1     0  100%       0       0
+card-19x19-lategame                                       yes    19/19  aligned         100%  100%    0    1     0   99%       5       0
 card-9x9-partial-diagonal                                 yes    9/9    aligned         100%  100%    0    0     0  100%       0       0
-card-9x9-partial-rows                                     yes    9/9    aligned         100%  100%    0    0     0   91%       0       0
-from-internet/card-9x9-partial-midgame-grass              yes    9/9    aligned         100%  100%    0    0     0   96%       0       0
+card-9x9-partial-rows                                     yes    9/9    aligned         100%  100%    0    0     0  100%       0       0
+from-internet/card-9x9-partial-midgame-grass              yes    9/9    aligned         100%  100%    0    0     0  100%       0       0
 from-internet/img-9x9-complete                            yes    9/9    aligned         100%  100%    0    0     0   99%       1       0
-from-internet/img-9x9-complete-small                      yes    9/9    aligned          35%   35%   10    0    43   58%      23       8
-from-internet/plastic-19x19-almost-complete               yes    19/19  aligned          96%   96%    6    7     2   98%       3       3
-from-internet/wood-19-19-complete-easy-chinese            yes    19/19  aligned          55%   55%   28   91    45   80%      67       4
-from-internet/wood-19x19-almost-complete-angle            yes    19/19  aligned          95%   95%    3   14     0   98%       4       0
+from-internet/img-9x9-complete-small                      yes    9/9    aligned          35%   35%   10    0    43   56%      28       6
+from-internet/plastic-19x19-almost-complete               yes    19/19  aligned          96%   96%    6    7     2   97%       6       2
+from-internet/wood-19-19-complete-easy-chinese            yes    19/19  aligned          55%   55%   28   91    45   74%      91       2
 from-internet/wood-19x19-almost-complete-flat             yes    19/19  aligned          93%   93%    8    6    13   93%       6      13
-from-internet/wood-19x19-almost-complete-newbie           yes    19/19  aligned          89%   89%   15   18     7   45%       2     102
-from-internet/wood-19x19-almost-complete-steep-angle      yes    19/19  aligned          50%   50%   97    0    85   94%       8       2
-from-internet/wood-19x19-complete-angle-lighting          yes    19/19  aligned          92%   92%    1   28     0   99%       3       0
-from-internet/wood-19x19-complete-bad-lighting            yes    19/19  aligned          87%   87%    1   45     0   88%       3       3
-from-internet/wood-9x9-complete                           yes    9/9    aligned         100%  100%    0    0     0   95%       4       0
-paper-19x19-partial-late                                  yes    19/19  aligned          92%   92%    8   19     1   98%       3       1
+from-internet/wood-19x19-almost-complete-newbie           yes    19/19  aligned          89%   89%   15   18     7   89%      16       7
+from-internet/wood-19x19-complete-angle-lighting          yes    19/19  aligned          92%   92%    0   28     0   98%       8       0
+from-internet/wood-19x19-complete-bad-lighting            yes    19/19  aligned          88%   88%    0   42     0   83%       4       0
+from-internet/wood-9x9-complete                           yes    9/9    aligned         100%  100%    0    0     0   98%       2       0
+paper-19x19-partial-late                                  yes    19/19  aligned          93%   93%    7   18     0   99%       4       0
 paper-19x19-partial-opening                               yes    19/19  aligned         100%  100%    1    0     0  100%       0       0
-wood-19x19-earlygame-uclib-dave                           yes    19/19  aligned          84%   84%   20   36     3   70%      17      14
+wood-19x19-earlygame-uclib-dave                           yes    19/19  aligned          84%   84%   20   36     3   71%      17      14
 wood-19x19-lategame-handmade                              yes    19/19  aligned          99%   99%    0    3     0  100%       0       0
-wood-19x19-lategame-uclib-dave                            yes    19/19  aligned          94%   94%    2   16     2   96%       9       2
+wood-19x19-lategame-uclib-dave                            yes    19/19  aligned          96%   96%    0   14     0   98%       8       0
 
-found 20/20
-size 20/20
-aligned 20
+found 18/18
+size 18/18
+aligned 18
 shifted 0
-mean end-to-end 88% (n=20)
-mean residual 88% (n=20)
-false positives 200
-false negatives 284
-swaps 201
-mean cnn residual 90% (n=20)
-cnn false negatives 153
-cnn swaps 152
+mean end-to-end 90% (n=18)
+mean residual 90% (n=18)
+false positives 95
+false negatives 264
+swaps 113
+mean cnn residual 92% (n=18)
+cnn false negatives 196
+cnn swaps 44

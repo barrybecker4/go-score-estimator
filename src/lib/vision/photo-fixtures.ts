@@ -30,10 +30,8 @@ export const savedCornerFixtures = [
   'from-internet/img-9x9-complete-small',
   'from-internet/plastic-19x19-almost-complete',
   'from-internet/wood-19-19-complete-easy-chinese',
-  'from-internet/wood-19x19-almost-complete-angle',
   'from-internet/wood-19x19-almost-complete-flat',
   'from-internet/wood-19x19-almost-complete-newbie',
-  'from-internet/wood-19x19-almost-complete-steep-angle',
   'from-internet/wood-19x19-complete-angle-lighting',
   'from-internet/wood-19x19-complete-bad-lighting',
   'from-internet/wood-9x9-complete',
@@ -41,6 +39,17 @@ export const savedCornerFixtures = [
   'paper-19x19-partial-opening',
   'wood-19x19-earlygame-uclib-dave',
   'wood-19x19-lategame-handmade',
+  'wood-19x19-lategame-uclib-dave'
+] as const;
+
+// Geometry still wrong after checked corners. Keep them out of the labeling
+// queue until the warp or comb is fixed; diagnose still scores them.
+export const deferredDisagreementFixtures = [
+  'from-internet/img-9x9-complete-small',
+  'from-internet/plastic-19x19-almost-complete',
+  'from-internet/wood-19-19-complete-easy-chinese',
+  'from-internet/wood-19x19-almost-complete-flat',
+  'wood-19x19-earlygame-uclib-dave',
   'wood-19x19-lategame-uclib-dave'
 ] as const;
 

@@ -1,5 +1,5 @@
 19 1200 1600
-.BWW.....WWB...W.B.
+..BWW....WWB...W.B.
 .B.BW..W.WB.B.BBW.W
 .B.B.W..WBB...WWBW.
 ...BBW.WWB..BBBBBBB
