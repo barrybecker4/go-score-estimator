@@ -4,6 +4,8 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { decode } from 'jpeg-js';
 import type { BoardSize, Stone } from '#lib/go/types';
+import type { Quadrilateral } from './geometry/quad';
+import { cornersOnImage, parseSavedCorners } from './saved-corners';
 
 export type ExpectedBoard = {
   size: BoardSize;
@@ -15,6 +17,46 @@ export type ExpectedBoard = {
 export const photoFixturesDir = fileURLToPath(
   new URL('../../../tests/fixtures/photos', import.meta.url)
 );
+
+// Auto-align misses the outline, or the warp clips the outer line so the comb
+// cannot slide onto the labeled lattice. Disagreements stay skipped until a
+// checked quadrilateral sits beside the photo.
+export const savedCornerFixtures = [
+  'card-9x9-partial-diagonal',
+  'card-9x9-partial-rows',
+  'card-19x19-lategame',
+  'from-internet/card-9x9-partial-midgame-grass',
+  'from-internet/img-9x9-complete',
+  'from-internet/img-9x9-complete-small',
+  'from-internet/plastic-19x19-almost-complete',
+  'from-internet/wood-19-19-complete-easy-chinese',
+  'from-internet/wood-19x19-almost-complete-angle',
+  'from-internet/wood-19x19-almost-complete-flat',
+  'from-internet/wood-19x19-almost-complete-newbie',
+  'from-internet/wood-19x19-almost-complete-steep-angle',
+  'from-internet/wood-19x19-complete-angle-lighting',
+  'from-internet/wood-19x19-complete-bad-lighting',
+  'from-internet/wood-9x9-complete',
+  'paper-19x19-partial-late',
+  'paper-19x19-partial-opening',
+  'wood-19x19-earlygame-uclib-dave',
+  'wood-19x19-lategame-handmade',
+  'wood-19x19-lategame-uclib-dave'
+] as const;
+
+export function loadSavedCorners(
+  name: string,
+  imageWidth: number,
+  imageHeight: number
+): Quadrilateral | null {
+  const path = join(photoFixturesDir, `${name}.corners.json`);
+  if (!existsSync(path)) return null;
+  return cornersOnImage(
+    parseSavedCorners(JSON.parse(readFileSync(path, 'utf8'))),
+    imageWidth,
+    imageHeight
+  );
+}
 
 export function collectPhotoFixtures(directory = photoFixturesDir, prefix = ''): string[] {
   const names: string[] = [];

@@ -117,5 +117,11 @@ describe('formatDiagnosis', () => {
     expect(report).toContain('size 1/2');
     expect(report).toContain('mean end-to-end 100% (n=1)');
     expect(report).toContain('false positives 0');
+    expect(report.startsWith('fixture')).toBe(true);
+  });
+
+  it('prefixes a section title when one is given', () => {
+    const report = formatDiagnosis([], 'auto');
+    expect(report.startsWith('auto\n')).toBe(true);
   });
 });

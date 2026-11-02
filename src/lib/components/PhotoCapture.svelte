@@ -7,6 +7,7 @@
   import { loadOpenCv } from '#lib/vision/opencv';
   import { lowConfidenceThreshold, readBoard, type StoneSample } from '#lib/vision/stones/classify';
   import { loadStoneModel, readBoardWithModel } from '#lib/vision/stones/model';
+  import { cornersDownloadName, formatSavedCorners } from '#lib/vision/saved-corners';
   import { warpBoard } from '#lib/vision/warp';
   import CornerEditor from './CornerEditor.svelte';
 
@@ -37,6 +38,7 @@
   let imageWidth = $state(0);
   let imageHeight = $state(0);
   let imageData: ImageData | null = null;
+  let photoFileName = '';
   let appliedReset = 0;
 
   $effect(() => {
@@ -54,6 +56,7 @@
     reviewCount = 0;
     imageWidth = 0;
     imageHeight = 0;
+    photoFileName = '';
     status = 'idle';
     message = '';
     onPhotoChange(false);
@@ -72,6 +75,7 @@
     warpedUrl = '';
     reviewCount = 0;
     corners = null;
+    photoFileName = file.name;
 
     try {
       const photo = await decodePhoto(file);
@@ -133,6 +137,22 @@
       status = 'error';
       message = error instanceof Error ? error.message : 'The board could not be read.';
     }
+  }
+
+  function saveCorners() {
+    if (!corners) return;
+    const filename = cornersDownloadName(photoFileName);
+    const blob = new Blob([formatSavedCorners(corners, imageWidth, imageHeight)], {
+      type: 'application/json'
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    link.click();
+    URL.revokeObjectURL(url);
+    status = 'ready';
+    message = `Downloaded ${filename}. Move it next to that fixture photo.`;
   }
 
   function realign() {
@@ -213,6 +233,14 @@
         </button>
         <button class="straighten" type="button" onclick={realign} disabled={status === 'working'}>
           Re-align
+        </button>
+        <button
+          class="straighten"
+          type="button"
+          onclick={saveCorners}
+          disabled={status === 'working'}
+        >
+          Save corners
         </button>
       </div>
     {/if}

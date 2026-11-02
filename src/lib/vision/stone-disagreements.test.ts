@@ -1,6 +1,6 @@
 // @vitest-environment node
 
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -8,9 +8,16 @@ import type { CV } from '@techstark/opencv-js';
 import { beforeAll, expect, it } from 'vitest';
 import { alignPhoto } from './board/align';
 import { detectBoardCorners } from './board/detect';
+import { bestShift } from './diagnose';
 import { straightenedSide } from './geometry/quad';
 import { locateGrid } from './grid/locate';
-import { collectPhotoFixtures, loadExpectedBoard, loadPhotoFixture } from './photo-fixtures';
+import {
+  collectPhotoFixtures,
+  loadExpectedBoard,
+  loadPhotoFixture,
+  loadSavedCorners,
+  savedCornerFixtures
+} from './photo-fixtures';
 import { boardLayout } from './stones/classify';
 import {
   classifyBoardWithModel,
@@ -22,6 +29,7 @@ import { warpBoard } from './warp';
 
 const require = createRequire(import.meta.url);
 const outRoot = fileURLToPath(new URL('../../../tests/stone-disagreements', import.meta.url));
+const savedCornerFixtureNames = new Set<string>(savedCornerFixtures);
 
 let cv: CV;
 let model: LoadedStoneModel;
@@ -32,7 +40,9 @@ beforeAll(async () => {
 }, 60000);
 
 // Opt-in review queue. `npm run vision:disagreements` writes crops where the
-// CNN and board.txt disagree so a person can fix labels. Not training data yet.
+// CNN and board.txt disagree so a person can fix labels. A saved quadrilateral
+// is warped the same way as Read stones. Outline-drift fixtures are skipped
+// until that file exists, and a whole-row shift is never written.
 it('writes CNN vs board.txt disagreement crops', async () => {
   mkdirSync(outRoot, { recursive: true });
   const index: {
@@ -48,14 +58,22 @@ it('writes CNN vs board.txt disagreement crops', async () => {
   for (const name of collectPhotoFixtures()) {
     const expected = loadExpectedBoard(name);
     const image = loadPhotoFixture(name);
-    const detected = detectBoardCorners(cv, image);
-    const aligned = alignPhoto(image, detected);
+    const saved = loadSavedCorners(name, image.width, image.height);
+    if (!saved && savedCornerFixtureNames.has(name)) {
+      rmSync(join(outRoot, name.replaceAll('/', '__')), { recursive: true, force: true });
+      continue;
+    }
+    const aligned = saved
+      ? { corners: saved, found: true }
+      : alignPhoto(image, detectBoardCorners(cv, image));
     if (!aligned.found) continue;
     const warped = warpBoard(cv, image, aligned.corners, straightenedSide);
     const grid = locateGrid(warped, undefined, { size: expected.size });
     if (!grid) continue;
 
     const samples = await classifyBoardWithModel(warped, expected.size, model, grid);
+    const actual = samples.map((row) => row.map((sample) => sample.stone));
+    if (bestShift(actual, expected.stones).shifted) continue;
     const layout = boardLayout(warped, expected.size, grid);
     const fixtureDir = join(outRoot, name.replaceAll('/', '__'));
     mkdirSync(fixtureDir, { recursive: true });

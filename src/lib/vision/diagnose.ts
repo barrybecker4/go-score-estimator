@@ -170,7 +170,7 @@ export function diagnoseReading(input: {
   };
 }
 
-export function formatDiagnosis(rows: readonly FixtureDiagnosis[]): string {
+export function formatDiagnosis(rows: readonly FixtureDiagnosis[], title?: string): string {
   const header = [
     'fixture'.padEnd(56),
     'found'.padEnd(5),
@@ -203,7 +203,8 @@ export function formatDiagnosis(rows: readonly FixtureDiagnosis[]): string {
       String(cnn?.swap ?? 0).padStart(6)
     ].join('  ');
   });
-  return [header, ...lines, summary(rows)].join('\n');
+  const report = [header, ...lines, summary(rows)].join('\n');
+  return title ? `${title}\n${report}` : report;
 }
 
 function betterShift(score: ShiftScore, chosen: ShiftScore, zero: ShiftScore): boolean {
