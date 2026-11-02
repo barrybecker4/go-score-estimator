@@ -13,8 +13,8 @@ from-internet/img-9x9-complete                            yes    9/9    aligned 
 from-internet/img-9x9-complete-numbered-small             yes    9/9    aligned          91%   91%    0    0     7   72%      23       0
 from-internet/img-9x9-complete-small                      yes    9/9    aligned          31%   31%   10    0    46   59%      10      17
 from-internet/plastic-19x19-almost-complete               yes    19/19  aligned          37%   37%   44  148    37   39%     100      51
-from-internet/wood-13x13-early-game                       yes    9/13   size               —     —    0    0     0     —       0       0
-from-internet/wood-13x13-partial-green-and-black-stones   yes    19/13  size               —     —    0    0     0     —       0       0
+from-internet/wood-13x13-early-game                       yes    13/13  aligned          99%   99%    0    1     0    7%       0       0
+from-internet/wood-13x13-partial-green-and-black-stones   yes    13/13  aligned          82%   82%   14   13     3   49%       1      15
 from-internet/wood-13x13-partial-midgame-hard             yes    13/13  aligned         100%  100%    0    0     0  100%       0       0
 from-internet/wood-19-19-complete-easy-chinese            yes    19/19  aligned          23%   23%   44   94   139   48%     114      44
 from-internet/wood-19x19-almost-complete-angle            yes    19/19  aligned          51%   51%   43  110    24   41%      68      44
@@ -40,14 +40,14 @@ wood-19x19-lategame-uclib-dave                            yes    19/19  shift +1
 wood-19x19-partial                                        yes    19/19  aligned         100%  100%    0    0     0   97%       0       0
 
 found 39/39
-size 37/39
-aligned 30
+size 39/39
+aligned 32
 shifted 7
-mean end-to-end 76% (n=37)
-mean residual 82% (n=37)
-false positives 358
-false negatives 1134
-swaps 552
-mean cnn residual 81% (n=37)
-cnn false negatives 631
-cnn swaps 524
+mean end-to-end 76% (n=39)
+mean residual 82% (n=39)
+false positives 372
+false negatives 1148
+swaps 555
+mean cnn residual 78% (n=39)
+cnn false negatives 632
+cnn swaps 539

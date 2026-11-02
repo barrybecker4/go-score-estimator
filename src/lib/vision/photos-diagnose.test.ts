@@ -27,9 +27,10 @@ beforeAll(async () => {
   model = await loadStoneModel();
 }, 60000);
 
-// Opt-in benchmark. `npm run vision:diagnose` prints size, grid shift, and
-// residual stone errors for every fixture without failing on accuracy, and
-// rewrites tests/vision-diagnosis.txt so the diff can be committed.
+// Opt-in benchmark. `npm run vision:diagnose` prints grid shift and residual
+// stone errors for every fixture without failing on accuracy, and rewrites
+// tests/vision-diagnosis.txt so the diff can be committed. Board size comes
+// from the fixture label, matching the UI path that requires choosing size.
 it('reports board, grid, and stone stages for every photo fixture', async () => {
   const rows: FixtureDiagnosis[] = [];
   for (const name of collectPhotoFixtures()) {
@@ -38,13 +39,13 @@ it('reports board, grid, and stone stages for every photo fixture', async () => 
     const detected = detectBoardCorners(cv, image);
     const aligned = alignPhoto(image, detected);
     const warped = warpBoard(cv, image, aligned.corners, straightenedSide);
-    const grid = locateGrid(warped);
+    const grid = locateGrid(warped, undefined, { size: expected.size });
     const sizeMatched = aligned.found && grid?.size === expected.size;
     const actual = sizeMatched
-      ? classifyBoard(warped, grid.size, grid).map((row) => row.map((sample) => sample.stone))
+      ? classifyBoard(warped, expected.size, grid).map((row) => row.map((sample) => sample.stone))
       : null;
     const cnnActual = sizeMatched
-      ? (await classifyBoardWithModel(warped, grid.size, model, grid)).map((row) =>
+      ? (await classifyBoardWithModel(warped, expected.size, model, grid)).map((row) =>
           row.map((sample) => sample.stone)
         )
       : null;

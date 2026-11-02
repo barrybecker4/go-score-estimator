@@ -52,11 +52,11 @@ it('writes CNN vs board.txt disagreement crops', async () => {
     const aligned = alignPhoto(image, detected);
     if (!aligned.found) continue;
     const warped = warpBoard(cv, image, aligned.corners, straightenedSide);
-    const grid = locateGrid(warped);
-    if (!grid || grid.size !== expected.size) continue;
+    const grid = locateGrid(warped, undefined, { size: expected.size });
+    if (!grid) continue;
 
-    const samples = await classifyBoardWithModel(warped, grid.size, model, grid);
-    const layout = boardLayout(warped, grid.size, grid);
+    const samples = await classifyBoardWithModel(warped, expected.size, model, grid);
+    const layout = boardLayout(warped, expected.size, grid);
     const fixtureDir = join(outRoot, name.replaceAll('/', '__'));
     mkdirSync(fixtureDir, { recursive: true });
 
