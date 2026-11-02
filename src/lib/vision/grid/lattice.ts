@@ -14,20 +14,21 @@ export function latticeCorners(image: ImageData): Quadrilateral | null {
   const ridges = ridgePixels(preview);
   if (ridges.length < 80) return null;
 
-  let rough = hullQuad(ridges);
-  if (!rough) return null;
-  rough = padOutline(rough, preview.width, preview.height, 0.16);
+  const hull = hullQuad(ridges);
+  if (!hull) return null;
+  let rough: Quadrilateral = padOutline(hull, preview.width, preview.height, 0.16);
 
   // Refine: warp, fit an axis-aligned lattice, map the outline back.
   for (let round = 0; round < 3; round += 1) {
     const side = 320;
-    const warped = warpPreview(preview, rough, side);
+    const current = rough;
+    const warped = warpPreview(preview, current, side);
     const grid = locateGrid(warped, undefined, { sharePeriod: true }) ?? locateGrid(warped);
     if (!grid || grid.xs.length < 2 || grid.ys.length < 2) {
       if (round === 0) return null;
       break;
     }
-    rough = orderCorners(gridOutline(grid).map((point) => mapFromSquare(rough, side, point)));
+    rough = orderCorners(gridOutline(grid).map((point) => mapFromSquare(current, side, point)));
   }
 
   if (scale === 1) return rough;

@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 
 test('scores a manual board under both rules and downloads an SGF', async ({ page }) => {
   await page.goto('/');
+  await page.getByRole('radio', { name: '9×9' }).click();
   await page.getByRole('button', { name: 'Place stones' }).click();
   await page.getByRole('button', { name: 'Row 1, column 1: empty' }).click();
   await page.getByRole('button', { name: 'Row 1, column 2: empty' }).click();

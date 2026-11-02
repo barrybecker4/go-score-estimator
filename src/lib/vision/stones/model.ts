@@ -222,11 +222,10 @@ export async function classifyBoardWithModel(
 
 export async function readBoardWithModel(
   image: ImageData,
-  fallbackSize: BoardSize,
+  size: BoardSize,
   model: LoadedStoneModel
 ): Promise<{ size: BoardSize; samples: StoneSample[][] }> {
-  const grid = locateGrid(image);
-  const size = grid?.size ?? fallbackSize;
+  const grid = locateGrid(image, undefined, { size });
   return {
     size,
     samples: await classifyBoardWithModel(

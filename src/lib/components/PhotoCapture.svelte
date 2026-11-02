@@ -12,6 +12,7 @@
 
   let {
     boardSize,
+    enabled = true,
     view = 'capture',
     resetToken = 0,
     confidenceThreshold = lowConfidenceThreshold,
@@ -19,6 +20,7 @@
     onPhotoChange = () => {}
   }: {
     boardSize: BoardSize;
+    enabled?: boolean;
     view?: 'capture' | 'align' | 'closed';
     resetToken?: number;
     confidenceThreshold?: number;
@@ -63,6 +65,7 @@
     const file = input.files?.[0];
     input.value = '';
     if (!file) return;
+    if (!enabled) return;
 
     status = 'working';
     message = 'Reading photo…';
@@ -84,13 +87,9 @@
       corners = aligned.corners;
       status = 'ready';
       onPhotoChange(true);
-      if (aligned.found) {
-        message = 'Board outline found.';
-        await straighten();
-      } else {
-        message =
-          'Drag each circle onto a corner of the wooden board, just outside the last grid line.';
-      }
+      message = aligned.found
+        ? 'Check the outline, then choose Read stones.'
+        : 'Drag each circle onto a corner of the wooden board, just outside the last grid line. Then choose Read stones.';
     } catch (error) {
       imageData = null;
       previewUrl = '';
@@ -104,11 +103,11 @@
     }
   }
 
-  async function straighten() {
+  async function readStones() {
     if (!imageData || !corners) return;
     const current = corners;
     status = 'working';
-    message = 'Straightening the board…';
+    message = 'Reading stones…';
 
     try {
       const cv = await loadOpenCv();
@@ -132,14 +131,14 @@
           : `Read a ${read.size}×${read.size} board.`;
     } catch (error) {
       status = 'error';
-      message = error instanceof Error ? error.message : 'The board could not be straightened.';
+      message = error instanceof Error ? error.message : 'The board could not be read.';
     }
   }
 
   function realign() {
     status = 'ready';
     message =
-      'Drag each circle onto a corner of the wooden board, just outside the last grid line. Then choose Re-detect.';
+      'Drag each circle onto a corner of the wooden board, just outside the last grid line. Then choose Read stones.';
     document.getElementById('board-alignment')?.scrollIntoView({
       behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
       block: 'start'
@@ -151,7 +150,7 @@
     canvas.width = image.width;
     canvas.height = image.height;
     const context = canvas.getContext('2d');
-    if (!context) throw new Error('The board could not be straightened.');
+    if (!context) throw new Error('The board could not be read.');
     context.putImageData(image, 0, 0);
     return canvas.toDataURL('image/jpeg', 0.92);
   }
@@ -160,18 +159,28 @@
 {#if view !== 'closed'}
   <section class="photo" id="board-alignment" aria-label="Photo alignment">
     {#if view === 'capture'}
-      <label class="file">
+      <label class="file" class:disabled={!enabled}>
         Board photo
-        <input type="file" accept="image/*" capture="environment" onchange={choosePhoto} />
+        <input
+          type="file"
+          accept="image/*"
+          capture="environment"
+          disabled={!enabled}
+          onchange={choosePhoto}
+        />
       </label>
       <p class="help">
-        Choose a photo of a finished board, or place the stones yourself. The photo stays on this
-        device.
+        {#if enabled}
+          Choose a photo of a finished board, or place the stones yourself. The photo stays on this
+          device.
+        {:else}
+          Choose a board size first. Then take or upload a photo, or place the stones yourself.
+        {/if}
       </p>
     {:else}
       <p class="help">
         Put each circle on a corner of the wooden board, just outside the last grid line. Keep the
-        table outside the outline.
+        table outside the outline. Then choose Read stones.
       </p>
     {/if}
 
@@ -197,10 +206,10 @@
         <button
           class="straighten"
           type="button"
-          onclick={straighten}
+          onclick={readStones}
           disabled={status === 'working'}
         >
-          {warpedUrl ? 'Re-detect' : 'Straighten board'}
+          {warpedUrl ? 'Re-read stones' : 'Read stones'}
         </button>
         <button class="straighten" type="button" onclick={realign} disabled={status === 'working'}>
           Re-align
@@ -233,6 +242,10 @@
     font-weight: 700;
   }
 
+  .file.disabled {
+    opacity: 0.55;
+  }
+
   input,
   .straighten {
     font: inherit;
@@ -245,6 +258,10 @@
     border-radius: 0.5rem;
     background: #fffdf8;
     color: #241c12;
+  }
+
+  input:disabled {
+    cursor: not-allowed;
   }
 
   .actions {

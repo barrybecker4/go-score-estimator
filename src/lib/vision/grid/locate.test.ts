@@ -88,4 +88,19 @@ describe('locateGrid', () => {
 
     expect(locateGrid(image, { left: 0, top: 0, right: 12, bottom: 12 })).toBeNull();
   });
+
+  it('keeps a required board size instead of guessing another', () => {
+    const spacing = 10;
+    const origin = 15;
+    const image = blank(120, 120, wood);
+    for (let index = 0; index < 9; index += 1) {
+      const position = origin + index * spacing;
+      stroke(image, position, origin, position, origin + 8 * spacing, line);
+      stroke(image, origin, position, origin + 8 * spacing, position, line);
+    }
+
+    expect(locateGrid(image)?.size).toBe(9);
+    expect(locateGrid(image, undefined, { size: 9 })?.size).toBe(9);
+    expect(locateGrid(image, undefined, { size: 13 })?.size).toBe(13);
+  });
 });

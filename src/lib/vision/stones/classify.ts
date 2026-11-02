@@ -150,10 +150,9 @@ function applyLocalWood(features: StoneFeatures[], size: number): void {
 
 export function readBoard(
   image: ImageData,
-  fallbackSize: BoardSize
+  size: BoardSize
 ): { size: BoardSize; samples: StoneSample[][] } {
-  const grid = locateGrid(image);
-  const size = grid?.size ?? fallbackSize;
+  const grid = locateGrid(image, undefined, { size });
   return {
     size,
     samples: classifyBoard(image, size, grid?.size === size ? grid : undefined)

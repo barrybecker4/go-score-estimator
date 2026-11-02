@@ -30,6 +30,7 @@
     confidence: number[][];
   };
 
+  let chosenSize = $state<BoardSize | null>(null);
   let board = $state(createBoard(9));
   let history = $state<EditorSnapshot[]>([]);
   let manual = $state<string[]>([]);
@@ -148,6 +149,7 @@
 
   function applyReset() {
     confirmReset = false;
+    chosenSize = null;
     board = createBoard(9);
     history = [];
     manual = [];
@@ -159,14 +161,18 @@
   }
 
   function selectSize(size: BoardSize) {
-    const nextBoard = selectBoardSize(board, size);
-    if (nextBoard === board) return;
-
-    board = nextBoard;
+    if (chosenSize === size) return;
+    chosenSize = size;
+    board = selectBoardSize(board, size);
     history = [];
     manual = [];
     confidence = [];
     clearGroups();
+  }
+
+  function placeStones() {
+    if (chosenSize === null) return;
+    step = 'correct';
   }
 
   function undo() {
@@ -258,7 +264,7 @@
                 type="radio"
                 name="board-size"
                 value={size}
-                checked={board.size === size}
+                checked={chosenSize === size}
                 onchange={() => selectSize(size)}
               />
               <span>{size}×{size}</span>
@@ -273,7 +279,14 @@
         <button class="undo" type="button" onclick={goBack}>Back</button>
       {/if}
       {#if step === 'capture'}
-        <button class="undo" type="button" onclick={() => (step = 'correct')}>Place stones</button>
+        <button
+          class="undo"
+          type="button"
+          onclick={placeStones}
+          disabled={chosenSize === null}
+        >
+          Place stones
+        </button>
       {/if}
       {#if step === 'align'}
         <button class="undo" type="button" onclick={() => (step = 'correct')}>Edit stones</button>
@@ -303,7 +316,8 @@
   {/if}
 
   <PhotoCapture
-    boardSize={board.size}
+    boardSize={chosenSize ?? board.size}
+    enabled={chosenSize !== null}
     view={step === 'capture' ? 'capture' : step === 'align' ? 'align' : 'closed'}
     {resetToken}
     {confidenceThreshold}

@@ -22,10 +22,15 @@ type GridCandidate = {
   yOffset: number;
 };
 
+export type LocateGridOptions = {
+  sharePeriod?: boolean;
+  size?: BoardSize;
+};
+
 export function locateGrid(
   image: ImageData,
   region?: GridRegion,
-  options?: { sharePeriod?: boolean }
+  options?: LocateGridOptions
 ): LocatedGrid | null {
   const horizontal = smooth(ridgeScores(image, 'x', region));
   const vertical = smooth(ridgeScores(image, 'y', region));
@@ -41,7 +46,7 @@ export function locateGrid(
     return snapPhase(image, horizontal, vertical, located);
   }
   const snapped = located ? snapPhase(image, horizontal, vertical, located) : null;
-  const searched = searchFillingLattices(image, snapped, horizontal, vertical);
+  const searched = searchFillingLattices(image, snapped, horizontal, vertical, options?.size);
   if (!searched) return null;
   const placed = marginGrid(image, searched) ?? searched;
   const ridged = followRidgeLines(placed, horizontal, vertical);
@@ -52,7 +57,8 @@ function searchFillingLattices(
   image: ImageData,
   current: LocatedGrid | null,
   horizontal: Float64Array,
-  vertical: Float64Array
+  vertical: Float64Array,
+  requiredSize?: BoardSize
 ): LocatedGrid | null {
   if (!current) {
     if (Math.min(image.width, image.height) < 32) return null;
@@ -63,12 +69,14 @@ function searchFillingLattices(
   const yLines = thinPeaks(vertical);
   const bestBySize = new Map<BoardSize, { grid: LocatedGrid; score: number }>();
   const consider = (grid: LocatedGrid) => {
+    if (requiredSize && grid.size !== requiredSize) return;
     const score = ridgeLatticeScore(xLines, yLines, grid);
     const previous = bestBySize.get(grid.size);
     if (!previous || score > previous.score) bestBySize.set(grid.size, { grid, score });
   };
   if (current) consider(current);
-  for (const size of boardSizes) {
+  const sizes = requiredSize ? [requiredSize] : boardSizes;
+  for (const size of sizes) {
     for (let margin = 0.2; margin <= 1.5; margin += 0.02) {
       consider(evenGrid(size, image.width, margin));
     }
@@ -453,14 +461,15 @@ function fitGrid(
   horizontal: Float64Array,
   vertical: Float64Array,
   sampleWindow: number,
-  options?: { sharePeriod?: boolean }
+  options?: LocateGridOptions
 ): LocatedGrid | null {
   const spacing = alignedSpacing(horizontal, vertical, options?.sharePeriod === true);
   if (!spacing) return null;
   const { xPeriod, yPeriod, alternateX, alternateY } = spacing;
   const fitted: GridCandidate[] = [];
+  const sizes = options?.size ? [options.size] : boardSizes;
 
-  for (const size of boardSizes) {
+  for (const size of sizes) {
     const marginX = (image.width - (size - 1) * xPeriod) / (2 * xPeriod);
     const marginY = (image.height - (size - 1) * yPeriod) / (2 * yPeriod);
     if (marginX < 0.05 || marginX > 10 || marginY < 0.05 || marginY > 10) continue;

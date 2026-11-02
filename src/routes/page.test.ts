@@ -9,7 +9,12 @@ vi.mock('#lib/workers/ownership-client', () => ({
 
 afterEach(cleanup);
 
+async function chooseSize(size: '9×9' | '13×13' | '19×19' = '9×9') {
+  await fireEvent.click(screen.getByRole('radio', { name: size }));
+}
+
 async function placeStones() {
+  await chooseSize();
   await fireEvent.click(screen.getByRole('button', { name: 'Place stones' }));
 }
 
@@ -74,15 +79,28 @@ describe('manual position editor', () => {
     expect(screen.getByText('Black wins by 2.5')).toBeInTheDocument();
   });
 
+  it('requires a board size before the photo input is available', async () => {
+    render(Page);
+    const input = screen.getByLabelText('Board photo');
+    expect(input).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Place stones' })).toBeDisabled();
+    expect(screen.getByText(/Choose a board size first/)).toBeInTheDocument();
+
+    await chooseSize();
+    expect(input).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Place stones' })).toBeEnabled();
+  });
+
   it('keeps the editor available when the selected file is not an image', async () => {
     render(Page);
+    await chooseSize();
     const input = screen.getByLabelText('Board photo');
     const file = new File(['hello'], 'notes.txt', { type: 'text/plain' });
 
     await fireEvent.change(input, { target: { files: [file] } });
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Choose an image file.');
-    await placeStones();
+    await fireEvent.click(screen.getByRole('button', { name: 'Place stones' }));
     expect(screen.getByRole('group', { name: '9 by 9 editable board' })).toBeInTheDocument();
   });
 
