@@ -2,6 +2,9 @@
   import { tick } from 'svelte';
   import { cycleStone } from '#lib/go/board';
   import type { Board, GroupMark, Point, Stone } from '#lib/go/types';
+  import BoardView from './Board.svelte';
+  import { DEFAULT_LOGICAL_SIZE, cellSize, hitRadius, pointToPixel } from './board-geometry';
+  import { groupsFromStatuses, parsePointKey, territoryLists } from './board-groups';
   import { arrowDelta } from './arrow-delta';
   import { confidenceLabel, intersectionLabel } from './board-label';
 
@@ -23,8 +26,7 @@
     onToggleChain?: (point: Point) => void;
   } = $props();
 
-  const padding = 5;
-  const boardSpan = 90;
+  const s = DEFAULT_LOGICAL_SIZE;
   let activeX = $state(0);
   let activeY = $state(0);
 
@@ -33,17 +35,27 @@
     activeY = Math.min(activeY, board.size - 1);
   });
 
-  const coordinate = (index: number) => padding + (index * boardSpan) / (board.size - 1);
   const uncertainKeys = $derived(new Set(uncertain));
-  const showingTerritory = $derived(Object.keys(territory).length > 0);
-  const spacing = $derived(boardSpan / (board.size - 1));
-  const washSize = $derived(spacing * 0.75);
+  const hasUnsure = $derived(
+    Object.values(statuses).some(
+      (mark) => mark === 'unsure-alive' || mark === 'unsure-dead' || mark === 'ambiguous'
+    )
+  );
+  const mode = $derived(
+    Object.keys(territory).length > 0 ? 'score' : onToggleChain || hasUnsure ? 'groups' : 'stones'
+  );
+  const groups = $derived(groupsFromStatuses(board, statuses));
+  const lowConfidencePoints = $derived(
+    uncertain.flatMap((key) => {
+      const point = parsePointKey(key);
+      return point ? [point] : [];
+    })
+  );
+  const selectedPoint = $derived(mode === 'stones' ? { x: activeX, y: activeY } : null);
+  const territoryProp = $derived(territoryLists(territory));
+  const hitR = $derived(hitRadius(cellSize(s, board.size), board.size));
   const confidenceAt = (x: number, y: number) => confidence[y]?.[x];
   const territoryAt = (x: number, y: number) => territory[`${x},${y}`];
-  const isDeadish = (x: number, y: number) => {
-    const status = statuses[`${x},${y}`];
-    return status === 'dead' || status === 'unsure-dead';
-  };
   const labelFor = (x: number, y: number, stone: Stone) =>
     intersectionLabel(x, y, stone, {
       review: uncertainKeys.has(`${x},${y}`),
@@ -76,7 +88,8 @@
 
     event.preventDefault();
     const currentTarget = event.currentTarget;
-    const boardElement = currentTarget instanceof Element ? currentTarget.closest('svg') : null;
+    const boardElement =
+      currentTarget instanceof Element ? currentTarget.closest('svg.board-a11y') : null;
     const next = {
       x: Math.max(0, Math.min(board.size - 1, point.x + delta.x)),
       y: Math.max(0, Math.min(board.size - 1, point.y + delta.y))
@@ -98,33 +111,21 @@
 </script>
 
 <div class="board-viewport" role="region" aria-label={`${board.size} by ${board.size} Go board`}>
-  <svg
-    class="board"
-    viewBox="0 0 100 100"
-    role="group"
-    aria-label={`${board.size} by ${board.size} editable board`}
-  >
-    <rect x="0" y="0" width="100" height="100" class="wood" />
+  <BoardView
+    boardSize={board.size}
+    stones={board.intersections}
+    {mode}
+    {groups}
+    {lowConfidencePoints}
+    {selectedPoint}
+    territory={territoryProp}
+    size={s}
+  />
 
-    {#each Array.from({ length: board.size }, (_, index) => index) as index (index)}
-      <line
-        data-line="horizontal"
-        x1={padding}
-        y1={coordinate(index)}
-        x2={padding + boardSpan}
-        y2={coordinate(index)}
-      />
-      <line
-        data-line="vertical"
-        x1={coordinate(index)}
-        y1={padding}
-        x2={coordinate(index)}
-        y2={padding + boardSpan}
-      />
-    {/each}
-
+  <svg class="board-a11y" viewBox="0 0 {s} {s}" role="group" aria-label="Board intersections">
     {#each board.intersections as row, y (y)}
       {#each row as stone, x (x)}
+        {@const { cx, cy } = pointToPixel(x, y, board.size, s)}
         <g
           role="button"
           tabindex={activeX === x && activeY === y ? 0 : -1}
@@ -138,53 +139,7 @@
           {#if hoverTitle(x, y)}
             <title>{hoverTitle(x, y)}</title>
           {/if}
-          <circle
-            class="tap-target"
-            cx={coordinate(x)}
-            cy={coordinate(y)}
-            r={board.size === 9 ? 5.6 : 45 / (board.size - 1)}
-          />
-          {#if territoryAt(x, y)}
-            <rect
-              class="territory"
-              class:territory-black={territoryAt(x, y) === 'black'}
-              class:territory-white={territoryAt(x, y) === 'white'}
-              x={coordinate(x) - washSize / 2}
-              y={coordinate(y) - washSize / 2}
-              width={washSize}
-              height={washSize}
-              rx={washSize * 0.15}
-            />
-          {/if}
-          {#if stone}
-            <circle
-              class:black={stone === 'black'}
-              class:white={stone === 'white'}
-              class:dead={statuses[`${x},${y}`] === 'dead' && !showingTerritory}
-              class:guessed-dead={isDeadish(x, y)}
-              class:score-dead={showingTerritory && isDeadish(x, y)}
-              class="stone"
-              cx={coordinate(x)}
-              cy={coordinate(y)}
-              r={Math.min(4.6, 40 / (board.size - 1))}
-            />
-          {/if}
-          {#if !showingTerritory && (statuses[`${x},${y}`] === 'unsure-alive' || statuses[`${x},${y}`] === 'unsure-dead' || statuses[`${x},${y}`] === 'ambiguous')}
-            <circle
-              class="unsure-group"
-              cx={coordinate(x)}
-              cy={coordinate(y)}
-              r={Math.min(5.2, 46 / (board.size - 1))}
-            />
-          {/if}
-          {#if uncertainKeys.has(`${x},${y}`)}
-            <circle
-              class="uncertain"
-              cx={coordinate(x)}
-              cy={coordinate(y)}
-              r={Math.min(5.2, 46 / (board.size - 1))}
-            />
-          {/if}
+          <circle class="tap-target" {cx} {cy} r={hitR} />
         </g>
       {/each}
     {/each}
@@ -193,14 +148,14 @@
 
 <style>
   .board-viewport {
+    position: relative;
     width: 100%;
     overflow: hidden;
     border-radius: var(--radius-card);
-    background: var(--wood);
     box-shadow: 0 0.2rem 0.8rem rgb(49 31 12 / 20%);
   }
 
-  .board {
+  .board-viewport :global(svg.board) {
     display: block;
     width: 100%;
     min-width: 0;
@@ -208,80 +163,27 @@
     touch-action: manipulation;
   }
 
-  .wood {
-    fill: var(--wood);
+  .board-a11y {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
   }
 
-  line {
-    stroke: var(--grid);
-    stroke-width: 0.35;
-  }
-
-  [role='button'] {
+  .board-a11y [role='button'] {
+    pointer-events: auto;
     cursor: pointer;
     outline: none;
-  }
-
-  [role='button']:focus .tap-target {
-    fill: rgb(255 255 255 / 35%);
-    stroke: var(--handle);
-    stroke-width: 0.8;
   }
 
   .tap-target {
     fill: transparent;
   }
 
-  .uncertain {
-    fill: none;
-    pointer-events: none;
-    stroke: var(--check);
-    stroke-width: 0.7;
-  }
-
-  .stone {
-    pointer-events: none;
-    stroke-width: 0.45;
-  }
-
-  .black {
-    fill: #151515;
-    stroke: #000;
-  }
-
-  .white {
-    fill: #fafafa;
-    stroke: var(--grid);
-  }
-
-  .dead {
-    stroke: var(--check);
-    stroke-width: 0.9;
-    stroke-dasharray: 1.1 0.7;
-  }
-
-  .guessed-dead,
-  .score-dead {
-    opacity: 0.55;
-  }
-
-  .territory {
-    pointer-events: none;
-  }
-
-  .territory-black {
-    fill: rgb(20 20 20 / 30%);
-  }
-
-  .territory-white {
+  .board-a11y [role='button']:focus .tap-target {
     fill: rgb(255 255 255 / 35%);
-  }
-
-  .unsure-group {
-    fill: none;
-    pointer-events: none;
-    stroke: var(--check);
-    stroke-width: 0.85;
-    stroke-dasharray: 1.5 0.8;
+    stroke: var(--handle);
+    stroke-width: 6;
   }
 </style>
