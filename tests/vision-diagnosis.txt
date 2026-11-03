@@ -32,22 +32,26 @@ paper-19x19-partial-opening                               yes    19/19  shift 0,
 wood-19x19-complete-indoor                                yes    19/19  aligned         100%  100%    0    0     0  100%       0       0
 wood-19x19-complete-outdoor                               yes    19/19  aligned         100%  100%    0    0     0  100%       0       0
 wood-19x19-counting-uclib-glare                           yes    19/19  aligned          91%   91%    0   32     0   99%       4       0
+wood-19x19-earlygame-jaiying                              yes    19/19  aligned          99%   99%    0    3     0   99%       2       0
+wood-19x19-earlygame-oldboard                             yes    19/19  shift -1,0       91%   98%    8    0     0   99%       0       0
+wood-19x19-earlygame-sherwood                             yes    19/19  shift +1,0       85%  100%    0    0     0  100%       0       0
 wood-19x19-earlygame-uclib-dave                           yes    19/19  shift +1,0       85%   97%    0   11     0  100%       1       0
 wood-19x19-lategame-handmade                              yes    19/19  aligned          47%   47%   58   86    48   47%      82      48
 wood-19x19-lategame-uclib-dave                            yes    19/19  shift +1,0       46%   96%    0   13     0  100%       1       0
+wood-19x19-midgame-sherwood                               yes    19/19  aligned         100%  100%    0    0     0  100%       0       0
 wood-19x19-partial                                        yes    19/19  aligned         100%  100%    0    0     0  100%       0       0
 
-found 36/36
-size 36/36
-aligned 29
-shifted 7
-mean end-to-end 80% (n=36)
-mean residual 87% (n=36)
-false positives 245
-false negatives 897
+found 40/40
+size 40/40
+aligned 31
+shifted 9
+mean end-to-end 81% (n=40)
+mean residual 88% (n=40)
+false positives 253
+false negatives 900
 swaps 416
-mean cnn residual 88% (n=36)
-cnn false negatives 657
+mean cnn residual 89% (n=40)
+cnn false negatives 659
 cnn swaps 281
 
 corners
