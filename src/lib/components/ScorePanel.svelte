@@ -1,37 +1,26 @@
 <script lang="ts">
   import { formatPoints, outcomeText, parseDecimal } from '#lib/go/score-text';
   import { toSgf } from '#lib/go/sgf';
-  import { scorePosition } from '#lib/go/scoring';
-  import type { Board, Point, Ruleset } from '#lib/go/types';
+  import type { Board, Point, Ruleset, ScoreResult } from '#lib/go/types';
 
   let {
     board,
     deadPoints = [],
-    active = false,
-    resetToken = 0
+    result = null,
+    ruleset = $bindable('japanese' as Ruleset),
+    komi = $bindable(6.5),
+    capturedBlack = $bindable(0),
+    capturedWhite = $bindable(0)
   }: {
     readonly board: Board;
     deadPoints?: readonly Point[];
-    active?: boolean;
-    resetToken?: number;
+    result?: ScoreResult | null;
+    ruleset?: Ruleset;
+    komi?: number;
+    capturedBlack?: number;
+    capturedWhite?: number;
   } = $props();
 
-  let ruleset = $state<Ruleset>('japanese');
-  let komi = $state(6.5);
-  let capturedBlack = $state(0);
-  let capturedWhite = $state(0);
-  let appliedReset = 0;
-
-  const result = $derived(
-    active
-      ? scorePosition(board, {
-          ruleset,
-          komi,
-          deadPoints: [...deadPoints],
-          captured: { black: capturedBlack, white: capturedWhite }
-        })
-      : null
-  );
   const areaLabel = $derived(ruleset === 'chinese' ? 'Area' : 'Territory');
   const deadBlack = $derived(
     deadPoints.filter((point) => board.intersections[point.y]?.[point.x] === 'black').length
@@ -39,16 +28,6 @@
   const deadWhite = $derived(
     deadPoints.filter((point) => board.intersections[point.y]?.[point.x] === 'white').length
   );
-
-  $effect(() => {
-    if (resetToken === appliedReset) return;
-    appliedReset = resetToken;
-    if (resetToken === 0) return;
-    ruleset = 'japanese';
-    komi = 6.5;
-    capturedBlack = 0;
-    capturedWhite = 0;
-  });
 
   async function saveSgf() {
     const text = toSgf({

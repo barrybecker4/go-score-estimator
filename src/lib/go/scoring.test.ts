@@ -143,6 +143,69 @@ describe('scorePosition', () => {
     expect(accountedPoints(board, dead, japanese)).toBe(81);
   });
 
+  it('exposes black and white territory as point lists matching the counts', () => {
+    const board = embed(`
+      #####
+      #.###
+      #####
+      #####
+      #####
+    `);
+    const result = scorePosition(board, { ruleset: 'japanese', komi: 0.5 });
+
+    expect(result.blackTerritory).toHaveLength(result.black.territory);
+    expect(result.whiteTerritory).toHaveLength(result.white.territory);
+    expect(result.blackTerritory).toContainEqual({ x: 1, y: 1 });
+    expect(result.neutral).toEqual([]);
+    for (const point of result.blackTerritory) {
+      expect(result.whiteTerritory).not.toContainEqual(point);
+      expect(result.neutral).not.toContainEqual(point);
+    }
+  });
+
+  it('puts removed dead points into the capturing player territory list', () => {
+    const board = embed(`
+      #####
+      #O###
+      #####
+      #####
+      #####
+    `);
+    const result = scorePosition(board, {
+      ruleset: 'japanese',
+      komi: 6.5,
+      deadPoints: [{ x: 1, y: 1 }]
+    });
+
+    expect(result.blackTerritory).toContainEqual({ x: 1, y: 1 });
+    expect(result.whiteTerritory).toEqual([]);
+    expect(result.neutral).toEqual([]);
+    expect(result.black.territory).toBe(result.blackTerritory.length);
+  });
+
+  it('keeps dame out of both territory point lists', () => {
+    const board = embed(`
+      ##OO#
+      #..O#
+      ##OO#
+      #####
+      #####
+    `);
+    const result = scorePosition(board, { ruleset: 'japanese', komi: 6.5 });
+    const dame = [
+      { x: 1, y: 1 },
+      { x: 2, y: 1 }
+    ];
+
+    expect(result.neutral).toEqual(dame);
+    for (const point of dame) {
+      expect(result.blackTerritory).not.toContainEqual(point);
+      expect(result.whiteTerritory).not.toContainEqual(point);
+    }
+    expect(result.black.territory).toBe(result.blackTerritory.length);
+    expect(result.white.territory).toBe(result.whiteTerritory.length);
+  });
+
   it('scores an empty board as a komi tie-break', () => {
     const board = embed(`
       .....

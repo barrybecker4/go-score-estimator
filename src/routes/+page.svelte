@@ -14,7 +14,8 @@
     toggledStatus,
     type ChainDecision
   } from '#lib/go/life-death';
-  import type { Board, BoardSize, GroupMark, GroupStatus, Point } from '#lib/go/types';
+  import { scorePosition } from '#lib/go/scoring';
+  import type { Board, BoardSize, GroupMark, GroupStatus, Point, Ruleset } from '#lib/go/types';
   import {
     readConfidenceThreshold,
     writeConfidenceThreshold
@@ -58,6 +59,10 @@
   let overrides = $state<Record<string, GroupStatus>>({});
   let analysisMessage = $state('');
   let analysisController: AbortController | null = null;
+  let ruleset = $state<Ruleset>('japanese');
+  let komi = $state(6.5);
+  let capturedBlack = $state(0);
+  let capturedWhite = $state(0);
 
   const decisions = $derived(chains ? decisionsWithOverrides(chains, overrides) : []);
   const unsureCount = $derived(decisions.filter((chain) => chain.status === 'ambiguous').length);
@@ -80,6 +85,23 @@
   );
   const confidencePercent = $derived(Math.round(confidenceThreshold * 100));
   const showThreshold = $derived(step === 'correct' && confidence.length > 0);
+  const scoreResult = $derived(
+    step === 'score'
+      ? scorePosition(board, {
+          ruleset,
+          komi,
+          deadPoints: [...removedStones],
+          captured: { black: capturedBlack, white: capturedWhite }
+        })
+      : null
+  );
+  const territory = $derived.by(() => {
+    if (!scoreResult) return {};
+    const marks: Record<string, 'black' | 'white'> = {};
+    for (const point of scoreResult.blackTerritory) marks[`${point.x},${point.y}`] = 'black';
+    for (const point of scoreResult.whiteTerritory) marks[`${point.x},${point.y}`] = 'white';
+    return marks;
+  });
 
   function clearGroups() {
     analysisController?.abort();
@@ -157,6 +179,10 @@
     clearGroups();
     hasPhoto = false;
     step = 'capture';
+    ruleset = 'japanese';
+    komi = 6.5;
+    capturedBlack = 0;
+    capturedWhite = 0;
     resetToken += 1;
   }
 
@@ -378,12 +404,21 @@
       {uncertain}
       {confidence}
       {statuses}
+      territory={step === 'score' ? territory : {}}
       onchange={updateBoard}
       onToggleChain={step === 'review' || step === 'score' ? toggleGroup : undefined}
     />
   {/if}
 
-  <ScorePanel {board} deadPoints={removedStones} active={step === 'score'} {resetToken} />
+  <ScorePanel
+    {board}
+    deadPoints={removedStones}
+    result={scoreResult}
+    bind:ruleset
+    bind:komi
+    bind:capturedBlack
+    bind:capturedWhite
+  />
 </main>
 
 <style>

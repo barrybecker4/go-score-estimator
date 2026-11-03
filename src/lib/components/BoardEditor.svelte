@@ -10,6 +10,7 @@
     uncertain = [],
     confidence = [],
     statuses = {},
+    territory = {},
     onchange = () => {},
     onToggleChain
   }: {
@@ -17,6 +18,7 @@
     uncertain?: readonly string[];
     confidence?: readonly (readonly number[])[];
     statuses?: Readonly<Record<string, GroupMark>>;
+    territory?: Readonly<Record<string, 'black' | 'white'>>;
     onchange?: (board: Board) => void;
     onToggleChain?: (point: Point) => void;
   } = $props();
@@ -33,12 +35,21 @@
 
   const coordinate = (index: number) => padding + (index * boardSpan) / (board.size - 1);
   const uncertainKeys = $derived(new Set(uncertain));
+  const showingTerritory = $derived(Object.keys(territory).length > 0);
+  const spacing = $derived(boardSpan / (board.size - 1));
+  const washSize = $derived(spacing * 0.75);
   const confidenceAt = (x: number, y: number) => confidence[y]?.[x];
+  const territoryAt = (x: number, y: number) => territory[`${x},${y}`];
+  const isDeadish = (x: number, y: number) => {
+    const status = statuses[`${x},${y}`];
+    return status === 'dead' || status === 'unsure-dead';
+  };
   const labelFor = (x: number, y: number, stone: Stone) =>
     intersectionLabel(x, y, stone, {
       review: uncertainKeys.has(`${x},${y}`),
       status: statuses[`${x},${y}`],
-      confidence: confidenceAt(x, y)
+      confidence: confidenceAt(x, y),
+      territory: territoryAt(x, y)
     });
   const hoverTitle = (x: number, y: number) => {
     const value = confidenceAt(x, y);
@@ -133,19 +144,32 @@
             cy={coordinate(y)}
             r={board.size === 9 ? 5.6 : 45 / (board.size - 1)}
           />
+          {#if territoryAt(x, y)}
+            <rect
+              class="territory"
+              class:territory-black={territoryAt(x, y) === 'black'}
+              class:territory-white={territoryAt(x, y) === 'white'}
+              x={coordinate(x) - washSize / 2}
+              y={coordinate(y) - washSize / 2}
+              width={washSize}
+              height={washSize}
+              rx={washSize * 0.15}
+            />
+          {/if}
           {#if stone}
             <circle
               class:black={stone === 'black'}
               class:white={stone === 'white'}
-              class:dead={statuses[`${x},${y}`] === 'dead'}
-              class:guessed-dead={statuses[`${x},${y}`] === 'unsure-dead'}
+              class:dead={statuses[`${x},${y}`] === 'dead' && !showingTerritory}
+              class:guessed-dead={isDeadish(x, y)}
+              class:score-dead={showingTerritory && isDeadish(x, y)}
               class="stone"
               cx={coordinate(x)}
               cy={coordinate(y)}
               r={Math.min(4.6, 40 / (board.size - 1))}
             />
           {/if}
-          {#if statuses[`${x},${y}`] === 'unsure-alive' || statuses[`${x},${y}`] === 'unsure-dead' || statuses[`${x},${y}`] === 'ambiguous'}
+          {#if !showingTerritory && (statuses[`${x},${y}`] === 'unsure-alive' || statuses[`${x},${y}`] === 'unsure-dead' || statuses[`${x},${y}`] === 'ambiguous')}
             <circle
               class="unsure-group"
               cx={coordinate(x)}
@@ -236,8 +260,21 @@
     stroke-dasharray: 1.1 0.7;
   }
 
-  .guessed-dead {
+  .guessed-dead,
+  .score-dead {
     opacity: 0.55;
+  }
+
+  .territory {
+    pointer-events: none;
+  }
+
+  .territory-black {
+    fill: rgb(20 20 20 / 30%);
+  }
+
+  .territory-white {
+    fill: rgb(255 255 255 / 35%);
   }
 
   .unsure-group {
