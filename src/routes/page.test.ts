@@ -18,13 +18,13 @@ afterEach(() => {
   );
 });
 
-async function chooseSize(size: '9×9' | '13×13' | '19×19' = '9×9') {
+async function chooseSize(size: RegExp = /9×9/) {
   await fireEvent.click(screen.getByRole('radio', { name: size }));
 }
 
-async function placeStones() {
-  await chooseSize();
-  await fireEvent.click(screen.getByRole('button', { name: 'Place stones' }));
+async function placeStones(size: RegExp = /9×9/) {
+  await chooseSize(size);
+  await fireEvent.click(screen.getByRole('button', { name: 'Place stones by hand instead' }));
 }
 
 async function openScore() {
@@ -59,7 +59,7 @@ describe('manual position editor', () => {
     await placeStones();
 
     expect(screen.getByText('9×9')).toBeInTheDocument();
-    expect(screen.queryByRole('radiogroup', { name: 'Board size' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('radiogroup', { name: /Board size/i })).not.toBeInTheDocument();
   });
 
   it('shows the Japanese score for an empty board', async () => {
@@ -131,28 +131,30 @@ describe('manual position editor', () => {
     expect(screen.getByText(/Black wins by 2\.5/)).toBeInTheDocument();
   });
 
-  it('requires a board size before the photo input is available', async () => {
+  it('enables photo buttons with the default board size', () => {
     render(Page);
-    const input = screen.getByLabelText('Board photo');
-    expect(input).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Place stones' })).toBeDisabled();
-    expect(screen.getByText(/Choose a board size first/)).toBeInTheDocument();
-
-    await chooseSize();
-    expect(input).toBeEnabled();
-    expect(screen.getByRole('button', { name: 'Place stones' })).toBeEnabled();
+    expect(screen.getByRole('radio', { name: /19×19/ })).toBeChecked();
+    expect(screen.getByRole('button', { name: 'Take photo' })).not.toHaveAttribute(
+      'aria-disabled',
+      'true'
+    );
+    expect(screen.getByRole('button', { name: 'Choose from library' })).not.toHaveAttribute(
+      'aria-disabled',
+      'true'
+    );
   });
 
   it('keeps the editor available when the selected file is not an image', async () => {
     render(Page);
-    await chooseSize();
-    const input = screen.getByLabelText('Board photo');
+    await chooseSize(/9×9/);
+    const input = document.querySelector('input[type="file"][capture]') as HTMLInputElement;
+    expect(input).toBeTruthy();
     const file = new File(['hello'], 'notes.txt', { type: 'text/plain' });
 
     await fireEvent.change(input, { target: { files: [file] } });
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Choose an image file.');
-    await fireEvent.click(screen.getByRole('button', { name: 'Place stones' }));
+    await fireEvent.click(screen.getByRole('button', { name: 'Place stones by hand instead' }));
     expect(screen.getByRole('group', { name: '9 by 9 editable board' })).toBeInTheDocument();
   });
 
@@ -291,5 +293,24 @@ describe('manual position editor', () => {
     expect(screen.getByRole('button', { name: 'Row 1, column 1: empty' })).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: 'Japanese territory' })).toBeChecked();
     expect(screen.getByText(/White wins by 6\.5/)).toBeInTheDocument();
+  });
+
+  it('keeps the last selected size after start over', async () => {
+    render(Page);
+    await chooseSize(/9×9/);
+    await startOver();
+    expect(screen.getByRole('radio', { name: /9×9/ })).toBeChecked();
+    expect(screen.getByRole('button', { name: 'Take photo' })).not.toHaveAttribute(
+      'aria-disabled',
+      'true'
+    );
+  });
+
+  it('goes to stones with an empty board via manual placement', async () => {
+    render(Page);
+    await placeStones(/13×13/);
+    expect(screen.getByRole('group', { name: '13 by 13 editable board' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Row 1, column 1: empty' })).toBeInTheDocument();
+    expect(screen.queryByRole('radiogroup', { name: /Board size/i })).not.toBeInTheDocument();
   });
 });

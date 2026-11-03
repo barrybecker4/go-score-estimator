@@ -2,6 +2,7 @@
   import { onMount } from 'svelte';
   import AppShell from '#lib/components/AppShell.svelte';
   import BoardEditor from '#lib/components/BoardEditor.svelte';
+  import CaptureStep from '#lib/components/CaptureStep.svelte';
   import InstallBanner from '#lib/components/InstallBanner.svelte';
   import PhotoCapture from '#lib/components/PhotoCapture.svelte';
   import ScorePanel from '#lib/components/ScorePanel.svelte';
@@ -28,8 +29,6 @@
   import { readOwnership } from '#lib/workers/ownership-client';
   import { recognitionBoard, uncertainPoints, type StoneSample } from '#lib/vision/stones/classify';
 
-  const boardSizes: BoardSize[] = [9, 13, 19];
-
   type EditorSnapshot = {
     board: Board;
     manual: string[];
@@ -37,12 +36,14 @@
   };
 
   type PhotoCaptureApi = {
+    openFile: (file: File) => Promise<void>;
+    clearPhoto: () => void;
     readStones: () => Promise<void>;
     saveCorners: () => void;
   };
 
-  let chosenSize = $state<BoardSize | null>(null);
-  let board = $state(createBoard(9));
+  let chosenSize = $state<BoardSize>(19);
+  let board = $state(createBoard(19));
   let history = $state<EditorSnapshot[]>([]);
   let manual = $state<string[]>([]);
   let confidence = $state<number[][]>([]);
@@ -51,6 +52,7 @@
   let step = $state<StepId>('capture');
   let completedSteps = $state<StepId[]>([]);
   let hasPhoto = $state(false);
+  let photoPreviewUrl = $state('');
   let confirmReset = $state(false);
   let resetToken = $state(0);
   let ownership = $state<number[][] | null>(null);
@@ -190,12 +192,17 @@
     writeAmbiguityStrictness(next);
   }
 
-  function photoChanged(loaded: boolean) {
+  function photoChanged(loaded: boolean, previewUrl = '') {
     hasPhoto = loaded;
+    photoPreviewUrl = loaded ? previewUrl : '';
     if (loaded && step === 'capture') {
       markCompleted('capture');
       step = 'align';
     }
+  }
+
+  function handleCaptureFile(file: File) {
+    void photoCapture?.openFile(file);
   }
 
   function cornersEdited() {
@@ -230,7 +237,7 @@
   }
 
   function requestReset() {
-    if (hasPhoto || history.length > 0 || ownership !== null || chosenSize !== null) {
+    if (hasPhoto || history.length > 0 || ownership !== null) {
       confirmReset = true;
       return;
     }
@@ -239,14 +246,14 @@
 
   function applyReset() {
     confirmReset = false;
-    chosenSize = null;
-    board = createBoard(9);
+    board = createBoard(chosenSize);
     history = [];
     manual = [];
     confidence = [];
     completedSteps = [];
     clearGroups();
     hasPhoto = false;
+    photoPreviewUrl = '';
     step = 'capture';
     ruleset = 'japanese';
     komi = 6.5;
@@ -257,16 +264,21 @@
 
   function selectSize(size: BoardSize) {
     if (chosenSize === size) return;
+    const hadPhoto = hasPhoto;
     chosenSize = size;
     board = selectBoardSize(board, size);
     history = [];
     manual = [];
     confidence = [];
     clearGroups();
+    dropCompleted('align', 'correct', 'review', 'score');
+    if (hadPhoto) dropCompleted('capture');
+    resetToken += 1;
+    hasPhoto = false;
+    photoPreviewUrl = '';
   }
 
   function placeStones() {
-    if (chosenSize === null) return;
     markCompleted('capture');
     step = 'correct';
   }
@@ -368,38 +380,20 @@
   {showBottomBar}
 >
   {#if step === 'capture'}
-    <section class="capture-intro" aria-label="Board controls">
-      <p class="lede">
-        Photograph a finished board or place the stones yourself. Japanese scoring is the default.
-      </p>
-
-      <fieldset>
-        <legend>Board size</legend>
-        <div class="size-options" role="radiogroup" aria-label="Board size">
-          {#each boardSizes as size (size)}
-            <button
-              type="button"
-              class="size"
-              role="radio"
-              aria-checked={chosenSize === size}
-              onclick={() => selectSize(size)}
-            >
-              {size}×{size}
-            </button>
-          {/each}
-        </div>
-      </fieldset>
-
-      <button class="place" type="button" onclick={placeStones} disabled={chosenSize === null}>
-        Place stones
-      </button>
-    </section>
+    <CaptureStep
+      boardSize={chosenSize}
+      {hasPhoto}
+      previewUrl={photoPreviewUrl}
+      onSelectSize={selectSize}
+      onFile={handleCaptureFile}
+      onPlaceByHand={placeStones}
+    />
   {/if}
 
   <PhotoCapture
     bind:this={photoCapture}
-    boardSize={chosenSize ?? board.size}
-    enabled={chosenSize !== null}
+    boardSize={chosenSize}
+    enabled={true}
     view={step === 'capture'
       ? 'capture'
       : step === 'align'
@@ -513,79 +507,29 @@
 </AppShell>
 
 <style>
-  .capture-intro {
-    display: grid;
-    gap: 1rem;
-    margin-bottom: 1rem;
-  }
-
-  .lede,
   .review-note {
     margin: 0.65rem 0 0;
     color: var(--muted);
     line-height: 1.5;
   }
 
-  .lede {
-    margin: 0;
-    color: var(--ink-2);
-  }
-
-  fieldset {
-    min-width: 0;
-    margin: 0;
-    padding: 0;
-    border: 0;
-  }
-
-  legend {
-    margin-bottom: 0.35rem;
-    font-size: 0.875rem;
-    font-weight: 700;
-  }
-
-  .size-options {
-    display: flex;
-    gap: 0.35rem;
-    padding: 0.25rem;
-    border-radius: var(--radius-track);
-    background: var(--track);
-  }
-
-  .size,
-  .place,
   .stone-actions button {
     min-width: 3.25rem;
     min-height: var(--touch-min);
     padding: 0 1rem;
-    border: 1px solid transparent;
-    border-radius: var(--radius-segment);
-    background: transparent;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-button);
+    background: var(--surface);
     color: var(--ink);
     font-weight: 700;
     cursor: pointer;
   }
 
-  .size[aria-checked='true'] {
-    background: var(--primary);
-    color: var(--surface);
-  }
-
-  .place,
-  .stone-actions button {
-    border-color: var(--line);
-    border-radius: var(--radius-button);
-    background: var(--surface);
-  }
-
-  .place:disabled,
   .stone-actions button:disabled {
     cursor: not-allowed;
     opacity: 0.45;
   }
 
-  .size:focus-visible,
-  .place:focus-visible,
   .stone-actions button:focus-visible {
     outline: 3px solid var(--handle);
     outline-offset: 2px;

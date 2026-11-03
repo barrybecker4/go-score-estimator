@@ -4,8 +4,8 @@ test('loads the editor and changes a point', async ({ page }) => {
   await page.goto('/');
 
   await expect(page.getByRole('heading', { name: 'Go Score Estimator' })).toBeVisible();
-  await page.getByRole('radio', { name: '9×9' }).click();
-  await page.getByRole('button', { name: 'Place stones' }).click();
+  await page.getByRole('radio', { name: /9×9/ }).click();
+  await page.getByRole('button', { name: 'Place stones by hand instead' }).click();
   const board = page.getByRole('group', { name: '9 by 9 editable board' });
   const boardBox = await board.boundingBox();
   const viewport = page.viewportSize();
@@ -24,9 +24,8 @@ test('loads the editor and changes a point', async ({ page }) => {
 
 test('fits a 19 by 19 board to the mobile page', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('button', { name: 'Place stones' })).toBeDisabled();
-  await page.getByRole('radio', { name: '19×19' }).click();
-  await page.getByRole('button', { name: 'Place stones' }).click();
+  await expect(page.getByRole('radio', { name: /19×19/ })).toBeChecked();
+  await page.getByRole('button', { name: 'Place stones by hand instead' }).click();
 
   const boardViewport = page.getByRole('region', { name: '19 by 19 Go board' });
   await expect(boardViewport).toBeVisible();

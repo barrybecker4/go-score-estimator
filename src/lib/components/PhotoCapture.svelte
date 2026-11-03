@@ -27,7 +27,7 @@
     resetToken?: number;
     confidenceThreshold?: number;
     onRecognize?: (recognition: { samples: StoneSample[][]; size: BoardSize }) => void;
-    onPhotoChange?: (loaded: boolean) => void;
+    onPhotoChange?: (loaded: boolean, previewUrl?: string) => void;
     onCornersChange?: () => void;
   } = $props();
 
@@ -50,7 +50,7 @@
     clearPhoto();
   });
 
-  function clearPhoto() {
+  export function clearPhoto() {
     imageData = null;
     previewUrl = '';
     corners = null;
@@ -61,15 +61,10 @@
     photoFileName = '';
     status = 'idle';
     message = '';
-    onPhotoChange(false);
+    onPhotoChange(false, '');
   }
 
-  async function choosePhoto(event: Event) {
-    const input = event.currentTarget;
-    if (!(input instanceof HTMLInputElement)) return;
-    const file = input.files?.[0];
-    input.value = '';
-    if (!file) return;
+  export async function openFile(file: File) {
     if (!enabled) return;
 
     status = 'working';
@@ -92,7 +87,7 @@
       const aligned = alignPhoto(photo.imageData, detected);
       corners = aligned.corners;
       status = 'ready';
-      onPhotoChange(true);
+      onPhotoChange(true, previewUrl);
       message = aligned.found
         ? 'Check the outline, then choose Read stones.'
         : 'Drag each circle onto a corner of the wooden board, just outside the last grid line. Then choose Read stones.';
@@ -101,7 +96,7 @@
       previewUrl = '';
       corners = null;
       status = 'error';
-      onPhotoChange(false);
+      onPhotoChange(false, '');
       message =
         error instanceof Error
           ? error.message
@@ -179,26 +174,7 @@
     id="board-alignment"
     aria-label={view === 'preview' ? 'Straightened board photo' : 'Photo alignment'}
   >
-    {#if view === 'capture'}
-      <label class="file" class:disabled={!enabled}>
-        Board photo
-        <input
-          type="file"
-          accept="image/*"
-          capture="environment"
-          disabled={!enabled}
-          onchange={choosePhoto}
-        />
-      </label>
-      <p class="help">
-        {#if enabled}
-          Choose a photo of a finished board, or place the stones yourself. The photo stays on this
-          device.
-        {:else}
-          Choose a board size first. Then take or upload a photo, or place the stones yourself.
-        {/if}
-      </p>
-    {:else if view === 'align'}
+    {#if view === 'align'}
       <p class="help">
         Put each circle on a corner of the wooden board, just outside the last grid line. Keep the
         table outside the outline. Then choose Read stones.
@@ -248,29 +224,6 @@
     margin-bottom: 1.25rem;
   }
 
-  .file {
-    display: grid;
-    gap: 0.35rem;
-    font-weight: 700;
-  }
-
-  .file.disabled {
-    opacity: 0.55;
-  }
-
-  input {
-    font: inherit;
-    min-height: var(--touch-min);
-    border: 1px solid var(--line);
-    border-radius: var(--radius-button);
-    background: var(--surface);
-    color: var(--ink);
-  }
-
-  input:disabled {
-    cursor: not-allowed;
-  }
-
   .help,
   .status,
   figcaption {
@@ -301,10 +254,5 @@
 
   figcaption {
     margin-top: 0.4rem;
-  }
-
-  input:focus-visible {
-    outline: 3px solid var(--handle);
-    outline-offset: 2px;
   }
 </style>

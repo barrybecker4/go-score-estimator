@@ -38,7 +38,7 @@ test('installs an offline app shell and does not cache session photos', async ({
   await page.context().setOffline(true);
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Go Score Estimator' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Place stones' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Place stones by hand instead' })).toBeVisible();
 });
 
 test('shows the install banner on a phone and keeps Not now after reload', async ({ page }) => {
