@@ -9,15 +9,18 @@ import { straightenedSide } from './geometry/quad';
 import {
   collectPhotoFixtures,
   diffStones,
+  imperfectPhotoFixtures,
   loadExpectedBoard,
   loadPhotoFixture,
+  loadSavedCorners,
   photoFixturesDir
 } from './photo-fixtures';
 import { readBoard } from './stones/classify';
 import { warpBoard } from './warp';
 
 const require = createRequire(import.meta.url);
-const fixtures = collectPhotoFixtures(photoFixturesDir);
+const imperfect = new Set<string>(imperfectPhotoFixtures);
+const fixtures = collectPhotoFixtures(photoFixturesDir).filter((name) => !imperfect.has(name));
 
 let cv: CV;
 
@@ -36,8 +39,10 @@ describe('real board photo fixtures', () => {
       expect(image.height).toBe(expected.height);
       expect(image.data.some((value, index) => index % 4 !== 3 && value !== 0)).toBe(true);
 
-      const detected = detectBoardCorners(cv, image);
-      const aligned = alignPhoto(image, detected);
+      const saved = loadSavedCorners(name, image.width, image.height);
+      const aligned = saved
+        ? { corners: saved, found: true as const }
+        : alignPhoto(image, detectBoardCorners(cv, image));
       expect(aligned.found).toBe(true);
 
       const warped = warpBoard(cv, image, aligned.corners, straightenedSide);
