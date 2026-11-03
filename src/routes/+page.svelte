@@ -1,9 +1,12 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import AppShell from '#lib/components/AppShell.svelte';
   import BoardEditor from '#lib/components/BoardEditor.svelte';
   import InstallBanner from '#lib/components/InstallBanner.svelte';
   import PhotoCapture from '#lib/components/PhotoCapture.svelte';
   import ScorePanel from '#lib/components/ScorePanel.svelte';
+  import { isReadStonesDisabled } from '#lib/components/align-action';
+  import { isDevToolsEnabled, previousStep, type StepId } from '#lib/components/steps';
   import { assessChains } from '#lib/go/assess';
   import { readAmbiguityStrictness, writeAmbiguityStrictness } from '#lib/go/ambiguity-threshold';
   import { createBoard, selectBoardSize } from '#lib/go/board';
@@ -33,6 +36,11 @@
     confidence: number[][];
   };
 
+  type PhotoCaptureApi = {
+    readStones: () => Promise<void>;
+    saveCorners: () => void;
+  };
+
   let chosenSize = $state<BoardSize | null>(null);
   let board = $state(createBoard(9));
   let history = $state<EditorSnapshot[]>([]);
@@ -40,22 +48,8 @@
   let confidence = $state<number[][]>([]);
   let confidenceThreshold = $state(readConfidenceThreshold());
   let ambiguityStrictness = $state(readAmbiguityStrictness());
-  type Step = 'capture' | 'align' | 'correct' | 'review' | 'score';
-
-  onMount(() => {
-    confidenceThreshold = readConfidenceThreshold();
-    ambiguityStrictness = readAmbiguityStrictness();
-  });
-
-  const steps: { id: Step; label: string }[] = [
-    { id: 'capture', label: 'Photo' },
-    { id: 'align', label: 'Align' },
-    { id: 'correct', label: 'Stones' },
-    { id: 'review', label: 'Groups' },
-    { id: 'score', label: 'Score' }
-  ];
-
-  let step = $state<Step>('capture');
+  let step = $state<StepId>('capture');
+  let completedSteps = $state<StepId[]>([]);
   let hasPhoto = $state(false);
   let confirmReset = $state(false);
   let resetToken = $state(0);
@@ -67,6 +61,15 @@
   let komi = $state(6.5);
   let capturedBlack = $state(0);
   let capturedWhite = $state(0);
+  let photoCapture = $state<PhotoCaptureApi | null>(null);
+  let showDevTools = $state(false);
+  let alignBusy = $state(false);
+
+  onMount(() => {
+    confidenceThreshold = readConfidenceThreshold();
+    ambiguityStrictness = readAmbiguityStrictness();
+    showDevTools = isDevToolsEnabled(window.location.search);
+  });
 
   const chains = $derived(
     ownership
@@ -86,7 +89,6 @@
   });
   const markingGroups = $derived(ownership !== null && (step === 'review' || step === 'score'));
   const showBoard = $derived(step === 'correct' || step === 'review' || step === 'score');
-  const showSize = $derived(step === 'capture' || step === 'align' || step === 'correct');
   const uncertain = $derived(
     uncertainPoints(confidence, new Set(manual), confidenceThreshold).map(
       (point) => `${point.x},${point.y}`
@@ -115,6 +117,30 @@
     return marks;
   });
 
+  const showBottomBar = $derived(step !== 'capture');
+  const backStep = $derived.by((): StepId | null => {
+    if (step === 'correct' && !hasPhoto) return 'capture';
+    return previousStep(step);
+  });
+  const primaryLabel = $derived.by(() => {
+    if (step === 'align') return confidence.length > 0 ? 'Re-read stones' : 'Read stones';
+    if (step === 'correct') return 'Review groups';
+    if (step === 'review') return 'See score';
+    return null;
+  });
+  const primaryDisabled = $derived(
+    step === 'align' ? isReadStonesDisabled({ busy: alignBusy, photoReady: hasPhoto }) : false
+  );
+
+  function markCompleted(...ids: StepId[]) {
+    completedSteps = [...new Set([...completedSteps, ...ids])];
+  }
+
+  function dropCompleted(...ids: StepId[]) {
+    const remove = new Set(ids);
+    completedSteps = completedSteps.filter((id) => !remove.has(id));
+  }
+
   function clearGroups() {
     analysisController?.abort();
     analysisController = null;
@@ -128,6 +154,7 @@
     history = [...history, { board, manual, confidence }];
     manual = [...new Set([...manual, ...edited])];
     clearGroups();
+    dropCompleted('review', 'score');
     board = nextBoard;
   }
 
@@ -146,6 +173,8 @@
     manual = nextManual;
     confidence = recognition.samples.map((row) => row.map((sample) => sample.confidence));
     clearGroups();
+    markCompleted('capture', 'align');
+    dropCompleted('correct', 'review', 'score');
     step = 'correct';
   }
 
@@ -163,24 +192,45 @@
 
   function photoChanged(loaded: boolean) {
     hasPhoto = loaded;
-    if (loaded && step === 'capture') step = 'align';
+    if (loaded && step === 'capture') {
+      markCompleted('capture');
+      step = 'align';
+    }
+  }
+
+  function cornersEdited() {
+    if (confidence.length === 0 && ownership === null) return;
+    dropCompleted('correct', 'review', 'score');
+  }
+
+  async function runReadStones() {
+    if (!photoCapture) return;
+    alignBusy = true;
+    try {
+      await photoCapture.readStones();
+    } finally {
+      alignBusy = false;
+    }
   }
 
   function openReview() {
+    markCompleted('correct');
     step = 'review';
     if (ownership === null) void reviewGroups();
   }
 
+  function openScore() {
+    markCompleted('review', 'score');
+    step = 'score';
+  }
+
   function goBack() {
-    if (step === 'score') step = 'review';
-    else if (step === 'review') step = 'correct';
-    else if (step === 'correct') step = hasPhoto ? 'align' : 'capture';
-    else if (step === 'align') step = 'capture';
+    if (backStep) step = backStep;
     confirmReset = false;
   }
 
   function requestReset() {
-    if (hasPhoto || history.length > 0 || ownership !== null) {
+    if (hasPhoto || history.length > 0 || ownership !== null || chosenSize !== null) {
       confirmReset = true;
       return;
     }
@@ -194,6 +244,7 @@
     history = [];
     manual = [];
     confidence = [];
+    completedSteps = [];
     clearGroups();
     hasPhoto = false;
     step = 'capture';
@@ -216,6 +267,7 @@
 
   function placeStones() {
     if (chosenSize === null) return;
+    markCompleted('capture');
     step = 'correct';
   }
 
@@ -228,6 +280,7 @@
     confidence = previous.confidence;
     history = history.slice(0, -1);
     clearGroups();
+    dropCompleted('review', 'score');
   }
 
   async function reviewGroups() {
@@ -269,6 +322,16 @@
     }
     return keys;
   }
+
+  function handlePrimary() {
+    if (step === 'align') void runReadStones();
+    else if (step === 'correct') openReview();
+    else if (step === 'review') openScore();
+  }
+
+  function handleSaveCorners() {
+    photoCapture?.saveCorners();
+  }
 </script>
 
 <svelte:head>
@@ -281,85 +344,60 @@
 
 <InstallBanner />
 
-<main>
-  <header>
-    <p class="eyebrow">Photo alignment and scoring</p>
-    <h1>Go Score Estimator</h1>
-    <p class="instructions">
-      Photograph a finished board or place the stones yourself. Move back through the steps without
-      losing the photo, corners, stone edits, or group choices. Japanese scoring is the default.
-    </p>
-  </header>
+<AppShell
+  boardSize={chosenSize}
+  currentStep={step}
+  {completedSteps}
+  onNavigate={(next) => {
+    if (next === step) return;
+    if (!completedSteps.includes(next)) return;
+    step = next;
+    confirmReset = false;
+  }}
+  onBack={goBack}
+  {backStep}
+  onStartOver={requestReset}
+  onSaveCorners={handleSaveCorners}
+  showSaveCorners={showDevTools}
+  {confirmReset}
+  onConfirmReset={applyReset}
+  onCancelReset={() => (confirmReset = false)}
+  {primaryLabel}
+  {primaryDisabled}
+  onPrimary={handlePrimary}
+  {showBottomBar}
+>
+  {#if step === 'capture'}
+    <section class="capture-intro" aria-label="Board controls">
+      <p class="lede">
+        Photograph a finished board or place the stones yourself. Japanese scoring is the default.
+      </p>
 
-  <ol class="steps" aria-label="Steps">
-    {#each steps as item (item.id)}
-      <li aria-current={step === item.id ? 'step' : undefined}>{item.label}</li>
-    {/each}
-  </ol>
-
-  <section class="controls" aria-label="Board controls">
-    {#if showSize}
       <fieldset>
         <legend>Board size</legend>
-        <div class="size-options">
+        <div class="size-options" role="radiogroup" aria-label="Board size">
           {#each boardSizes as size (size)}
-            <label>
-              <input
-                type="radio"
-                name="board-size"
-                value={size}
-                checked={chosenSize === size}
-                onchange={() => selectSize(size)}
-              />
-              <span>{size}×{size}</span>
-            </label>
+            <button
+              type="button"
+              class="size"
+              role="radio"
+              aria-checked={chosenSize === size}
+              onclick={() => selectSize(size)}
+            >
+              {size}×{size}
+            </button>
           {/each}
         </div>
       </fieldset>
-    {/if}
 
-    <div class="editor-actions">
-      {#if step !== 'capture'}
-        <button class="undo" type="button" onclick={goBack}>Back</button>
-      {/if}
-      {#if step === 'capture'}
-        <button
-          class="undo"
-          type="button"
-          onclick={placeStones}
-          disabled={chosenSize === null}
-        >
-          Place stones
-        </button>
-      {/if}
-      {#if step === 'align'}
-        <button class="undo" type="button" onclick={() => (step = 'correct')}>Edit stones</button>
-      {/if}
-      {#if step === 'correct'}
-        <button class="undo" type="button" onclick={openReview}>Review groups</button>
-        <button class="undo" type="button" onclick={undo} disabled={history.length === 0}>
-          Undo
-        </button>
-      {/if}
-      {#if step === 'review'}
-        <button class="undo" type="button" onclick={() => (step = 'correct')}>Edit stones</button>
-        <button class="undo" type="button" onclick={() => (step = 'score')}>See score</button>
-      {/if}
-      <button class="undo" type="button" onclick={requestReset}>Start over</button>
-    </div>
-  </section>
-
-  {#if confirmReset}
-    <div class="confirm" role="alert">
-      <p>Clear the photo, stones, and group choices?</p>
-      <div class="editor-actions">
-        <button class="undo" type="button" onclick={applyReset}>Clear position</button>
-        <button class="undo" type="button" onclick={() => (confirmReset = false)}>Cancel</button>
-      </div>
-    </div>
+      <button class="place" type="button" onclick={placeStones} disabled={chosenSize === null}>
+        Place stones
+      </button>
+    </section>
   {/if}
 
   <PhotoCapture
+    bind:this={photoCapture}
     boardSize={chosenSize ?? board.size}
     enabled={chosenSize !== null}
     view={step === 'capture'
@@ -373,6 +411,7 @@
     {confidenceThreshold}
     onRecognize={applyRecognition}
     onPhotoChange={photoChanged}
+    onCornersChange={cornersEdited}
   />
 
   {#if analysisMessage && (step === 'review' || step === 'score')}
@@ -391,8 +430,7 @@
       Purple dashed rings are groups the reader was unsure about. The score uses the best guess for
       each one. Use the slider to show fewer or more unsure groups — all the way left accepts every
       best guess. Tap any stone in a purple group to flip the whole group between alive and dead.
-      Groups counted as dead look faded. Choose Edit stones when you want to change individual
-      stones again.
+      Groups counted as dead look faded.
     </p>
   {/if}
 
@@ -445,6 +483,12 @@
     </p>
   {/if}
 
+  {#if step === 'correct'}
+    <div class="stone-actions">
+      <button type="button" onclick={undo} disabled={history.length === 0}>Undo</button>
+    </div>
+  {/if}
+
   {#if showBoard}
     <BoardEditor
       {board}
@@ -466,127 +510,25 @@
     bind:capturedBlack
     bind:capturedWhite
   />
-</main>
+</AppShell>
 
 <style>
-  :global(*) {
-    box-sizing: border-box;
+  .capture-intro {
+    display: grid;
+    gap: 1rem;
+    margin-bottom: 1rem;
   }
 
-  :global(html) {
-    background: #f5f0e6;
-    color: #241c12;
-    font-family:
-      Inter,
-      ui-sans-serif,
-      system-ui,
-      -apple-system,
-      BlinkMacSystemFont,
-      'Segoe UI',
-      sans-serif;
-  }
-
-  :global(body) {
-    min-width: 20rem;
-    margin: 0;
-  }
-
-  :global(button),
-  :global(input),
-  :global(label) {
-    font: inherit;
-    touch-action: manipulation;
-  }
-
-  main {
-    width: min(100%, 42rem);
-    min-width: 0;
-    min-height: 100dvh;
-    margin: 0 auto;
-    padding: 1.25rem 1rem 2rem;
-  }
-
-  header {
-    margin-bottom: 1.25rem;
-  }
-
-  .eyebrow {
-    margin: 0 0 0.25rem;
-    color: #74511f;
-    font-size: 0.8rem;
-    font-weight: 750;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-  }
-
-  h1 {
-    margin: 0;
-    font-size: clamp(1.75rem, 8vw, 2.5rem);
-    line-height: 1.05;
-  }
-
-  .instructions,
-  .review-note,
-  .confirm p {
-    max-width: 34rem;
+  .lede,
+  .review-note {
     margin: 0.65rem 0 0;
-    color: #5f5547;
+    color: var(--muted);
     line-height: 1.5;
   }
 
-  .threshold {
-    display: grid;
-    gap: 0.35rem;
-    max-width: 34rem;
-    margin: 0.65rem 0 0;
-  }
-
-  .threshold label {
-    color: #5f5547;
-    font-size: 0.9rem;
-    font-weight: 650;
-    line-height: 1.4;
-  }
-
-  .threshold input[type='range'] {
-    width: 100%;
+  .lede {
     margin: 0;
-    accent-color: #5a3514;
-  }
-
-  .steps {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.35rem;
-    margin: 0 0 1rem;
-    padding: 0;
-    list-style: none;
-  }
-
-  .steps li {
-    padding: 0.2rem 0.55rem;
-    border-radius: 999px;
-    color: #5f5547;
-    font-size: 0.8rem;
-    font-weight: 700;
-  }
-
-  .steps li[aria-current='step'] {
-    background: #5a3514;
-    color: #fff;
-  }
-
-  .confirm {
-    margin-bottom: 1rem;
-  }
-
-  .controls {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: end;
-    justify-content: space-between;
-    gap: 0.75rem;
-    margin-bottom: 1rem;
+    color: var(--ink-2);
   }
 
   fieldset {
@@ -605,59 +547,75 @@
   .size-options {
     display: flex;
     gap: 0.35rem;
+    padding: 0.25rem;
+    border-radius: var(--radius-track);
+    background: var(--track);
   }
 
-  label {
-    position: relative;
-  }
-
-  label input {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    opacity: 0;
-  }
-
-  label span,
-  .undo {
-    display: grid;
+  .size,
+  .place,
+  .stone-actions button {
     min-width: 3.25rem;
-    min-height: 2.75rem;
-    place-items: center;
-    border: 1px solid #8c7656;
-    border-radius: 0.5rem;
-    background: #fffdf8;
-    color: #241c12;
-    font-weight: 700;
-  }
-
-  label input:checked + span {
-    border-color: #5a3514;
-    background: #5a3514;
-    color: #fff;
-  }
-
-  label input:focus-visible + span,
-  .undo:focus-visible {
-    outline: 3px solid #1872c9;
-    outline-offset: 2px;
-  }
-
-  .editor-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-    width: 100%;
-  }
-
-  .undo {
+    min-height: var(--touch-min);
     padding: 0 1rem;
+    border: 1px solid transparent;
+    border-radius: var(--radius-segment);
+    background: transparent;
+    color: var(--ink);
+    font-weight: 700;
     cursor: pointer;
   }
 
-  .undo:disabled {
+  .size[aria-checked='true'] {
+    background: var(--primary);
+    color: var(--surface);
+  }
+
+  .place,
+  .stone-actions button {
+    border-color: var(--line);
+    border-radius: var(--radius-button);
+    background: var(--surface);
+  }
+
+  .place:disabled,
+  .stone-actions button:disabled {
     cursor: not-allowed;
     opacity: 0.45;
+  }
+
+  .size:focus-visible,
+  .place:focus-visible,
+  .stone-actions button:focus-visible {
+    outline: 3px solid var(--handle);
+    outline-offset: 2px;
+  }
+
+  .threshold {
+    display: grid;
+    gap: 0.35rem;
+    max-width: 34rem;
+    margin: 0.65rem 0 0;
+  }
+
+  .threshold label {
+    color: var(--muted);
+    font-size: 0.9rem;
+    font-weight: 650;
+    line-height: 1.4;
+  }
+
+  .threshold input[type='range'] {
+    width: 100%;
+    margin: 0;
+    accent-color: var(--primary);
+  }
+
+  .stone-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin: 0.75rem 0;
   }
 
   .quiet {
@@ -670,25 +628,5 @@
     clip: rect(0, 0, 0, 0);
     white-space: nowrap;
     border: 0;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    :global(*) {
-      scroll-behavior: auto !important;
-      animation-duration: 0.01ms !important;
-      animation-iteration-count: 1 !important;
-      transition-duration: 0.01ms !important;
-    }
-  }
-
-  @media (max-width: 24rem) {
-    .controls {
-      align-items: stretch;
-      flex-direction: column;
-    }
-
-    .undo {
-      align-self: start;
-    }
   }
 </style>

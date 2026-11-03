@@ -101,9 +101,9 @@
     justify-content: space-between;
     gap: 0.75rem;
     padding: 0.65rem 0.85rem;
-    border-bottom: 1px solid #8c7656;
-    background: #fffdf8;
-    color: #241c12;
+    border-bottom: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--ink);
     font-size: 0.875rem;
   }
 
@@ -129,18 +129,18 @@
   }
 
   .banner-btn:focus-visible {
-    outline: 3px solid #1872c9;
+    outline: 3px solid var(--handle);
     outline-offset: 2px;
   }
 
   .install-btn {
-    background: #5a3514;
-    color: #fff;
+    background: var(--primary);
+    color: var(--surface);
   }
 
   .dismiss-btn {
     background: transparent;
-    border-color: #8c7656;
-    color: #241c12;
+    border-color: var(--line);
+    color: var(--ink);
   }
 </style>

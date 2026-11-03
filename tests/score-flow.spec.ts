@@ -32,7 +32,7 @@ test('scores a manual board under both rules and downloads an SGF', async ({ pag
   await expect(page.getByLabel('Captured black stones')).toHaveCount(0);
 
   await page.getByRole('radio', { name: 'Japanese territory' }).click();
-  await page.getByRole('button', { name: 'Back' }).click();
+  await page.getByRole('button', { name: /Back to/ }).click();
   await expect(stone).toHaveAttribute('aria-label', /dead/);
   await page.getByRole('button', { name: 'See score' }).click();
 

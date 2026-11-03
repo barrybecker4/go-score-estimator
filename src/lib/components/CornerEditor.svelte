@@ -121,8 +121,8 @@
   }
 
   polygon {
-    fill: rgb(24 114 201 / 18%);
-    stroke: #1872c9;
+    fill: color-mix(in srgb, var(--handle) 18%, transparent);
+    stroke: var(--handle);
     stroke-width: 2;
     vector-effect: non-scaling-stroke;
   }
@@ -132,21 +132,21 @@
     width: 2.75rem;
     height: 2.75rem;
     transform: translate(-50%, -50%);
-    border: 3px solid #fffdf8;
+    border: 3px solid var(--surface);
     border-radius: 50%;
-    background: #1872c9;
-    box-shadow: 0 0 0 1px #241c12;
+    background: var(--handle);
+    box-shadow: 0 0 0 1px var(--ink);
     touch-action: none;
   }
 
   .handle:focus-visible {
-    outline: 3px solid #1872c9;
+    outline: 3px solid var(--handle);
     outline-offset: 2px;
   }
 
   .rejection {
     margin: 0.5rem 0 0;
-    color: #8a3b12;
+    color: var(--check);
     font-size: 0.875rem;
   }
 </style>

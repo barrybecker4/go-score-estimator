@@ -195,8 +195,8 @@
   .board-viewport {
     width: 100%;
     overflow: hidden;
-    border-radius: 0.5rem;
-    background: #d8a653;
+    border-radius: var(--radius-card);
+    background: var(--wood);
     box-shadow: 0 0.2rem 0.8rem rgb(49 31 12 / 20%);
   }
 
@@ -209,11 +209,11 @@
   }
 
   .wood {
-    fill: #d8a653;
+    fill: var(--wood);
   }
 
   line {
-    stroke: #382a17;
+    stroke: var(--grid);
     stroke-width: 0.35;
   }
 
@@ -224,7 +224,7 @@
 
   [role='button']:focus .tap-target {
     fill: rgb(255 255 255 / 35%);
-    stroke: #005fcc;
+    stroke: var(--handle);
     stroke-width: 0.8;
   }
 
@@ -235,7 +235,7 @@
   .uncertain {
     fill: none;
     pointer-events: none;
-    stroke: #7a2e08;
+    stroke: var(--check);
     stroke-width: 0.7;
   }
 
@@ -251,11 +251,11 @@
 
   .white {
     fill: #fafafa;
-    stroke: #3f3424;
+    stroke: var(--grid);
   }
 
   .dead {
-    stroke: #9a3412;
+    stroke: var(--check);
     stroke-width: 0.9;
     stroke-dasharray: 1.1 0.7;
   }
@@ -280,7 +280,7 @@
   .unsure-group {
     fill: none;
     pointer-events: none;
-    stroke: #5b21b6;
+    stroke: var(--check);
     stroke-width: 0.85;
     stroke-dasharray: 1.5 0.8;
   }

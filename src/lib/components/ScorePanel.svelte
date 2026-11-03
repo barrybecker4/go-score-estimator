@@ -194,11 +194,11 @@
 
   button,
   input[type='number'] {
-    min-height: 2.75rem;
-    border: 1px solid #8c7656;
-    border-radius: 0.5rem;
-    background: #fffdf8;
-    color: #241c12;
+    min-height: var(--touch-min);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-button);
+    background: var(--surface);
+    color: var(--ink);
   }
 
   button {
@@ -209,16 +209,16 @@
 
   button:focus-visible,
   input:focus-visible {
-    outline: 3px solid #1872c9;
+    outline: 3px solid var(--handle);
     outline-offset: 2px;
   }
 
   .details {
     margin-top: 0.75rem;
     padding: 0.9rem;
-    border: 1px solid #d8c7aa;
-    border-radius: 0.75rem;
-    background: #fffdf8;
+    border: 1px solid var(--line-soft);
+    border-radius: var(--radius-card);
+    background: var(--surface);
   }
 
   fieldset {
@@ -260,10 +260,10 @@
   .estimate-badge {
     margin-left: 0.5rem;
     padding: 0.15rem 0.45rem;
-    border: 1px solid #8c7656;
-    border-radius: 0.35rem;
-    background: #f0e6d4;
-    color: #5f5547;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-chip);
+    background: var(--track);
+    color: var(--muted);
     font-size: 0.75rem;
     font-weight: 700;
     vertical-align: middle;
@@ -282,7 +282,7 @@
   }
 
   dt {
-    color: #5f5547;
+    color: var(--muted);
   }
 
   dd {
@@ -292,7 +292,7 @@
 
   .note {
     margin: 0.75rem 0 0;
-    color: #5f5547;
+    color: var(--muted);
     line-height: 1.45;
   }
 </style>

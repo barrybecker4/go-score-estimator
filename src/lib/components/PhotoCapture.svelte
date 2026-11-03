@@ -18,7 +18,8 @@
     resetToken = 0,
     confidenceThreshold = lowConfidenceThreshold,
     onRecognize = () => {},
-    onPhotoChange = () => {}
+    onPhotoChange = () => {},
+    onCornersChange = () => {}
   }: {
     boardSize: BoardSize;
     enabled?: boolean;
@@ -27,6 +28,7 @@
     confidenceThreshold?: number;
     onRecognize?: (recognition: { samples: StoneSample[][]; size: BoardSize }) => void;
     onPhotoChange?: (loaded: boolean) => void;
+    onCornersChange?: () => void;
   } = $props();
 
   let status = $state<'idle' | 'working' | 'ready' | 'error'>('idle');
@@ -107,7 +109,7 @@
     }
   }
 
-  async function readStones() {
+  export async function readStones() {
     if (!imageData || !corners) return;
     const current = corners;
     status = 'working';
@@ -139,7 +141,7 @@
     }
   }
 
-  function saveCorners() {
+  export function saveCorners() {
     if (!corners) return;
     const filename = cornersDownloadName(photoFileName);
     const blob = new Blob([formatSavedCorners(corners, imageWidth, imageHeight)], {
@@ -155,14 +157,9 @@
     message = `Downloaded ${filename}. Move it next to that fixture photo.`;
   }
 
-  function realign() {
-    status = 'ready';
-    message =
-      'Drag each circle onto a corner of the wooden board, just outside the last grid line. Then choose Read stones.';
-    document.getElementById('board-alignment')?.scrollIntoView({
-      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
-      block: 'start'
-    });
+  function updateCorners(next: Quadrilateral) {
+    corners = next;
+    onCornersChange();
   }
 
   function imageUrl(image: ImageData): string {
@@ -224,29 +221,8 @@
         width={imageWidth}
         height={imageHeight}
         {corners}
-        onchange={(next) => (corners = next)}
+        onchange={updateCorners}
       />
-      <div class="actions">
-        <button
-          class="straighten"
-          type="button"
-          onclick={readStones}
-          disabled={status === 'working'}
-        >
-          {warpedUrl ? 'Re-read stones' : 'Read stones'}
-        </button>
-        <button class="straighten" type="button" onclick={realign} disabled={status === 'working'}>
-          Re-align
-        </button>
-        <button
-          class="straighten"
-          type="button"
-          onclick={saveCorners}
-          disabled={status === 'working'}
-        >
-          Save corners
-        </button>
-      </div>
     {/if}
 
     {#if (view === 'align' || view === 'preview') && warpedUrl}
@@ -282,47 +258,23 @@
     opacity: 0.55;
   }
 
-  input,
-  .straighten {
+  input {
     font: inherit;
-  }
-
-  input,
-  .straighten {
-    min-height: 2.75rem;
-    border: 1px solid #8c7656;
-    border-radius: 0.5rem;
-    background: #fffdf8;
-    color: #241c12;
+    min-height: var(--touch-min);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-button);
+    background: var(--surface);
+    color: var(--ink);
   }
 
   input:disabled {
     cursor: not-allowed;
   }
 
-  .actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-    margin-top: 0.25rem;
-  }
-
-  .straighten {
-    margin-top: 0;
-    padding: 0 1rem;
-    font-weight: 700;
-    cursor: pointer;
-  }
-
-  .straighten:disabled {
-    cursor: not-allowed;
-    opacity: 0.55;
-  }
-
   .help,
   .status,
   figcaption {
-    color: #5f5547;
+    color: var(--muted);
     line-height: 1.45;
   }
 
@@ -332,7 +284,7 @@
   }
 
   .error {
-    color: #8a3b12;
+    color: var(--check);
     font-weight: 700;
   }
 
@@ -344,16 +296,15 @@
     display: block;
     width: min(100%, 24rem);
     height: auto;
-    border-radius: 0.5rem;
+    border-radius: var(--radius-card);
   }
 
   figcaption {
     margin-top: 0.4rem;
   }
 
-  input:focus-visible,
-  .straighten:focus-visible {
-    outline: 3px solid #1872c9;
+  input:focus-visible {
+    outline: 3px solid var(--handle);
     outline-offset: 2px;
   }
 </style>
