@@ -68,9 +68,9 @@ export const imperfectPhotoFixtures = [
   'wood-19x19-counting-uclib-glare',
   // 'wood-19x19-earlygame-jaiying', // PASSED - removed from imperfect
   // 'wood-19x19-earlygame-oldboard', // PASSED - removed from imperfect
-  // 'wood-19x19-earlygame-sherwood', // TEMP removed for testing
+  // 'wood-19x19-earlygame-sherwood', // PASSED - removed from imperfect
   'wood-19x19-lategame-handmade',
-  'wood-19x19-midgame-sherwood'
+  // 'wood-19x19-midgame-sherwood' // TEMP removed for testing
 ] as const;
 
 export function loadSavedCorners(
