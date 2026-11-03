@@ -7,6 +7,7 @@
   import { groupsFromStatuses, parsePointKey, territoryLists } from './board-groups';
   import { arrowDelta } from './arrow-delta';
   import { confidenceLabel, intersectionLabel } from './board-label';
+  import { applyStoneTool, type StoneTool } from './stone-tool';
 
   let {
     board,
@@ -14,6 +15,11 @@
     confidence = [],
     statuses = {},
     territory = {},
+    tool = undefined,
+    selectedPoint: selectedPointProp = undefined,
+    photoUrl = null,
+    photoOpacity = 0.5,
+    showStones = true,
     onchange = () => {},
     onToggleChain
   }: {
@@ -22,6 +28,11 @@
     confidence?: readonly (readonly number[])[];
     statuses?: Readonly<Record<string, GroupMark>>;
     territory?: Readonly<Record<string, 'black' | 'white'>>;
+    tool?: StoneTool;
+    selectedPoint?: Point | null;
+    photoUrl?: string | null;
+    photoOpacity?: number;
+    showStones?: boolean;
     onchange?: (board: Board) => void;
     onToggleChain?: (point: Point) => void;
   } = $props();
@@ -46,7 +57,11 @@
       return point ? [point] : [];
     })
   );
-  const selectedPoint = $derived(mode === 'stones' ? { x: activeX, y: activeY } : null);
+  const selectedPoint = $derived.by(() => {
+    if (mode !== 'stones') return null;
+    if (selectedPointProp !== undefined) return selectedPointProp;
+    return { x: activeX, y: activeY };
+  });
   const territoryProp = $derived(territoryLists(territory));
   const hitR = $derived(hitRadius(cellSize(s, board.size), board.size));
   const confidenceAt = (x: number, y: number) => confidence[y]?.[x];
@@ -67,6 +82,11 @@
   function activate(point: Point) {
     if (onToggleChain) {
       if (board.intersections[point.y][point.x]) onToggleChain(point);
+      return;
+    }
+    if (tool) {
+      const next = applyStoneTool(board, point, tool);
+      if (next) onchange(next);
       return;
     }
     onchange(cycleStone(board, point));
@@ -115,6 +135,9 @@
     {selectedPoint}
     territory={territoryProp}
     size={s}
+    {photoUrl}
+    {photoOpacity}
+    {showStones}
   />
 
   <svg class="board-a11y" viewBox="0 0 {s} {s}" role="group" aria-label="{board.size} by {board.size} editable board">

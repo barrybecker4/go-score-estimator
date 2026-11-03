@@ -19,6 +19,7 @@
     confidenceThreshold = lowConfidenceThreshold,
     onRecognize = () => {},
     onPhotoChange = () => {},
+    onWarpedChange = () => {},
     onCornersChange = () => {}
   }: {
     boardSize: BoardSize;
@@ -28,6 +29,7 @@
     confidenceThreshold?: number;
     onRecognize?: (recognition: { samples: StoneSample[][]; size: BoardSize }) => void;
     onPhotoChange?: (loaded: boolean, previewUrl?: string) => void;
+    onWarpedChange?: (url: string) => void;
     onCornersChange?: () => void;
   } = $props();
 
@@ -63,6 +65,7 @@
     status = 'idle';
     message = '';
     detectBusy = false;
+    onWarpedChange('');
     onPhotoChange(false, '');
   }
 
@@ -72,6 +75,7 @@
     status = 'working';
     message = 'Reading photo…';
     warpedUrl = '';
+    onWarpedChange('');
     reviewCount = 0;
     corners = null;
     photoFileName = file.name;
@@ -121,6 +125,7 @@
         read = readBoard(warped, boardSize);
       }
       warpedUrl = imageUrl(warped);
+      onWarpedChange(warpedUrl);
       reviewCount = read.samples
         .flat()
         .filter((sample) => sample.confidence < confidenceThreshold).length;
@@ -193,7 +198,7 @@
   <section
     class="photo"
     id="board-alignment"
-    aria-label={view === 'preview' ? 'Straightened board photo' : 'Photo alignment'}
+    aria-label="Photo alignment"
   >
     {#if view === 'align'}
       <div class="align-row">
@@ -211,7 +216,7 @@
       </div>
     {/if}
 
-    {#if message && view !== 'preview' && view !== 'align'}
+    {#if message && view !== 'align'}
       <p
         class="status"
         class:error={status === 'error'}
@@ -235,17 +240,6 @@
       />
     {/if}
 
-    {#if view === 'preview' && warpedUrl}
-      <figure>
-        <img src={warpedUrl} alt="Straightened board" />
-        <figcaption>
-          Compare this straightened board with the stones editor below.
-          {#if reviewCount > 0}
-            Orange rings need review.
-          {/if}
-        </figcaption>
-      </figure>
-    {/if}
   </section>
 {/if}
 
@@ -292,33 +286,14 @@
     outline-offset: 2px;
   }
 
-  .status,
-  figcaption {
-    color: var(--muted);
-    line-height: 1.45;
-  }
-
   .status {
     margin: 0.5rem 0 0;
+    color: var(--muted);
+    line-height: 1.45;
   }
 
   .error {
     color: var(--check);
     font-weight: 700;
-  }
-
-  figure {
-    margin: 1rem 0 0;
-  }
-
-  img {
-    display: block;
-    width: min(100%, 24rem);
-    height: auto;
-    border-radius: var(--radius-card);
-  }
-
-  figcaption {
-    margin-top: 0.4rem;
   }
 </style>

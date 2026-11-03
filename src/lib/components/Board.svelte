@@ -23,6 +23,9 @@
     selectedPoint?: Point | null;
     territory?: { black: Point[]; white: Point[] };
     size?: number;
+    photoUrl?: string | null;
+    photoOpacity?: number;
+    showStones?: boolean;
     onPointTap?: (x: number, y: number) => void;
     onGroupTap?: (id: string) => void;
   };
@@ -37,6 +40,9 @@
     selectedPoint = null,
     territory = { black: [], white: [] },
     size = DEFAULT_LOGICAL_SIZE,
+    photoUrl = null,
+    photoOpacity = 0.5,
+    showStones = true,
     onPointTap,
     onGroupTap
   }: Props = $props();
@@ -132,6 +138,19 @@
 
   <rect class="wood" x="0" y="0" width={s} height={s} rx="6" filter="url(#board-wood-shadow)" />
 
+  {#if photoUrl}
+    <image
+      class="board-photo"
+      href={photoUrl}
+      x="0"
+      y="0"
+      width={s}
+      height={s}
+      opacity={photoOpacity}
+      preserveAspectRatio="xMidYMid slice"
+    />
+  {/if}
+
   {#each indices as i (i)}
     <line class="grid" data-line="horizontal" x1={m} x2={lineEnd} y1={m + i * d} y2={m + i * d} />
     <line class="grid" data-line="vertical" x1={m + i * d} x2={m + i * d} y1={m} y2={lineEnd} />
@@ -167,22 +186,24 @@
     {/each}
   {/if}
 
-  {#each placed as p (key(p.x, p.y))}
-    {@const c = pointToPixel(p.x, p.y, boardSize, s)}
-    <g class="stone-group" class:dead={isDead(p.x, p.y)} opacity={isDead(p.x, p.y) ? 0.38 : 1}>
-      <circle
-        class="stone {p.color}"
-        cx={c.cx}
-        cy={c.cy}
-        {r}
-        fill="url(#board-stone-{p.color})"
-        filter="url(#board-stone-shadow)"
-      />
-      {#if p.color === 'white'}
-        <circle class="stone-ring" cx={c.cx} cy={c.cy} r={r - 1} />
-      {/if}
-    </g>
-  {/each}
+  {#if showStones}
+    {#each placed as p (key(p.x, p.y))}
+      {@const c = pointToPixel(p.x, p.y, boardSize, s)}
+      <g class="stone-group" class:dead={isDead(p.x, p.y)} opacity={isDead(p.x, p.y) ? 0.38 : 1}>
+        <circle
+          class="stone {p.color}"
+          cx={c.cx}
+          cy={c.cy}
+          {r}
+          fill="url(#board-stone-{p.color})"
+          filter="url(#board-stone-shadow)"
+        />
+        {#if p.color === 'white'}
+          <circle class="stone-ring" cx={c.cx} cy={c.cy} r={r - 1} />
+        {/if}
+      </g>
+    {/each}
+  {/if}
 
   {#each rings as ring (`${ring.kind}:${key(ring.x, ring.y)}`)}
     {@const c = pointToPixel(ring.x, ring.y, boardSize, s)}

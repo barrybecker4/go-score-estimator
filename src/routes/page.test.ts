@@ -43,7 +43,7 @@ async function goBack() {
 }
 
 describe('manual position editor', () => {
-  it('undo restores the previous matrix', async () => {
+  it('undo and redo restore the previous matrix', async () => {
     render(Page);
     await placeStones();
 
@@ -52,6 +52,19 @@ describe('manual position editor', () => {
 
     await fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
     expect(screen.getByRole('button', { name: 'Row 1, column 1: empty' })).toBeInTheDocument();
+
+    await fireEvent.click(screen.getByRole('button', { name: 'Redo' }));
+    expect(screen.getByRole('button', { name: 'Row 1, column 1: black' })).toBeInTheDocument();
+  });
+
+  it('keeps confidence controls inside Advanced and has no separate photo preview', async () => {
+    render(Page);
+    await placeStones();
+
+    expect(screen.queryByText(/Mark for review below/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('img', { name: 'Straightened board' })).not.toBeInTheDocument();
+    expect(screen.queryByText(/Compare this straightened board/)).not.toBeInTheDocument();
+    expect(screen.getByRole('radiogroup', { name: 'Stone tool' })).toBeInTheDocument();
   });
 
   it('locks board size after leaving the photo step', async () => {

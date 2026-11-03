@@ -6,6 +6,7 @@
   import InstallBanner from '#lib/components/InstallBanner.svelte';
   import PhotoCapture from '#lib/components/PhotoCapture.svelte';
   import ScorePanel from '#lib/components/ScorePanel.svelte';
+  import StonesStep from '#lib/components/StonesStep.svelte';
   import { isReadStonesDisabled } from '#lib/components/align-action';
   import { isDevToolsEnabled, previousStep, type StepId } from '#lib/components/steps';
   import { assessChains } from '#lib/go/assess';
@@ -45,6 +46,7 @@
   let chosenSize = $state<BoardSize>(19);
   let board = $state(createBoard(19));
   let history = $state<EditorSnapshot[]>([]);
+  let future = $state<EditorSnapshot[]>([]);
   let manual = $state<string[]>([]);
   let confidence = $state<number[][]>([]);
   let confidenceThreshold = $state(readConfidenceThreshold());
@@ -53,6 +55,7 @@
   let completedSteps = $state<StepId[]>([]);
   let hasPhoto = $state(false);
   let photoPreviewUrl = $state('');
+  let straightenedUrl = $state('');
   let confirmReset = $state(false);
   let resetToken = $state(0);
   let ownership = $state<number[][] | null>(null);
@@ -90,7 +93,7 @@
     return marks;
   });
   const markingGroups = $derived(ownership !== null && (step === 'review' || step === 'score'));
-  const showBoard = $derived(step === 'correct' || step === 'review' || step === 'score');
+  const showBoard = $derived(step === 'review' || step === 'score');
   const uncertain = $derived(
     uncertainPoints(confidence, new Set(manual), confidenceThreshold).map(
       (point) => `${point.x},${point.y}`
@@ -98,7 +101,6 @@
   );
   const confidencePercent = $derived(Math.round(confidenceThreshold * 100));
   const ambiguityPercent = $derived(Math.round(ambiguityStrictness * 100));
-  const showThreshold = $derived(step === 'correct' && confidence.length > 0);
   const showAmbiguity = $derived(markingGroups);
   const scoreResult = $derived(
     step === 'score'
@@ -151,9 +153,14 @@
     analysisMessage = '';
   }
 
+  function pushHistory() {
+    history = [...history, { board, manual, confidence }];
+    future = [];
+  }
+
   function updateBoard(nextBoard: Board) {
     const edited = changedPoints(board, nextBoard);
-    history = [...history, { board, manual, confidence }];
+    pushHistory();
     manual = [...new Set([...manual, ...edited])];
     clearGroups();
     dropCompleted('review', 'score');
@@ -170,7 +177,7 @@
       new Set(nextManual),
       confidenceThreshold
     );
-    history = [...history, { board, manual, confidence }];
+    pushHistory();
     board = result.board;
     manual = nextManual;
     confidence = recognition.samples.map((row) => row.map((sample) => sample.confidence));
@@ -195,10 +202,15 @@
   function photoChanged(loaded: boolean, previewUrl = '') {
     hasPhoto = loaded;
     photoPreviewUrl = loaded ? previewUrl : '';
+    if (!loaded) straightenedUrl = '';
     if (loaded && step === 'capture') {
       markCompleted('capture');
       step = 'align';
     }
+  }
+
+  function warpedChanged(url: string) {
+    straightenedUrl = url;
   }
 
   function handleCaptureFile(file: File) {
@@ -248,12 +260,14 @@
     confirmReset = false;
     board = createBoard(chosenSize);
     history = [];
+    future = [];
     manual = [];
     confidence = [];
     completedSteps = [];
     clearGroups();
     hasPhoto = false;
     photoPreviewUrl = '';
+    straightenedUrl = '';
     step = 'capture';
     ruleset = 'japanese';
     komi = 6.5;
@@ -268,6 +282,7 @@
     chosenSize = size;
     board = selectBoardSize(board, size);
     history = [];
+    future = [];
     manual = [];
     confidence = [];
     clearGroups();
@@ -276,6 +291,7 @@
     resetToken += 1;
     hasPhoto = false;
     photoPreviewUrl = '';
+    straightenedUrl = '';
   }
 
   function placeStones() {
@@ -287,10 +303,24 @@
     const previous = history.at(-1);
     if (!previous) return;
 
+    future = [...future, { board, manual, confidence }];
     board = previous.board;
     manual = previous.manual;
     confidence = previous.confidence;
     history = history.slice(0, -1);
+    clearGroups();
+    dropCompleted('review', 'score');
+  }
+
+  function redo() {
+    const next = future.at(-1);
+    if (!next) return;
+
+    history = [...history, { board, manual, confidence }];
+    board = next.board;
+    manual = next.manual;
+    confidence = next.confidence;
+    future = future.slice(0, -1);
     clearGroups();
     dropCompleted('review', 'score');
   }
@@ -395,17 +425,12 @@
     bind:this={photoCapture}
     boardSize={chosenSize}
     enabled={true}
-    view={step === 'capture'
-      ? 'capture'
-      : step === 'align'
-        ? 'align'
-        : step === 'correct' && hasPhoto && confidence.length > 0
-          ? 'preview'
-          : 'closed'}
+    view={step === 'capture' ? 'capture' : step === 'align' ? 'align' : 'closed'}
     {resetToken}
     {confidenceThreshold}
     onRecognize={applyRecognition}
     onPhotoChange={photoChanged}
+    onWarpedChange={warpedChanged}
     onCornersChange={cornersEdited}
   />
 
@@ -451,37 +476,22 @@
     </div>
   {/if}
 
-  {#if showThreshold}
-    <div class="threshold">
-      <label for="confidence-threshold">
-        Mark for review below {confidencePercent}%
-        {#if uncertain.length > 0}
-          · {uncertain.length} marked
-        {/if}
-      </label>
-      <input
-        id="confidence-threshold"
-        type="range"
-        min="0"
-        max="100"
-        step="1"
-        value={confidencePercent}
-        oninput={(event) => setConfidenceThreshold(Number(event.currentTarget.value))}
-      />
-    </div>
-  {/if}
-
-  {#if showBoard && step === 'correct' && uncertain.length > 0}
-    <p class="review-note">
-      Orange rings are intersections the reader was unsure about. Tap one to set black, white, or
-      empty. Hover a stone to see how confident the read was.
-    </p>
-  {/if}
-
   {#if step === 'correct'}
-    <div class="stone-actions">
-      <button type="button" onclick={undo} disabled={history.length === 0}>Undo</button>
-    </div>
+    <StonesStep
+      {board}
+      {uncertain}
+      {confidence}
+      {statuses}
+      {confidencePercent}
+      showThreshold={confidence.length > 0}
+      photoUrl={straightenedUrl}
+      canUndo={history.length > 0}
+      canRedo={future.length > 0}
+      onToolEdit={updateBoard}
+      onUndo={undo}
+      onRedo={redo}
+      onThresholdPercent={setConfidenceThreshold}
+    />
   {/if}
 
   {#if showBoard}
@@ -514,28 +524,6 @@
     line-height: 1.5;
   }
 
-  .stone-actions button {
-    min-width: 3.25rem;
-    min-height: var(--touch-min);
-    padding: 0 1rem;
-    border: 1px solid var(--line);
-    border-radius: var(--radius-button);
-    background: var(--surface);
-    color: var(--ink);
-    font-weight: 700;
-    cursor: pointer;
-  }
-
-  .stone-actions button:disabled {
-    cursor: not-allowed;
-    opacity: 0.45;
-  }
-
-  .stone-actions button:focus-visible {
-    outline: 3px solid var(--handle);
-    outline-offset: 2px;
-  }
-
   .threshold {
     display: grid;
     gap: 0.35rem;
@@ -554,13 +542,6 @@
     width: 100%;
     margin: 0;
     accent-color: var(--primary);
-  }
-
-  .stone-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-    margin: 0.75rem 0;
   }
 
   .quiet {
