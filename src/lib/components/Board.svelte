@@ -7,6 +7,7 @@
     cellSize,
     hitRadius,
     hoshiPoints,
+    photoOverlayRect,
     pointToPixel,
     stoneRadius
   } from './board-geometry';
@@ -58,6 +59,7 @@
   const indices = $derived(Array.from({ length: boardSize }, (_, i) => i));
   const lineEnd = $derived(m + (boardSize - 1) * d);
   const territorySide = $derived(0.92 * d);
+  const photoRect = $derived(photoOverlayRect(boardSize, s));
 
   const groupByPoint = $derived.by(() => {
     const map: Record<string, BoardGroup> = {};
@@ -139,15 +141,19 @@
   <rect class="wood" x="0" y="0" width={s} height={s} rx="6" filter="url(#board-wood-shadow)" />
 
   {#if photoUrl}
+    <!--
+      Vision samples n equal cells across the warped image. Size the photo so
+      those cell centers land on pointToPixel intersections (half-cell inset).
+    -->
     <image
       class="board-photo"
       href={photoUrl}
-      x="0"
-      y="0"
-      width={s}
-      height={s}
+      x={photoRect.x}
+      y={photoRect.y}
+      width={photoRect.width}
+      height={photoRect.height}
       opacity={photoOpacity}
-      preserveAspectRatio="xMidYMid slice"
+      preserveAspectRatio="xMidYMid meet"
     />
   {/if}
 

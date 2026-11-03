@@ -6,6 +6,7 @@ import {
   cellSize,
   hitRadius,
   hoshiPoints,
+  photoOverlayRect,
   pixelToPoint,
   pointToPixel,
   stoneRadius
@@ -77,5 +78,19 @@ describe('board geometry', () => {
     expect(stoneRadius(d)).toBe(47);
     expect(hitRadius(d, 9)).toBe(55);
     expect(hitRadius(d, 19)).toBe(50);
+  });
+
+  it('sizes the photo overlay so vision cell centers hit board intersections', () => {
+    const s = 1000;
+    const n = 19 as BoardSize;
+    const rect = photoOverlayRect(n, s);
+    const d = cellSize(s, n);
+    expect(rect.width).toBeCloseTo(d * n);
+    expect(rect.x).toBeCloseTo(boardMargin(s) - d / 2);
+    // Outer and mid intersections land on photo sample centers.
+    for (const x of [0, 9, 18]) {
+      const { cx } = pointToPixel(x, 0, n, s);
+      expect(rect.x + ((x + 0.5) / n) * rect.width).toBeCloseTo(cx);
+    }
   });
 });

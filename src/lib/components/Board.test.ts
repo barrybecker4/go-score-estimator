@@ -124,4 +124,22 @@ describe('Board', () => {
     expect(onPointTap).toHaveBeenCalledWith(2, 2);
     expect(onGroupTap).toHaveBeenCalledWith('2,2');
   });
+
+  it('sizes the overlay photo to vision cell centers on the grid', () => {
+    const { container } = render(Board, {
+      boardSize: 9,
+      stones,
+      mode: 'stones',
+      size: 1000,
+      photoUrl: 'data:image/gif;base64,R0lGODlhAQABAAAAACw=',
+      photoOpacity: 0.5
+    });
+    const photo = container.querySelector('image.board-photo');
+    if (!photo) throw new Error('missing board photo');
+    // m=50, d=112.5 → x = 50 - 56.25 = -6.25, width = 1012.5
+    expect(Number(photo.getAttribute('x'))).toBeCloseTo(-6.25);
+    expect(Number(photo.getAttribute('y'))).toBeCloseTo(-6.25);
+    expect(Number(photo.getAttribute('width'))).toBeCloseTo(1012.5);
+    expect(Number(photo.getAttribute('height'))).toBeCloseTo(1012.5);
+  });
 });

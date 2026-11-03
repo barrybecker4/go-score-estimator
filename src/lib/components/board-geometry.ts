@@ -68,3 +68,18 @@ export function stoneRadius(d: number): number {
 export function hitRadius(d: number, n: BoardSize): number {
   return n === 9 ? (d * 11) / 20 : d * 0.5;
 }
+
+/**
+ * Place a straightened board photo so its intersections match `pointToPixel`.
+ * Vision samples assume n equal cells across the image (centers at (i+0.5)/n).
+ */
+export function photoOverlayRect(
+  n: BoardSize,
+  s: number = DEFAULT_LOGICAL_SIZE
+): { x: number; y: number; width: number; height: number } {
+  const m = boardMargin(s);
+  const d = cellSize(s, n);
+  const width = d * n;
+  const x = m - d / 2;
+  return { x, y: x, width, height: width };
+}
