@@ -66,8 +66,8 @@ export const imperfectPhotoFixtures = [
   'paper-19x19-partial-late',
   'paper-19x19-partial-opening',
   'wood-19x19-counting-uclib-glare',
-  // 'wood-19x19-earlygame-jaiying', // TEMP removed for testing
-  'wood-19x19-earlygame-oldboard',
+  // 'wood-19x19-earlygame-jaiying', // PASSED - removed from imperfect
+  // 'wood-19x19-earlygame-oldboard', // TEMP removed for testing
   'wood-19x19-earlygame-sherwood',
   'wood-19x19-lategame-handmade',
   'wood-19x19-midgame-sherwood'
