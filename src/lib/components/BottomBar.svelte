@@ -4,6 +4,7 @@
     onBack,
     primaryLabel = null,
     primaryDisabled = false,
+    primaryBusy = false,
     onPrimary,
     showArrow = true
   }: {
@@ -11,9 +12,12 @@
     onBack: () => void;
     primaryLabel?: string | null;
     primaryDisabled?: boolean;
+    primaryBusy?: boolean;
     onPrimary?: () => void;
     showArrow?: boolean;
   } = $props();
+
+  const shownLabel = $derived(primaryBusy ? 'Reading…' : primaryLabel);
 </script>
 
 <div class="bar">
@@ -31,9 +35,15 @@
   </button>
 
   {#if primaryLabel}
-    <button type="button" class="primary" disabled={primaryDisabled} onclick={() => onPrimary?.()}>
-      <span>{primaryLabel}</span>
-      {#if showArrow}
+    <button
+      type="button"
+      class="primary"
+      disabled={primaryDisabled || primaryBusy}
+      aria-busy={primaryBusy}
+      onclick={() => onPrimary?.()}
+    >
+      <span>{shownLabel}</span>
+      {#if showArrow && !primaryBusy}
         <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
           <path
             d="M6.5 4.5 12 9l-5.5 4.5"

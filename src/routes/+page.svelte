@@ -376,6 +376,7 @@
   onCancelReset={() => (confirmReset = false)}
   {primaryLabel}
   {primaryDisabled}
+  primaryBusy={alignBusy}
   onPrimary={handlePrimary}
   {showBottomBar}
 >

@@ -21,6 +21,7 @@
     onCancelReset,
     primaryLabel = null,
     primaryDisabled = false,
+    primaryBusy = false,
     onPrimary,
     showPrimaryArrow = true,
     showBottomBar = true,
@@ -40,6 +41,7 @@
     onCancelReset?: () => void;
     primaryLabel?: string | null;
     primaryDisabled?: boolean;
+    primaryBusy?: boolean;
     onPrimary?: () => void;
     showPrimaryArrow?: boolean;
     showBottomBar?: boolean;
@@ -95,6 +97,7 @@
           onBack={handleBack}
           {primaryLabel}
           {primaryDisabled}
+          {primaryBusy}
           {onPrimary}
           showArrow={showPrimaryArrow}
         />

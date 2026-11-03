@@ -97,4 +97,27 @@ describe('PhotoCapture align view', () => {
       screen.getByText(/Drag each handle onto a corner of the wooden board/i)
     ).toBeInTheDocument();
   });
+
+  it('keeps corners when leaving Align and coming back', async () => {
+    const result = render(PhotoCapture, {
+      props: { boardSize: 9, view: 'align' }
+    });
+    const api = result.component as unknown as { openFile: (file: File) => Promise<void> };
+    await api.openFile(new File(['x'], 'board.jpg', { type: 'image/jpeg' }));
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Top left corner' })).toBeInTheDocument();
+    });
+
+    const handle = screen.getByRole('button', { name: 'Top left corner' });
+    handle.focus();
+    await fireEvent.keyDown(handle, { key: 'ArrowRight' });
+    expect(screen.getByRole('button', { name: 'Top left corner' }).style.left).toBe('11%');
+
+    await result.rerender({ boardSize: 9, view: 'closed' });
+    expect(screen.queryByRole('button', { name: 'Top left corner' })).not.toBeInTheDocument();
+
+    await result.rerender({ boardSize: 9, view: 'align' });
+    expect(screen.getByRole('button', { name: 'Top left corner' }).style.left).toBe('11%');
+  });
 });
