@@ -248,6 +248,67 @@ describe('board grid', () => {
     expect(grid?.size).toBe(size);
     expect(Math.abs((grid?.ys[0] ?? 0) - origin)).toBeLessThan(spacing * 0.35);
   });
+
+  it('snaps a crowded board off a half-cell ridge onto the stone centers', () => {
+    const size: BoardSize = 9;
+    const side = 360;
+    const margin = 0.65;
+    const spacing = side / (size - 1 + margin * 2);
+    const origin = margin * spacing;
+    const stones = emptyStones(size);
+    for (let y = 0; y < size; y += 1) {
+      for (let x = 0; x < size; x += 1) {
+        if ((x + y) % 3 === 0) stones[y][x] = 'black';
+        else if ((x + y) % 3 === 1) stones[y][x] = 'white';
+      }
+    }
+    const image = drawGrid(size, side, margin, stones);
+    // Brighter false lines a half spacing away can win the ridge fit.
+    const falseOrigin = origin + spacing * 0.5;
+    for (let index = 0; index < size; index += 1) {
+      const position = falseOrigin + index * spacing;
+      stroke(
+        image,
+        position - 1,
+        falseOrigin,
+        position - 1,
+        falseOrigin + (size - 1) * spacing,
+        line
+      );
+      stroke(image, position, falseOrigin, position, falseOrigin + (size - 1) * spacing, line);
+      stroke(
+        image,
+        position + 1,
+        falseOrigin,
+        position + 1,
+        falseOrigin + (size - 1) * spacing,
+        line
+      );
+      stroke(
+        image,
+        falseOrigin,
+        position - 1,
+        falseOrigin + (size - 1) * spacing,
+        position - 1,
+        line
+      );
+      stroke(image, falseOrigin, position, falseOrigin + (size - 1) * spacing, position, line);
+      stroke(
+        image,
+        falseOrigin,
+        position + 1,
+        falseOrigin + (size - 1) * spacing,
+        position + 1,
+        line
+      );
+    }
+
+    const grid = locateGrid(image);
+
+    expect(grid?.size).toBe(size);
+    expect(Math.abs((grid?.xs[0] ?? 0) - origin)).toBeLessThan(spacing * 0.35);
+    expect(Math.abs((grid?.ys[0] ?? 0) - origin)).toBeLessThan(spacing * 0.35);
+  });
 });
 
 function drawGrid(size: BoardSize, side: number, margin: number, stones: Stone[][]): ImageData {

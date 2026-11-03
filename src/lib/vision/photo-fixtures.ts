@@ -45,7 +45,6 @@ export const savedCornerFixtures = [
 // Geometry still wrong after checked corners. Keep them out of the labeling
 // queue until the warp or comb is fixed; diagnose still scores them.
 export const deferredDisagreementFixtures = [
-  'from-internet/img-9x9-complete-small',
   'from-internet/plastic-19x19-almost-complete',
   'from-internet/wood-19-19-complete-easy-chinese',
   'from-internet/wood-19x19-almost-complete-flat',

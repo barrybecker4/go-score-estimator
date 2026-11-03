@@ -50,7 +50,8 @@ export function locateGrid(
   if (!searched) return null;
   const placed = marginGrid(image, searched) ?? searched;
   const ridged = followRidgeLines(placed, horizontal, vertical);
-  return snapSparsePhase(image, ridged, horizontal, vertical);
+  const sparse = snapSparsePhase(image, ridged, horizontal, vertical);
+  return snapHalfCellPhase(image, sparse);
 }
 
 function searchFillingLattices(
@@ -329,6 +330,68 @@ function snapSparsePhase(
   }
   if (bestClear < current.clear + 4 || bestClear < current.clear * 1.08) return grid;
   return best;
+}
+
+// Ridge fitting can lock onto a half-spacing phase when stone edges outscore
+// the printed lines. That wrong comb usually sits too close to one edge and
+// too far from the other. Only then slide by half a cell onto stone centers.
+function snapHalfCellPhase(image: ImageData, grid: LocatedGrid): LocatedGrid {
+  const xStep = grid.xs.length > 1 ? grid.xs[1] - grid.xs[0] : 0;
+  const yStep = grid.ys.length > 1 ? grid.ys[1] - grid.ys[0] : 0;
+  if (!(xStep > 0) || !(yStep > 0)) return grid;
+  if (!halfCellMargins(grid, image.width, image.height, xStep, yStep)) return grid;
+  const current = stoneCenterScore(image, grid.xs, grid.ys);
+  if (current < grid.size * 2) return grid;
+  let best = grid;
+  let bestScore = current;
+  for (const shiftX of [-0.5, 0, 0.5]) {
+    for (const shiftY of [-0.5, 0, 0.5]) {
+      if (shiftX === 0 && shiftY === 0) continue;
+      const xs = grid.xs.map((position) => position + shiftX * xStep);
+      const ys = grid.ys.map((position) => position + shiftY * yStep);
+      if (!onImage(xs, image.width, xStep) || !onImage(ys, image.height, yStep)) continue;
+      const score = stoneCenterScore(image, xs, ys);
+      if (score > bestScore) {
+        bestScore = score;
+        best = { size: grid.size, xs, ys };
+      }
+    }
+  }
+  if (bestScore < current + 12 || bestScore < current * 1.2) return grid;
+  if (!balancedMargins(best, image.width, image.height, xStep, yStep)) return grid;
+  return best;
+}
+
+function halfCellMargins(
+  grid: LocatedGrid,
+  width: number,
+  height: number,
+  xStep: number,
+  yStep: number
+): boolean {
+  const margins = [
+    grid.xs[0] / xStep,
+    (width - 1 - grid.xs[grid.xs.length - 1]) / xStep,
+    grid.ys[0] / yStep,
+    (height - 1 - grid.ys[grid.ys.length - 1]) / yStep
+  ];
+  return Math.min(...margins) < 0.3 && Math.max(...margins) > 0.9;
+}
+
+function balancedMargins(
+  grid: LocatedGrid,
+  width: number,
+  height: number,
+  xStep: number,
+  yStep: number
+): boolean {
+  const margins = [
+    grid.xs[0] / xStep,
+    (width - 1 - grid.xs[grid.xs.length - 1]) / xStep,
+    grid.ys[0] / yStep,
+    (height - 1 - grid.ys[grid.ys.length - 1]) / yStep
+  ];
+  return margins.every((margin) => margin >= 0.3 && margin <= 1.0);
 }
 
 function sparsePhaseScore(
