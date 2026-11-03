@@ -229,6 +229,105 @@ describe('scorePosition', () => {
     expect(komi.winner).toBe('white');
     expect(komi.margin).toBe(1.5);
   });
+
+  it('counts a sealed right-edge corridor behind a black wall as black territory', () => {
+    // Black wall on the 8th line fully seals the 9th-line empties from white.
+    const board = fromDiagram(`
+      ########.
+      ########.
+      ##OOOO##.
+      ##O..O##.
+      ##OOOO##.
+      ########.
+      ########.
+      ########.
+      ########.
+    `);
+    const result = scorePosition(board, { ruleset: 'japanese', komi: 6.5 });
+    const edge = result.blackTerritory.filter((point) => point.x === 8);
+
+    expect(edge).toEqual([
+      { x: 8, y: 0 },
+      { x: 8, y: 1 },
+      { x: 8, y: 2 },
+      { x: 8, y: 3 },
+      { x: 8, y: 4 },
+      { x: 8, y: 5 },
+      { x: 8, y: 6 },
+      { x: 8, y: 7 },
+      { x: 8, y: 8 }
+    ]);
+    expect(result.neutral.filter((point) => point.x === 8)).toEqual([]);
+  });
+
+  it('leaves a right-edge corridor dame when living white still touches it', () => {
+    // Same black wall, but living white sits on the edge and shares the corridor.
+    // Japanese territory requires a single-color enclosure; shared empties are dame.
+    const board = fromDiagram(`
+      ########O
+      ########.
+      ##OOOO##.
+      ##O..O##.
+      ##OOOO##.
+      ########.
+      ########O
+      ########.
+      ########.
+    `);
+    const withLiving = scorePosition(board, { ruleset: 'japanese', komi: 6.5 });
+    const edgeEmpties = [
+      { x: 8, y: 1 },
+      { x: 8, y: 2 },
+      { x: 8, y: 3 },
+      { x: 8, y: 4 },
+      { x: 8, y: 5 },
+      { x: 8, y: 7 },
+      { x: 8, y: 8 }
+    ];
+
+    for (const point of edgeEmpties) {
+      expect(withLiving.neutral).toContainEqual(point);
+      expect(withLiving.blackTerritory).not.toContainEqual(point);
+    }
+
+    const withDead = scorePosition(board, {
+      ruleset: 'japanese',
+      komi: 6.5,
+      deadPoints: [
+        { x: 8, y: 0 },
+        { x: 8, y: 6 }
+      ]
+    });
+
+    for (const point of [...edgeEmpties, { x: 8, y: 0 }, { x: 8, y: 6 }]) {
+      expect(withDead.blackTerritory).toContainEqual(point);
+      expect(withDead.neutral).not.toContainEqual(point);
+    }
+  });
+
+  it('marks the whole connected edge strip dame when white leaks around a black wall', () => {
+    // White lives to the left of a black wall but touches the edge corridor through a top gap.
+    // Flood-fill then treats the entire connected strip as dame — including points that look
+    // “safely” behind the wall further down.
+    const board = fromDiagram(`
+      ......OO.
+      ......O..
+      ......O#.
+      ......O#.
+      ......O#.
+      ......O#.
+      ......O#.
+      ......##.
+      .........
+    `);
+    const result = scorePosition(board, { ruleset: 'japanese', komi: 6.5 });
+    const edgeStrip = [1, 2, 3, 4, 5, 6].map((y) => ({ x: 8, y }));
+
+    for (const point of edgeStrip) {
+      expect(result.neutral).toContainEqual(point);
+      expect(result.blackTerritory).not.toContainEqual(point);
+    }
+  });
 });
 
 function embed(diagram: string): Board {
@@ -241,6 +340,17 @@ function embed(diagram: string): Board {
   }
 
   const rows = [...pattern.map((row) => `${row}....`), ...'....'.split('').map(() => '.........')];
+  return boardFromRows(rows);
+}
+
+function fromDiagram(diagram: string): Board {
+  const rows = diagram
+    .trim()
+    .split('\n')
+    .map((row) => row.trim());
+  if (rows.length !== 9 || rows.some((row) => row.length !== 9)) {
+    throw new Error('expected a 9×9 diagram');
+  }
   return boardFromRows(rows);
 }
 
