@@ -49,14 +49,14 @@ export function scorePosition(board: Board, options: ScoreOptions): ScoreResult 
   const blackTotal = playerTotal({
     ruleset: options.ruleset,
     stones: blackStones,
-    territory: blackTerritory,
+    territory: blackTerritory.length,
     prisoners: blackPrisoners
   });
   const whiteTotal =
     playerTotal({
       ruleset: options.ruleset,
       stones: whiteStones,
-      territory: whiteTerritory,
+      territory: whiteTerritory.length,
       prisoners: whitePrisoners
     }) + options.komi;
   const margin = Math.abs(blackTotal - whiteTotal);
@@ -64,17 +64,19 @@ export function scorePosition(board: Board, options: ScoreOptions): ScoreResult 
   return {
     black: {
       stones: blackStones,
-      territory: blackTerritory,
+      territory: blackTerritory.length,
       prisoners: blackPrisoners,
       total: blackTotal
     },
     white: {
       stones: whiteStones,
-      territory: whiteTerritory,
+      territory: whiteTerritory.length,
       prisoners: whitePrisoners,
       komi: options.komi,
       total: whiteTotal
     },
+    blackTerritory,
+    whiteTerritory,
     neutral,
     winner: blackTotal === whiteTotal ? 'tie' : blackTotal > whiteTotal ? 'black' : 'white',
     margin
@@ -82,19 +84,21 @@ export function scorePosition(board: Board, options: ScoreOptions): ScoreResult 
 }
 
 function countTerritory(board: Board): {
-  blackTerritory: number;
-  whiteTerritory: number;
+  blackTerritory: Point[];
+  whiteTerritory: Point[];
   neutral: Point[];
 } {
-  let blackTerritory = 0;
-  let whiteTerritory = 0;
+  const blackTerritory: Point[] = [];
+  const whiteTerritory: Point[] = [];
   const neutral: Point[] = [];
 
   for (const region of getEmptyRegions(board)) {
-    if (region.adjacentBlack && !region.adjacentWhite) blackTerritory += region.points.length;
-    else if (region.adjacentWhite && !region.adjacentBlack) whiteTerritory += region.points.length;
+    if (region.adjacentBlack && !region.adjacentWhite) blackTerritory.push(...region.points);
+    else if (region.adjacentWhite && !region.adjacentBlack) whiteTerritory.push(...region.points);
     else neutral.push(...region.points);
   }
+  blackTerritory.sort(comparePoints);
+  whiteTerritory.sort(comparePoints);
   neutral.sort(comparePoints);
   return { blackTerritory, whiteTerritory, neutral };
 }

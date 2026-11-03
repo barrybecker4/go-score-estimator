@@ -15,6 +15,8 @@ export type PlayerScore = {
 export type ScoreResult = {
   black: PlayerScore;
   white: PlayerScore & { komi: number };
+  blackTerritory: Point[];
+  whiteTerritory: Point[];
   neutral: Point[];
   winner: 'black' | 'white' | 'tie';
   margin: number;

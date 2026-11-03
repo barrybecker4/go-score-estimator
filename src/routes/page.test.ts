@@ -61,6 +61,45 @@ describe('manual position editor', () => {
     expect(screen.getByText('Dead stones').parentElement).toHaveTextContent('0 black, 0 white');
   });
 
+  it('paints territory ownership on the score board', async () => {
+    render(Page);
+    await placeStones();
+
+    const surround = [
+      [0, 0],
+      [1, 0],
+      [2, 0],
+      [0, 1],
+      [2, 1],
+      [0, 2],
+      [1, 2],
+      [2, 2]
+    ] as const;
+    for (const [x, y] of surround) {
+      await fireEvent.click(
+        screen.getByRole('button', { name: `Row ${y + 1}, column ${x + 1}: empty` })
+      );
+    }
+
+    await fireEvent.click(screen.getByRole('button', { name: 'Review groups' }));
+    for (const [x, y] of surround) {
+      const label = `Row ${y + 1}, column ${x + 1}: black`;
+      const button = screen
+        .getAllByRole('button')
+        .find((node) => node.getAttribute('aria-label')?.startsWith(label));
+      expect(button).toBeTruthy();
+      if (button?.getAttribute('aria-label')?.includes('dead')) {
+        await fireEvent.click(button);
+      }
+    }
+
+    await fireEvent.click(screen.getByRole('button', { name: 'See score' }));
+    expect(
+      screen.getByRole('button', { name: 'Row 2, column 2: empty, black territory' })
+    ).toBeInTheDocument();
+    expect(screen.getByText('Territory').parentElement).toHaveTextContent(/black/);
+  });
+
   it('recalculates when the rules or komi change', async () => {
     render(Page);
     await openScore();
