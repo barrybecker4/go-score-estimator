@@ -22,7 +22,7 @@
   }: {
     boardSize: BoardSize;
     enabled?: boolean;
-    view?: 'capture' | 'align' | 'closed';
+    view?: 'capture' | 'align' | 'preview' | 'closed';
     resetToken?: number;
     confidenceThreshold?: number;
     onRecognize?: (recognition: { samples: StoneSample[][]; size: BoardSize }) => void;
@@ -177,7 +177,11 @@
 </script>
 
 {#if view !== 'closed'}
-  <section class="photo" id="board-alignment" aria-label="Photo alignment">
+  <section
+    class="photo"
+    id="board-alignment"
+    aria-label={view === 'preview' ? 'Straightened board photo' : 'Photo alignment'}
+  >
     {#if view === 'capture'}
       <label class="file" class:disabled={!enabled}>
         Board photo
@@ -197,14 +201,14 @@
           Choose a board size first. Then take or upload a photo, or place the stones yourself.
         {/if}
       </p>
-    {:else}
+    {:else if view === 'align'}
       <p class="help">
         Put each circle on a corner of the wooden board, just outside the last grid line. Keep the
         table outside the outline. Then choose Read stones.
       </p>
     {/if}
 
-    {#if message}
+    {#if message && view !== 'preview'}
       <p
         class="status"
         class:error={status === 'error'}
@@ -245,11 +249,15 @@
       </div>
     {/if}
 
-    {#if view === 'align' && warpedUrl}
+    {#if (view === 'align' || view === 'preview') && warpedUrl}
       <figure>
         <img src={warpedUrl} alt="Straightened board" />
         <figcaption>
-          Stones from the photo are on the editor.
+          {#if view === 'preview'}
+            Compare this straightened board with the stones editor below.
+          {:else}
+            Stones from the photo are on the editor.
+          {/if}
           {#if reviewCount > 0}
             Orange rings need review.
           {/if}

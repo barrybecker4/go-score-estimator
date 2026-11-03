@@ -344,7 +344,13 @@
   <PhotoCapture
     boardSize={chosenSize ?? board.size}
     enabled={chosenSize !== null}
-    view={step === 'capture' ? 'capture' : step === 'align' ? 'align' : 'closed'}
+    view={step === 'capture'
+      ? 'capture'
+      : step === 'align'
+        ? 'align'
+        : step === 'correct' && hasPhoto && confidence.length > 0
+          ? 'preview'
+          : 'closed'}
     {resetToken}
     {confidenceThreshold}
     onRecognize={applyRecognition}
