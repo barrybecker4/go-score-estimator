@@ -117,7 +117,7 @@
     size={s}
   />
 
-  <svg class="board-a11y" viewBox="0 0 {s} {s}" role="group" aria-label="Board intersections">
+  <svg class="board-a11y" viewBox="0 0 {s} {s}" role="group" aria-label="{board.size} by {board.size} editable board">
     {#each board.intersections as row, y (y)}
       {#each row as stone, x (x)}
         {@const { cx, cy } = pointToPixel(x, y, board.size, s)}

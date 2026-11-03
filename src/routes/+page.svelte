@@ -476,7 +476,7 @@
     </div>
   {/if}
 
-  {#if showBoard && uncertain.length > 0}
+  {#if showBoard && step === 'correct' && uncertain.length > 0}
     <p class="review-note">
       Orange rings are intersections the reader was unsure about. Tap one to set black, white, or
       empty. Hover a stone to see how confident the read was.
