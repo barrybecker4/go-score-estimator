@@ -71,21 +71,40 @@ def load_index(dataset_dir: Path) -> list[dict]:
     return json.loads((dataset_dir / "index.json").read_text(encoding="utf-8"))
 
 
+def validate_confirmed_rows(rows: list[dict]) -> None:
+    """Reject duplicate crop paths and conflicting labels before training."""
+    seen: dict[str, str] = {}
+    for row in rows:
+        crop = row["crop"]
+        label = row["class"]
+        previous = seen.get(crop)
+        if previous is None:
+            seen[crop] = label
+            continue
+        if previous != label:
+            raise ValueError(f"confirmed.json conflict for {crop}: {previous!r} vs {label!r}")
+        raise ValueError(f"confirmed.json duplicate crop {crop}")
+
+
 def load_confirmed(path: Path, repeat: int) -> list[dict]:
     """Real crops a person has checked. Repeated so they are not lost in the synthetic set."""
     if repeat <= 0 or not path.exists():
         return []
     label_of = {name: index for index, name in enumerate(CLASSES)}
     rows = json.loads(path.read_text(encoding="utf-8"))
+    validate_confirmed_rows(rows)
     entries: list[dict] = []
     for row in rows:
         crop = (REPO / row["crop"]).resolve()
         if not crop.exists():
             raise FileNotFoundError(crop)
+        label = label_of.get(row["class"])
+        if label is None:
+            raise ValueError(f"confirmed.json unknown class {row['class']!r} for {row['crop']}")
         entries.append(
             {
                 "path": str(crop),
-                "label": label_of[row["class"]],
+                "label": label,
                 "absolute": True,
                 "augment": True,
             }

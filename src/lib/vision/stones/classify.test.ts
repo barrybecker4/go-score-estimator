@@ -125,7 +125,9 @@ describe('readBoard', () => {
 describe('classifyBoard', () => {
   it('samples with the typical spacing when the first gap is an outlier', () => {
     const image = blank(200, [210, 164, 90]);
-    disk(image, 80, 100, 5, [18, 18, 18]);
+    // Ring sampling reaches ~0.28 of spacing; a radius-5 disk leaves the outer
+    // samples on wood, and ink-aware cleanup then keeps that wood.
+    disk(image, 80, 100, 7, [18, 18, 18]);
     const xs = [18, 20, 40, 60, 80, 100, 120, 140, 160];
     const ys = [20, 40, 60, 80, 100, 120, 140, 160, 180];
 
