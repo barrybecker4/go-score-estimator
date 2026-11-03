@@ -58,8 +58,8 @@
   };
 
   function activate(point: Point) {
-    if (onToggleChain && board.intersections[point.y][point.x]) {
-      onToggleChain(point);
+    if (onToggleChain) {
+      if (board.intersections[point.y][point.x]) onToggleChain(point);
       return;
     }
     onchange(cycleStone(board, point));

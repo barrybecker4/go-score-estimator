@@ -10,7 +10,7 @@ export async function assessChains(
   board: Board,
   readOwnership: OwnershipReader,
   options?: { timeoutMs?: number; signal?: AbortSignal }
-): Promise<{ chains: ChainDecision[] }> {
+): Promise<{ chains: ChainDecision[]; ownership: number[][] }> {
   const caller = options?.signal;
   if (caller?.aborted) throw cancelled();
 
@@ -25,7 +25,7 @@ export async function assessChains(
       abortAsError(timeout.signal)
     ]);
     if (caller?.aborted) throw cancelled();
-    return { chains: classifyChains(board, ownership) };
+    return { ownership, chains: classifyChains(board, ownership) };
   } catch (error) {
     if (caller?.aborted) throw error instanceof DOMException ? error : cancelled();
     throw error;

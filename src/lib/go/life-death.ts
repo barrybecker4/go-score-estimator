@@ -6,6 +6,15 @@ export const aliveFloor = 0.35;
 export const deadMeanThreshold = -0.8;
 export const deadCeiling = -0.35;
 
+export type LifeDeathThresholds = {
+  aliveMean: number;
+  aliveFloor: number;
+  deadMean: number;
+  deadCeiling: number;
+};
+
+export type StrictnessThresholds = LifeDeathThresholds | 'accept-guesses';
+
 export type ChainDecision = {
   color: Exclude<Stone, null>;
   points: Point[];
@@ -13,13 +22,28 @@ export type ChainDecision = {
   guess: 'alive' | 'dead';
 };
 
+export function thresholdsForStrictness(strictness: number): StrictnessThresholds {
+  const s = Math.min(1, Math.max(0, strictness));
+  if (s === 0) return 'accept-guesses';
+  return {
+    aliveMean: s * aliveMeanThreshold,
+    aliveFloor: s * aliveFloor,
+    deadMean: -s * aliveMeanThreshold,
+    deadCeiling: -s * aliveFloor
+  };
+}
+
 export function toSignboard(board: Board): number[][] {
   return board.intersections.map((row) =>
     row.map((stone) => (stone === 'black' ? 1 : stone === 'white' ? -1 : 0))
   );
 }
 
-export function classifyChains(board: Board, ownership: number[][]): ChainDecision[] {
+export function classifyChains(
+  board: Board,
+  ownership: number[][],
+  thresholds: StrictnessThresholds = thresholdsForStrictness(1)
+): ChainDecision[] {
   const seen = new Set<string>();
   const chains: ChainDecision[] = [];
 
@@ -31,7 +55,7 @@ export function classifyChains(board: Board, ownership: number[][]): ChainDecisi
 
       const points = getChain(board, { x, y });
       for (const point of points) seen.add(pointKey(point));
-      chains.push({ color, points, ...chainStatus(color, points, ownership) });
+      chains.push({ color, points, ...chainStatus(color, points, ownership, thresholds) });
     }
   }
 
@@ -70,17 +94,22 @@ export function deadPoints(chains: readonly ChainDecision[]): Point[] {
 function chainStatus(
   color: Exclude<Stone, null>,
   points: readonly Point[],
-  ownership: number[][]
+  ownership: number[][],
+  thresholds: StrictnessThresholds
 ): { status: GroupStatus; guess: 'alive' | 'dead' } {
   const values = points.map((point) => oriented(color, ownership[point.y]?.[point.x]));
   const mean = values.reduce((sum, value) => sum + value, 0) / values.length;
   const lowest = Math.min(...values);
   const highest = Math.max(...values);
+  const guess: 'alive' | 'dead' = Number.isFinite(mean) && mean < 0 ? 'dead' : 'alive';
 
-  if (mean >= aliveMeanThreshold && lowest >= aliveFloor)
+  if (thresholds === 'accept-guesses') return { status: guess, guess };
+
+  if (mean >= thresholds.aliveMean && lowest >= thresholds.aliveFloor)
     return { status: 'alive', guess: 'alive' };
-  if (mean <= deadMeanThreshold && highest <= deadCeiling) return { status: 'dead', guess: 'dead' };
-  return { status: 'ambiguous', guess: Number.isFinite(mean) && mean < 0 ? 'dead' : 'alive' };
+  if (mean <= thresholds.deadMean && highest <= thresholds.deadCeiling)
+    return { status: 'dead', guess: 'dead' };
+  return { status: 'ambiguous', guess };
 }
 
 function oriented(color: Exclude<Stone, null>, value: number | undefined): number {

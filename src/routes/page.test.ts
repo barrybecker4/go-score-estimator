@@ -1,13 +1,22 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { AMBIGUITY_THRESHOLD_KEY } from '#lib/go/ambiguity-threshold';
+import { readOwnership } from '#lib/workers/ownership-client';
 import Page from './+page.svelte';
 
 vi.mock('#lib/workers/ownership-client', () => ({
-  readOwnership: async (signboard: number[][]) =>
+  readOwnership: vi.fn(async (signboard: number[][]) =>
     signboard.map((row) => row.map((value) => (value === 0 ? 0 : -value)))
+  )
 }));
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  window.localStorage.removeItem(AMBIGUITY_THRESHOLD_KEY);
+  vi.mocked(readOwnership).mockImplementation(async (signboard: number[][]) =>
+    signboard.map((row) => row.map((value) => (value === 0 ? 0 : -value)))
+  );
+});
 
 async function chooseSize(size: '9×9' | '13×13' | '19×19' = '9×9') {
   await fireEvent.click(screen.getByRole('radio', { name: size }));
@@ -203,6 +212,56 @@ describe('manual position editor', () => {
     expect(
       screen.getByRole('button', { name: 'Row 1, column 1: black, dead' })
     ).toBeInTheDocument();
+  });
+
+  it('does not edit stones when an empty point is tapped during group review', async () => {
+    render(Page);
+    await placeStones();
+    await fireEvent.click(screen.getByRole('button', { name: 'Row 1, column 1: empty' }));
+    await fireEvent.click(screen.getByRole('button', { name: 'Review groups' }));
+    expect(
+      await screen.findByRole('button', { name: 'Row 1, column 1: black, dead' })
+    ).toBeInTheDocument();
+
+    await fireEvent.click(screen.getByRole('button', { name: 'Row 1, column 2: empty' }));
+
+    expect(screen.getByRole('button', { name: 'Row 1, column 2: empty' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Row 1, column 1: black, dead' })
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText(/Ambiguity/)).toBeInTheDocument();
+  });
+
+  it('reclassifies groups when the ambiguity slider moves', async () => {
+    vi.mocked(readOwnership).mockImplementation(async (signboard) =>
+      signboard.map((row) => row.map((value) => (value === 0 ? 0 : value * 0.5)))
+    );
+
+    render(Page);
+    await placeStones();
+    await fireEvent.click(screen.getByRole('button', { name: 'Row 1, column 1: empty' }));
+    await fireEvent.click(screen.getByRole('button', { name: 'Review groups' }));
+
+    expect(
+      await screen.findByRole('button', { name: 'Row 1, column 1: black, alive' })
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText(/Ambiguity 55%/)).toBeInTheDocument();
+
+    const slider = screen.getByRole('slider', { name: /Ambiguity/ });
+    await fireEvent.input(slider, { target: { value: '100' } });
+
+    expect(
+      await screen.findByRole('button', {
+        name: 'Row 1, column 1: black, unsure, counted as alive'
+      })
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText(/Ambiguity 100% · 1 unsure/)).toBeInTheDocument();
+
+    await fireEvent.input(slider, { target: { value: '0' } });
+    expect(
+      await screen.findByRole('button', { name: 'Row 1, column 1: black, alive' })
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText(/Ambiguity 0% · accepting best guesses/)).toBeInTheDocument();
   });
 
   it('asks before clearing a position and resets to Japanese scoring', async () => {

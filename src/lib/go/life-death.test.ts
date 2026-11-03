@@ -9,6 +9,7 @@ import {
   deadMeanThreshold,
   deadPoints,
   decisionsWithOverrides,
+  thresholdsForStrictness,
   toSignboard,
   toggledStatus,
   type ChainDecision
@@ -21,6 +22,29 @@ describe('life and death thresholds', () => {
     expect(aliveFloor).toBe(0.35);
     expect(deadMeanThreshold).toBe(-0.8);
     expect(deadCeiling).toBe(-0.35);
+  });
+
+  it('maps strictness 1 to today’s cutoffs', () => {
+    expect(thresholdsForStrictness(1)).toEqual({
+      aliveMean: aliveMeanThreshold,
+      aliveFloor,
+      deadMean: deadMeanThreshold,
+      deadCeiling
+    });
+  });
+
+  it('maps strictness 0 to accept every best guess', () => {
+    expect(thresholdsForStrictness(0)).toBe('accept-guesses');
+  });
+
+  it('scales cutoffs linearly between 0 and 1', () => {
+    const thresholds = thresholdsForStrictness(0.55);
+    expect(thresholds).not.toBe('accept-guesses');
+    if (thresholds === 'accept-guesses') return;
+    expect(thresholds.aliveMean).toBeCloseTo(0.44);
+    expect(thresholds.aliveFloor).toBeCloseTo(0.1925);
+    expect(thresholds.deadMean).toBeCloseTo(-0.44);
+    expect(thresholds.deadCeiling).toBeCloseTo(-0.1925);
   });
 });
 
@@ -148,6 +172,33 @@ describe('classifyChains', () => {
       { x: 1, y: 1 },
       { x: 1, y: 2 }
     ]);
+  });
+
+  it('accepts every best guess when strictness is 0', () => {
+    const board = place(createBoard(9), [
+      [0, 0, 'black'],
+      [4, 4, 'black']
+    ]);
+    const ownership = fill(9, 0);
+    ownership[0][0] = 0.4;
+    ownership[4][4] = -0.4;
+
+    const chains = classifyChains(board, ownership, thresholdsForStrictness(0));
+    expect(statusOf(chains, 'black', 1)).toBe('alive');
+    expect(
+      chains.find((chain) => chain.color === 'black' && chain.points[0].x === 4)?.status
+    ).toBe('dead');
+    expect(chains.every((chain) => chain.status !== 'ambiguous')).toBe(true);
+  });
+
+  it('marks fewer groups ambiguous at a milder strictness', () => {
+    const board = place(createBoard(9), [[0, 0, 'black']]);
+    const ownership = fill(9, 0.5);
+
+    expect(statusOf(classifyChains(board, ownership), 'black')).toBe('ambiguous');
+    expect(
+      statusOf(classifyChains(board, ownership, thresholdsForStrictness(0.55)), 'black')
+    ).toBe('alive');
   });
 });
 

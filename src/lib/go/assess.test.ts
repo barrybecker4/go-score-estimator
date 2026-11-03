@@ -16,6 +16,7 @@ describe('assessChains', () => {
 
     expect(received?.[2][1]).toBe(1);
     expect(received?.[0][0]).toBe(0);
+    expect(result.ownership[2][1]).toBe(0.95);
     expect(result.chains).toEqual([
       { color: 'black', points: [{ x: 1, y: 2 }], status: 'alive', guess: 'alive' }
     ]);

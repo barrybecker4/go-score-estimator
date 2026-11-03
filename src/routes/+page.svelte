@@ -5,14 +5,16 @@
   import PhotoCapture from '#lib/components/PhotoCapture.svelte';
   import ScorePanel from '#lib/components/ScorePanel.svelte';
   import { assessChains } from '#lib/go/assess';
+  import { readAmbiguityStrictness, writeAmbiguityStrictness } from '#lib/go/ambiguity-threshold';
   import { createBoard, selectBoardSize } from '#lib/go/board';
   import {
     chainKey,
+    classifyChains,
     deadPoints,
     decisionsWithOverrides,
     scoringStatus,
-    toggledStatus,
-    type ChainDecision
+    thresholdsForStrictness,
+    toggledStatus
   } from '#lib/go/life-death';
   import { scorePosition } from '#lib/go/scoring';
   import type { Board, BoardSize, GroupMark, GroupStatus, Point, Ruleset } from '#lib/go/types';
@@ -37,10 +39,12 @@
   let manual = $state<string[]>([]);
   let confidence = $state<number[][]>([]);
   let confidenceThreshold = $state(readConfidenceThreshold());
+  let ambiguityStrictness = $state(readAmbiguityStrictness());
   type Step = 'capture' | 'align' | 'correct' | 'review' | 'score';
 
   onMount(() => {
     confidenceThreshold = readConfidenceThreshold();
+    ambiguityStrictness = readAmbiguityStrictness();
   });
 
   const steps: { id: Step; label: string }[] = [
@@ -55,7 +59,7 @@
   let hasPhoto = $state(false);
   let confirmReset = $state(false);
   let resetToken = $state(0);
-  let chains = $state<ChainDecision[] | null>(null);
+  let ownership = $state<number[][] | null>(null);
   let overrides = $state<Record<string, GroupStatus>>({});
   let analysisMessage = $state('');
   let analysisController: AbortController | null = null;
@@ -64,6 +68,11 @@
   let capturedBlack = $state(0);
   let capturedWhite = $state(0);
 
+  const chains = $derived(
+    ownership
+      ? classifyChains(board, ownership, thresholdsForStrictness(ambiguityStrictness))
+      : null
+  );
   const decisions = $derived(chains ? decisionsWithOverrides(chains, overrides) : []);
   const unsureCount = $derived(decisions.filter((chain) => chain.status === 'ambiguous').length);
   const removedStones = $derived(deadPoints(decisions));
@@ -75,7 +84,7 @@
     }
     return marks;
   });
-  const markingGroups = $derived(chains !== null && (step === 'review' || step === 'score'));
+  const markingGroups = $derived(ownership !== null && (step === 'review' || step === 'score'));
   const showBoard = $derived(step === 'correct' || step === 'review' || step === 'score');
   const showSize = $derived(step === 'capture' || step === 'align' || step === 'correct');
   const uncertain = $derived(
@@ -84,7 +93,9 @@
     )
   );
   const confidencePercent = $derived(Math.round(confidenceThreshold * 100));
+  const ambiguityPercent = $derived(Math.round(ambiguityStrictness * 100));
   const showThreshold = $derived(step === 'correct' && confidence.length > 0);
+  const showAmbiguity = $derived(markingGroups);
   const scoreResult = $derived(
     step === 'score'
       ? scorePosition(board, {
@@ -106,7 +117,7 @@
   function clearGroups() {
     analysisController?.abort();
     analysisController = null;
-    chains = null;
+    ownership = null;
     overrides = {};
     analysisMessage = '';
   }
@@ -143,6 +154,12 @@
     writeConfidenceThreshold(next);
   }
 
+  function setAmbiguityStrictness(percent: number) {
+    const next = Math.min(1, Math.max(0, percent / 100));
+    ambiguityStrictness = next;
+    writeAmbiguityStrictness(next);
+  }
+
   function photoChanged(loaded: boolean) {
     hasPhoto = loaded;
     if (loaded && step === 'capture') step = 'align';
@@ -150,7 +167,7 @@
 
   function openReview() {
     step = 'review';
-    if (chains === null) void reviewGroups();
+    if (ownership === null) void reviewGroups();
   }
 
   function goBack() {
@@ -162,7 +179,7 @@
   }
 
   function requestReset() {
-    if (hasPhoto || history.length > 0 || chains !== null) {
+    if (hasPhoto || history.length > 0 || ownership !== null) {
       confirmReset = true;
       return;
     }
@@ -222,13 +239,13 @@
     try {
       const result = await assessChains(snapshot, readOwnership, { signal: controller.signal });
       if (controller.signal.aborted) return;
-      chains = result.chains;
+      ownership = result.ownership;
       overrides = {};
       analysisMessage = 'Group reading finished.';
     } catch (error) {
       if (error instanceof DOMException && error.name === 'AbortError') return;
       if (controller.signal.aborted) return;
-      chains = null;
+      ownership = null;
       analysisMessage = error instanceof Error ? error.message : 'Group reading did not finish.';
     }
   }
@@ -368,13 +385,36 @@
     </p>
   {/if}
 
-  {#if markingGroups && unsureCount > 0}
+  {#if markingGroups}
     <p class="review-note">
       Purple dashed rings are groups the reader was unsure about. The score uses the best guess for
-      each one. Tap any stone in a purple group to flip the whole group between alive and dead.
+      each one. Use the slider to show fewer or more unsure groups — all the way left accepts every
+      best guess. Tap any stone in a purple group to flip the whole group between alive and dead.
       Groups counted as dead look faded. Choose Edit stones when you want to change individual
       stones again.
     </p>
+  {/if}
+
+  {#if showAmbiguity}
+    <div class="threshold">
+      <label for="ambiguity-threshold">
+        Ambiguity {ambiguityPercent}%
+        {#if unsureCount > 0}
+          · {unsureCount} unsure
+        {:else}
+          · accepting best guesses
+        {/if}
+      </label>
+      <input
+        id="ambiguity-threshold"
+        type="range"
+        min="0"
+        max="100"
+        step="1"
+        value={ambiguityPercent}
+        oninput={(event) => setAmbiguityStrictness(Number(event.currentTarget.value))}
+      />
+    </div>
   {/if}
 
   {#if showThreshold}
