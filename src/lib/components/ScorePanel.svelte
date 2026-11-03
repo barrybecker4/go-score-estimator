@@ -128,7 +128,11 @@
         </label>
       {/if}
 
-      <p class="outcome" role="status">{outcome}</p>
+      <p class="outcome" role="status">
+        {outcome}{#if result.estimated}
+          <span class="estimate-badge">Estimate</span>
+        {/if}
+      </p>
       <dl>
         <div>
           <dt>Black</dt>
@@ -251,6 +255,18 @@
     margin: 0.25rem 0 0.75rem;
     font-size: 1.25rem;
     font-weight: 750;
+  }
+
+  .estimate-badge {
+    margin-left: 0.5rem;
+    padding: 0.15rem 0.45rem;
+    border: 1px solid #8c7656;
+    border-radius: 0.35rem;
+    background: #f0e6d4;
+    color: #5f5547;
+    font-size: 0.75rem;
+    font-weight: 700;
+    vertical-align: middle;
   }
 
   dl {

@@ -23,11 +23,12 @@ test('scores a manual board under both rules and downloads an SGF', async ({ pag
   await expect(stone).toHaveAttribute('aria-label', /dead/);
   await page.getByRole('button', { name: 'See score' }).click();
   await expect(page.getByRole('radio', { name: 'Japanese territory' })).toBeChecked();
-  await expect(page.getByText('White wins by 8.5')).toBeVisible();
+  await expect(page.getByText(/White wins by 8\.5/)).toBeVisible();
+  await expect(page.getByText('Estimate')).toBeVisible();
   await expect(page.getByText(/a photo does not show them/)).toBeVisible();
 
   await page.getByRole('radio', { name: 'Chinese area' }).click();
-  await expect(page.getByText('White wins by 6.5')).toBeVisible();
+  await expect(page.getByText(/White wins by 6\.5/)).toBeVisible();
   await expect(page.getByLabel('Captured black stones')).toHaveCount(0);
 
   await page.getByRole('radio', { name: 'Japanese territory' }).click();

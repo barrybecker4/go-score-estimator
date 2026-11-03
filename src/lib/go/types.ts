@@ -5,6 +5,7 @@ export type Board = { size: BoardSize; intersections: Stone[][] };
 export type GroupStatus = 'alive' | 'dead' | 'ambiguous';
 export type GroupMark = GroupStatus | 'unsure-alive' | 'unsure-dead';
 export type Ruleset = 'chinese' | 'japanese';
+export type GamePhase = 'early' | 'middle' | 'late';
 export type CapturedStones = { black: number; white: number };
 export type PlayerScore = {
   stones: number;
@@ -20,10 +21,13 @@ export type ScoreResult = {
   neutral: Point[];
   winner: 'black' | 'white' | 'tie';
   margin: number;
+  phase: GamePhase;
+  estimated: boolean;
 };
 export type ScoreOptions = {
   ruleset: Ruleset;
   komi: number;
   deadPoints?: Point[];
   captured?: CapturedStones;
+  ownership?: number[][] | null;
 };

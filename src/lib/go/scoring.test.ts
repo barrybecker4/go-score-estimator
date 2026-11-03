@@ -328,6 +328,81 @@ describe('scorePosition', () => {
       expect(result.blackTerritory).not.toContainEqual(point);
     }
   });
+
+  it('uses flood-fill and marks estimated false when ownership is omitted', () => {
+    const board = fromDiagram(`
+      #####....
+      #.###....
+      #####....
+      .........
+      .........
+      .........
+      .........
+      .........
+      .........
+    `);
+    const result = scorePosition(board, { ruleset: 'japanese', komi: 6.5 });
+
+    expect(result.estimated).toBe(false);
+    expect(result.phase).toBe('early');
+    expect(result.blackTerritory).toContainEqual({ x: 1, y: 1 });
+  });
+
+  it('uses hybrid territory and marks estimated true for early boards with ownership', () => {
+    const board = fromDiagram(`
+      #.O######
+      #.O######
+      #.O######
+      #########
+      .........
+      .........
+      .........
+      .........
+      .........
+    `);
+    const ownership = Array.from({ length: 9 }, () => Array.from({ length: 9 }, () => 0));
+    ownership[0][1] = 0.85;
+    ownership[1][1] = 0.8;
+    ownership[2][1] = 0.75;
+
+    const result = scorePosition(board, {
+      ruleset: 'japanese',
+      komi: 6.5,
+      ownership
+    });
+
+    expect(result.phase).not.toBe('late');
+    expect(result.estimated).toBe(true);
+    expect(result.blackTerritory).toEqual(
+      expect.arrayContaining([
+        { x: 1, y: 0 },
+        { x: 1, y: 1 },
+        { x: 1, y: 2 }
+      ])
+    );
+  });
+
+  it('falls back to flood-fill when ownership dimensions do not match the board', () => {
+    const board = fromDiagram(`
+      #####....
+      #.###....
+      #####....
+      .........
+      .........
+      .........
+      .........
+      .........
+      .........
+    `);
+    const result = scorePosition(board, {
+      ruleset: 'japanese',
+      komi: 6.5,
+      ownership: [[0.9]]
+    });
+
+    expect(result.estimated).toBe(false);
+    expect(result.blackTerritory).toContainEqual({ x: 1, y: 1 });
+  });
 });
 
 function embed(diagram: string): Board {

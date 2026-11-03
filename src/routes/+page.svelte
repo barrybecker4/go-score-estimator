@@ -102,7 +102,8 @@
           ruleset,
           komi,
           deadPoints: [...removedStones],
-          captured: { black: capturedBlack, white: capturedWhite }
+          captured: { black: capturedBlack, white: capturedWhite },
+          ownership
         })
       : null
   );

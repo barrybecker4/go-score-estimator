@@ -1,4 +1,10 @@
 import { comparePoints, getEmptyRegions, pointKey, updateStone } from './board';
+import { classifyGamePhase } from './game-phase';
+import {
+  hybridTerritoryFromOwnership,
+  isUsableOwnership,
+  ownershipThresholdForPhase
+} from './hybrid-territory';
 import type { Board, CapturedStones, Point, ScoreOptions, ScoreResult, Stone } from './types';
 
 export function removeDeadStones(
@@ -39,8 +45,14 @@ export function removeDeadStones(
 
 export function scorePosition(board: Board, options: ScoreOptions): ScoreResult {
   const captured = options.captured ?? { black: 0, white: 0 };
-  const { board: liveBoard, removed } = removeDeadStones(board, options.deadPoints ?? []);
-  const { blackTerritory, whiteTerritory, neutral } = countTerritory(liveBoard);
+  const deadPoints = options.deadPoints ?? [];
+  const { board: liveBoard, removed } = removeDeadStones(board, deadPoints);
+  const phase = classifyGamePhase(liveBoard);
+  const ownership = ownershipForLiveEmpties(options.ownership, deadPoints);
+  const useHybrid = phase !== 'late' && isUsableOwnership(liveBoard, ownership);
+  const { blackTerritory, whiteTerritory, neutral } = useHybrid
+    ? hybridTerritoryFromOwnership(liveBoard, ownership, ownershipThresholdForPhase(phase))
+    : countTerritory(liveBoard);
 
   const blackStones = countStones(liveBoard, 'black');
   const whiteStones = countStones(liveBoard, 'white');
@@ -79,8 +91,23 @@ export function scorePosition(board: Board, options: ScoreOptions): ScoreResult 
     whiteTerritory,
     neutral,
     winner: blackTotal === whiteTotal ? 'tie' : blackTotal > whiteTotal ? 'black' : 'white',
-    margin
+    margin,
+    phase,
+    estimated: useHybrid
   };
+}
+
+/** Drop ownership on removed dead stones so enclosure claims those empties. */
+function ownershipForLiveEmpties(
+  ownership: number[][] | null | undefined,
+  deadPoints: Point[]
+): number[][] | null | undefined {
+  if (!ownership || deadPoints.length === 0) return ownership;
+  const next = ownership.map((row) => row.slice());
+  for (const point of deadPoints) {
+    if (next[point.y]) next[point.y][point.x] = 0;
+  }
+  return next;
 }
 
 function countTerritory(board: Board): {
