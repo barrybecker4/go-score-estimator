@@ -42,6 +42,7 @@
   let imageData: ImageData | null = null;
   let photoFileName = '';
   let appliedReset = 0;
+  let detectBusy = $state(false);
 
   $effect(() => {
     if (resetToken === appliedReset) return;
@@ -61,6 +62,7 @@
     photoFileName = '';
     status = 'idle';
     message = '';
+    detectBusy = false;
     onPhotoChange(false, '');
   }
 
@@ -88,9 +90,7 @@
       corners = aligned.corners;
       status = 'ready';
       onPhotoChange(true, previewUrl);
-      message = aligned.found
-        ? 'Check the outline, then choose Read stones.'
-        : 'Drag each circle onto a corner of the wooden board, just outside the last grid line. Then choose Read stones.';
+      message = '';
     } catch (error) {
       imageData = null;
       previewUrl = '';
@@ -152,6 +152,27 @@
     message = `Downloaded ${filename}. Move it next to that fixture photo.`;
   }
 
+  async function autoDetect() {
+    if (!imageData || detectBusy) return;
+    detectBusy = true;
+    status = 'working';
+    message = 'Finding the board…';
+    try {
+      const cv = await loadOpenCv();
+      const detected = detectBoardCorners(cv, imageData);
+      const aligned = alignPhoto(imageData, detected);
+      corners = aligned.corners;
+      status = 'ready';
+      message = '';
+      onCornersChange();
+    } catch (error) {
+      status = 'error';
+      message = error instanceof Error ? error.message : 'The board could not be found.';
+    } finally {
+      detectBusy = false;
+    }
+  }
+
   function updateCorners(next: Quadrilateral) {
     corners = next;
     onCornersChange();
@@ -175,13 +196,22 @@
     aria-label={view === 'preview' ? 'Straightened board photo' : 'Photo alignment'}
   >
     {#if view === 'align'}
-      <p class="help">
-        Put each circle on a corner of the wooden board, just outside the last grid line. Keep the
-        table outside the outline. Then choose Read stones.
-      </p>
+      <div class="align-row">
+        <p class="help">
+          Drag each handle onto a corner of the wooden board, just outside the last line.
+        </p>
+        <button
+          type="button"
+          class="auto-detect"
+          disabled={detectBusy || !corners}
+          onclick={() => void autoDetect()}
+        >
+          Auto-detect
+        </button>
+      </div>
     {/if}
 
-    {#if message && view !== 'preview'}
+    {#if message && view !== 'preview' && view !== 'align'}
       <p
         class="status"
         class:error={status === 'error'}
@@ -189,6 +219,10 @@
       >
         {message}
       </p>
+    {/if}
+
+    {#if view === 'align' && status === 'error' && message}
+      <p class="status error" role="alert">{message}</p>
     {/if}
 
     {#if view === 'align' && previewUrl && corners}
@@ -201,15 +235,11 @@
       />
     {/if}
 
-    {#if (view === 'align' || view === 'preview') && warpedUrl}
+    {#if view === 'preview' && warpedUrl}
       <figure>
         <img src={warpedUrl} alt="Straightened board" />
         <figcaption>
-          {#if view === 'preview'}
-            Compare this straightened board with the stones editor below.
-          {:else}
-            Stones from the photo are on the editor.
-          {/if}
+          Compare this straightened board with the stones editor below.
           {#if reviewCount > 0}
             Orange rings need review.
           {/if}
@@ -224,14 +254,50 @@
     margin-bottom: 1.25rem;
   }
 
-  .help,
+  .align-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin: 0 0 12px;
+  }
+
+  .help {
+    flex: 1 1 auto;
+    margin: 0;
+    color: var(--ink-2);
+    font-size: 14px;
+    line-height: 1.45;
+  }
+
+  .auto-detect {
+    flex: 0 0 auto;
+    height: 44px;
+    padding: 0 14px;
+    border: 1.5px solid var(--primary);
+    border-radius: var(--radius-button);
+    background: var(--surface);
+    color: var(--primary);
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .auto-detect:disabled {
+    cursor: not-allowed;
+    opacity: 0.45;
+  }
+
+  .auto-detect:focus-visible {
+    outline: 3px solid var(--handle);
+    outline-offset: 2px;
+  }
+
   .status,
   figcaption {
     color: var(--muted);
     line-height: 1.45;
   }
 
-  .help,
   .status {
     margin: 0.5rem 0 0;
   }
