@@ -9,7 +9,7 @@ Wire four new wooden 19×19 board photos into unit tests, vision diagnosis, and 
 
 ## Photos
 
-All under `tests/fixtures/photos/`, JPEG, 5712×4284:
+All under `tests/fixtures/boards/`, JPEG, 5712×4284:
 
 | Stem | Stage |
 |------|--------|
@@ -29,18 +29,18 @@ For each stem:
 1. Load the JPEG; header size must be `19 5712 4284`.
 2. Detect and align corners (or use a saved quadrilateral if present).
 3. Warp, locate the grid, run classical (and CNN if useful for cross-check).
-4. Write a draft `stem.board.txt` (`B` / `W` / `.`).
+4. Write a draft `board.txt` (`B` / `W` / `.`) in `tests/fixtures/boards/<stem>/`.
 5. Visually audit against the photo and a warped dump; correct cells so the file matches the stones on the board, not reader mistakes.
 6. Flag uncertain cells for user spot-check before treating labels as final.
 
-A photo enters `collectPhotoFixtures` only once `stem.board.txt` exists beside the image.
+A photo enters `collectPhotoFixtures` only once `board.txt` exists beside the image in that case directory.
 
 ## Exact unit tests
 
 Use the same path as `photos.test.ts` (saved corners if present, else auto-align → warp → `readBoard`).
 
 - Prefer residual stone diffs of zero.
-- If auto-align or lattice clip blocks exact match, ask the user for `stem.corners.json`, add the stem to `savedCornerFixtures`, and recheck.
+- If auto-align or lattice clip blocks exact match, ask the user for `corners.json`, add the stem to `savedCornerFixtures`, and recheck.
 - Only if residual stone errors remain after good geometry, add the stem to `imperfectPhotoFixtures` so exact tests skip it while diagnose still scores it.
 - Use `deferredDisagreementFixtures` only when outline drift would poison disagreement crops even with (or without) checked corners.
 
@@ -55,8 +55,8 @@ After labels (and any corners) exist, run `npm run vision:diagnose` and update `
 
 ## Files expected to change
 
-- New: `tests/fixtures/photos/<stem>.board.txt` for each of the four stems.
-- New as needed: `tests/fixtures/photos/<stem>.corners.json`.
+- New: `tests/fixtures/boards/<stem>/board.txt` for each of the four stems.
+- New as needed: `tests/fixtures/boards/<stem>/corners.json`.
 - Possibly: `src/lib/vision/photo-fixtures.ts` (`savedCornerFixtures`, `imperfectPhotoFixtures`, `deferredDisagreementFixtures`).
 - Updated: `tests/vision-diagnosis.txt`.
 - Images may already be staged; they ship with the labels once ready.

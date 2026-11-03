@@ -1,6 +1,6 @@
 """Render synthetic Go intersection crops with known labels.
 
-Does not read tests/fixtures/photos/*.board.txt. Labels come from placement.
+Does not read tests/fixtures/boards/*/board.txt. Labels come from placement.
 """
 
 from __future__ import annotations

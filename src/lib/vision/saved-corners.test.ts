@@ -108,10 +108,8 @@ describe('loadSavedCorners', () => {
 });
 
 describe('cornersDownloadName', () => {
-  it('uses the photo stem so the file can sit beside the fixture', () => {
-    expect(cornersDownloadName('card-19x19-lategame.jpg')).toBe('card-19x19-lategame.corners.json');
-    expect(cornersDownloadName('from-internet/wood-9x9-complete.png')).toBe(
-      'wood-9x9-complete.corners.json'
-    );
+  it('uses corners.json so the file can sit in the board case directory', () => {
+    expect(cornersDownloadName('card-19x19-lategame.jpg')).toBe('corners.json');
+    expect(cornersDownloadName('wood-9x9-complete.png')).toBe('corners.json');
   });
 });

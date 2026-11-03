@@ -15,7 +15,7 @@ export type ExpectedBoard = {
 };
 
 export const photoFixturesDir = fileURLToPath(
-  new URL('../../../tests/fixtures/photos', import.meta.url)
+  new URL('../../../tests/fixtures/boards', import.meta.url)
 );
 
 // Auto-align misses the outline, or the warp clips the outer line so the comb
@@ -25,16 +25,16 @@ export const savedCornerFixtures = [
   'card-9x9-partial-diagonal',
   'card-9x9-partial-rows',
   'card-19x19-lategame',
-  'from-internet/card-9x9-partial-midgame-grass',
-  'from-internet/img-9x9-complete',
-  'from-internet/img-9x9-complete-small',
-  'from-internet/plastic-19x19-almost-complete',
-  'from-internet/wood-19-19-complete-easy-chinese',
-  'from-internet/wood-19x19-almost-complete-flat',
-  'from-internet/wood-19x19-almost-complete-newbie',
-  'from-internet/wood-19x19-complete-angle-lighting',
-  'from-internet/wood-19x19-complete-bad-lighting',
-  'from-internet/wood-9x9-complete',
+  'card-9x9-partial-midgame-grass',
+  'img-9x9-complete',
+  'img-9x9-complete-small',
+  'plastic-19x19-almost-complete',
+  'wood-19-19-complete-easy-chinese',
+  'wood-19x19-almost-complete-flat',
+  'wood-19x19-almost-complete-newbie',
+  'wood-19x19-complete-angle-lighting',
+  'wood-19x19-complete-bad-lighting',
+  'wood-9x9-complete',
   'paper-19x19-partial-late',
   'paper-19x19-partial-opening',
   'wood-19x19-earlygame-uclib-dave',
@@ -45,9 +45,9 @@ export const savedCornerFixtures = [
 // Geometry still wrong after checked corners. Keep them out of the labeling
 // queue until the warp or comb is fixed; diagnose still scores them.
 export const deferredDisagreementFixtures = [
-  'from-internet/plastic-19x19-almost-complete',
-  'from-internet/wood-19-19-complete-easy-chinese',
-  'from-internet/wood-19x19-almost-complete-flat',
+  'plastic-19x19-almost-complete',
+  'wood-19-19-complete-easy-chinese',
+  'wood-19x19-almost-complete-flat',
   'wood-19x19-earlygame-uclib-dave',
   'wood-19x19-lategame-uclib-dave'
 ] as const;
@@ -58,11 +58,11 @@ export const deferredDisagreementFixtures = [
 export const imperfectPhotoFixtures = [
   ...deferredDisagreementFixtures,
   'card-19x19-lategame',
-  'from-internet/img-9x9-complete-numbered-small',
-  'from-internet/wood-13x13-early-game',
-  'from-internet/wood-19x19-almost-complete-newbie',
-  'from-internet/wood-19x19-complete-angle-lighting',
-  'from-internet/wood-19x19-complete-bad-lighting',
+  'img-9x9-complete-numbered-small',
+  'wood-13x13-early-game',
+  'wood-19x19-almost-complete-newbie',
+  'wood-19x19-complete-angle-lighting',
+  'wood-19x19-complete-bad-lighting',
   'paper-19x19-partial-late',
   'paper-19x19-partial-opening',
   'wood-19x19-counting-uclib-glare',
@@ -72,12 +72,16 @@ export const imperfectPhotoFixtures = [
   'wood-19x19-lategame-handmade'
 ] as const;
 
+export function boardCaseDir(name: string): string {
+  return join(photoFixturesDir, name);
+}
+
 export function loadSavedCorners(
   name: string,
   imageWidth: number,
   imageHeight: number
 ): Quadrilateral | null {
-  const path = join(photoFixturesDir, `${name}.corners.json`);
+  const path = join(boardCaseDir(name), 'corners.json');
   if (!existsSync(path)) return null;
   return cornersOnImage(
     parseSavedCorners(JSON.parse(readFileSync(path, 'utf8'))),
@@ -86,34 +90,28 @@ export function loadSavedCorners(
   );
 }
 
-export function collectPhotoFixtures(directory = photoFixturesDir, prefix = ''): string[] {
+export function collectPhotoFixtures(directory = photoFixturesDir): string[] {
   const names: string[] = [];
   for (const entry of readdirSync(directory, { withFileTypes: true })) {
-    const relative = prefix ? `${prefix}/${entry.name}` : entry.name;
-    if (entry.isDirectory()) {
-      names.push(...collectPhotoFixtures(join(directory, entry.name), relative));
-    } else if (photoExtension(entry.name)) {
-      const stem = entry.name.replace(/\.(jpg|jpeg|png)$/, '');
-      if (!existsSync(join(directory, `${stem}.board.txt`))) continue;
-      names.push(prefix ? `${prefix}/${stem}` : stem);
-    }
+    if (!entry.isDirectory()) continue;
+    const caseDir = join(directory, entry.name);
+    if (!existsSync(join(caseDir, 'board.txt'))) continue;
+    if (!findCaseImage(caseDir)) continue;
+    names.push(entry.name);
   }
   return names.sort();
 }
 
 export function loadPhotoFixture(name: string): ImageData {
   ensureImageData();
-  const png = join(photoFixturesDir, `${name}.png`);
-  if (existsSync(png)) return loadPng(png);
-  const jpeg = ['.jpg', '.jpeg']
-    .map((extension) => join(photoFixturesDir, `${name}${extension}`))
-    .find((path) => existsSync(path));
-  if (!jpeg) throw new Error(`${name}: image not found`);
-  return loadJpeg(jpeg);
+  const imagePath = findCaseImage(boardCaseDir(name));
+  if (!imagePath) throw new Error(`${name}: image not found`);
+  if (imagePath.endsWith('.png')) return loadPng(imagePath);
+  return loadJpeg(imagePath);
 }
 
 export function loadExpectedBoard(name: string): ExpectedBoard {
-  const lines = readFileSync(join(photoFixturesDir, `${name}.board.txt`), 'utf8')
+  const lines = readFileSync(join(boardCaseDir(name), 'board.txt'), 'utf8')
     .trim()
     .split(/\r?\n/);
   const [sizeText, widthText, heightText] = lines[0].split(/\s+/);
@@ -169,8 +167,14 @@ export function ensureImageData(): void {
   } as unknown as typeof globalThis.ImageData;
 }
 
-function photoExtension(filename: string): boolean {
-  return /\.(jpg|jpeg|png)$/.test(filename);
+function findCaseImage(caseDir: string): string | undefined {
+  if (!existsSync(caseDir)) return undefined;
+  const images = readdirSync(caseDir).filter((name) => /\.(jpg|jpeg|png)$/i.test(name));
+  if (images.length === 0) return undefined;
+  if (images.length > 1) {
+    throw new Error(`${caseDir}: expected one image, found ${images.join(', ')}`);
+  }
+  return join(caseDir, images[0]);
 }
 
 function loadJpeg(path: string): ImageData {

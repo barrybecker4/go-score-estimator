@@ -61,4 +61,4 @@ Orange rings are intersections the reader was unsure about. Purple dashed rings 
 - Finished games only. There is no mid-game estimate and no move history.
 - Stones are read by a small three-class ONNX model after the board is straightened. There is no KataGo and no mid-game engine.
 - The first reading of corners, stones, and groups is a draft. An uncorrected photo is not a final score.
-- Unit checks include real board photos in `tests/fixtures/photos` (9×9 and 19×19), alongside synthetic positions and a phone-sized browser. Confirm a real photo on your own phone before relying on it.
+- Unit checks include real board photos in `tests/fixtures/boards` (9×9 and 19×19), alongside synthetic positions and a phone-sized browser. Confirm a real photo on your own phone before relying on it.

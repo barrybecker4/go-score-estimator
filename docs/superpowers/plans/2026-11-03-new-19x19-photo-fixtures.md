@@ -4,7 +4,7 @@
 
 **Goal:** Incorporate four new wooden 19×19 board JPEGs into photo unit tests, vision diagnosis, and the CNN disagreement queue with audited `board.txt` ground truth and exact-match preference.
 
-**Architecture:** Photos become fixtures only when a sibling `.board.txt` exists (`collectPhotoFixtures`). Draft labels from detect → align → warp → `readBoard`, then visually correct them against the photo. Prefer exact `photos.test.ts` matches; ask the user for `.corners.json` when geometry blocks that. Refresh `tests/vision-diagnosis.txt`. Do not retrain the CNN in this plan.
+**Architecture:** Photos become fixtures only when `board.txt` exists in a case directory under `tests/fixtures/boards/` (`collectPhotoFixtures`). Draft labels from detect → align → warp → `readBoard`, then visually correct them against the photo. Prefer exact `photos.test.ts` matches; ask the user for `corners.json` when geometry blocks that. Refresh `tests/vision-diagnosis.txt`. Do not retrain the CNN in this plan.
 
 **Tech Stack:** Vitest (node env for vision tests), `@techstark/opencv-js`, `jpeg-js`, existing helpers in `src/lib/vision/photo-fixtures.ts`, classical `readBoard`, optional ONNX CNN for cross-check only.
 
@@ -14,18 +14,18 @@
 - Image size for all four: `5712×4284`; board header must be `19 5712 4284`
 - Ground truth is the stones in the photo, never uncorrected reader output
 - No `confirmed.json` updates and no `npm run vision:train` in this plan
-- User supplies corners via app “Save corners” when asked; place file as `tests/fixtures/photos/<stem>.corners.json`
+- User supplies corners via app “Save corners” when asked; place file as `tests/fixtures/boards/<stem>/corners.json`
 
 ## File map
 
 | Path | Role |
 |------|------|
-| `tests/fixtures/photos/wood-19x19-earlygame-jaiying.jpeg` | Already committed image |
-| `tests/fixtures/photos/wood-19x19-earlygame-oldboard.jpeg` | Already committed image |
-| `tests/fixtures/photos/wood-19x19-earlygame-sherwood.jpeg` | Already committed image |
-| `tests/fixtures/photos/wood-19x19-midgame-sherwood.jpeg` | Already committed image |
-| `tests/fixtures/photos/<stem>.board.txt` | Create: audited ground truth |
-| `tests/fixtures/photos/<stem>.corners.json` | Create only if user provides / exact gate needs it |
+| `tests/fixtures/boards/wood-19x19-earlygame-jaiying/wood-19x19-earlygame-jaiying.jpeg` | Already committed image |
+| `tests/fixtures/boards/wood-19x19-earlygame-oldboard/wood-19x19-earlygame-oldboard.jpeg` | Already committed image |
+| `tests/fixtures/boards/wood-19x19-earlygame-sherwood/wood-19x19-earlygame-sherwood.jpeg` | Already committed image |
+| `tests/fixtures/boards/wood-19x19-midgame-sherwood/wood-19x19-midgame-sherwood.jpeg` | Already committed image |
+| `tests/fixtures/boards/<stem>/board.txt` | Create: audited ground truth |
+| `tests/fixtures/boards/<stem>/corners.json` | Create only if user provides / exact gate needs it |
 | `src/lib/vision/photo-fixtures.ts` | Modify lists only when needed (`savedCornerFixtures`, `imperfectPhotoFixtures`, `deferredDisagreementFixtures`) |
 | `tests/vision-diagnosis.txt` | Regenerate via `npm run vision:diagnose` |
 | `src/lib/vision/draft-new-fixtures.test.ts` | Temporary dump helper; delete before finishing |
@@ -45,10 +45,10 @@ wood-19x19-midgame-sherwood
 
 **Files:**
 - Create: `src/lib/vision/draft-new-fixtures.test.ts` (temporary)
-- Create: `tests/fixtures/photos/wood-19x19-earlygame-jaiying.board.txt`
-- Create: `tests/fixtures/photos/wood-19x19-earlygame-oldboard.board.txt`
-- Create: `tests/fixtures/photos/wood-19x19-earlygame-sherwood.board.txt`
-- Create: `tests/fixtures/photos/wood-19x19-midgame-sherwood.board.txt`
+- Create: `tests/fixtures/boards/wood-19x19-earlygame-jaiying/board.txt`
+- Create: `tests/fixtures/boards/wood-19x19-earlygame-oldboard/board.txt`
+- Create: `tests/fixtures/boards/wood-19x19-earlygame-sherwood/board.txt`
+- Create: `tests/fixtures/boards/wood-19x19-midgame-sherwood/board.txt`
 - Create: `/tmp/go-new-fixtures/<stem>-warped.jpg` (local dumps only; do not commit)
 
 **Interfaces:**
@@ -63,16 +63,16 @@ Run:
 python3 - <<'PY'
 from PIL import Image
 from pathlib import Path
-root = Path('tests/fixtures/photos')
+root = Path('tests/fixtures/boards')
 for stem in [
   'wood-19x19-earlygame-jaiying',
   'wood-19x19-earlygame-oldboard',
   'wood-19x19-earlygame-sherwood',
   'wood-19x19-midgame-sherwood',
 ]:
-  p = root / f'{stem}.jpeg'
+  p = root / stem / f'{stem}.jpeg'
   im = Image.open(p)
-  print(stem, im.size, im.mode, 'board', (root / f'{stem}.board.txt').exists())
+  print(stem, im.size, im.mode, 'board', (root / stem / 'board.txt').exists())
 PY
 ```
 
@@ -135,7 +135,7 @@ it('drafts board.txt and warped dumps for new fixtures', () => {
       row.map((s) => (s.stone === 'black' ? 'B' : s.stone === 'white' ? 'W' : '.')).join('')
     );
     const text = `19 ${image.width} ${image.height}\n${rows.join('\n')}\n`;
-    writeFileSync(join(photoFixturesDir, `${name}.board.txt`), text);
+    writeFileSync(join(photoFixturesDir, name, 'board.txt'), text);
     console.log(name, 'found', aligned.found, 'stones', countStones(rows));
   }
 }, 600000);
@@ -190,14 +190,14 @@ Run:
 ```bash
 python3 - <<'PY'
 from pathlib import Path
-root = Path('tests/fixtures/photos')
+root = Path('tests/fixtures/boards')
 for stem in [
   'wood-19x19-earlygame-jaiying',
   'wood-19x19-earlygame-oldboard',
   'wood-19x19-earlygame-sherwood',
   'wood-19x19-midgame-sherwood',
 ]:
-  lines = (root / f'{stem}.board.txt').read_text().splitlines()
+  lines = (root / stem / 'board.txt').read_text().splitlines()
   assert lines[0] == '19 5712 4284', lines[0]
   rows = lines[1:]
   assert len(rows) == 19
@@ -216,10 +216,10 @@ Until Task 2–3 finish, exact `photos.test.ts` would fail on reader-draft label
 
 ```bash
 git add \
-  tests/fixtures/photos/wood-19x19-earlygame-jaiying.board.txt \
-  tests/fixtures/photos/wood-19x19-earlygame-oldboard.board.txt \
-  tests/fixtures/photos/wood-19x19-earlygame-sherwood.board.txt \
-  tests/fixtures/photos/wood-19x19-midgame-sherwood.board.txt \
+  tests/fixtures/boards/wood-19x19-earlygame-jaiying/board.txt \
+  tests/fixtures/boards/wood-19x19-earlygame-oldboard/board.txt \
+  tests/fixtures/boards/wood-19x19-earlygame-sherwood/board.txt \
+  tests/fixtures/boards/wood-19x19-midgame-sherwood/board.txt \
   src/lib/vision/photo-fixtures.ts
 git commit -m "$(cat <<'EOF'
 Draft board.txt labels for four new 19x19 photo fixtures.
@@ -235,7 +235,7 @@ Keep `draft-new-fixtures.test.ts` uncommitted (or local-only); delete it in Task
 ### Task 2: Audit and correct each `board.txt` against the photo
 
 **Files:**
-- Modify: each of the four `tests/fixtures/photos/<stem>.board.txt`
+- Modify: each of the four `tests/fixtures/boards/<stem>/board.txt`
 - Read (do not commit): `/tmp/go-new-fixtures/<stem>-warped.jpg` and the original JPEGs
 - Test: `src/lib/vision/photos.test.ts` (exact path after labels/corners)
 
@@ -256,7 +256,7 @@ Use the Read tool on `/tmp/go-new-fixtures/<stem>-warped.jpg` (re-run Task 1 dum
 
 - [ ] **Step 2: Correct every wrong cell**
 
-Edit `tests/fixtures/photos/<stem>.board.txt` so each of the 361 intersections matches the photo. Rules:
+Edit `tests/fixtures/boards/<stem>/board.txt` so each of the 361 intersections matches the photo. Rules:
 
 - Top line of stones = row 0 (top of board in the photo after normal orientation).
 - Leftmost character = column 0.
@@ -269,7 +269,7 @@ Edit `tests/fixtures/photos/<stem>.board.txt` so each of the 361 intersections m
 python3 - <<'PY'
 from pathlib import Path
 stem = 'REPLACE_STEM'
-lines = Path(f'tests/fixtures/photos/{stem}.board.txt').read_text().splitlines()
+lines = Path(f'tests/fixtures/boards/{stem}/board.txt').read_text().splitlines()
 assert lines[0] == '19 5712 4284'
 rows = lines[1:]
 assert len(rows) == 19 and all(len(r)==19 and set(r)<=set('.BW') for r in rows)
@@ -294,7 +294,7 @@ Expected outcomes:
 - [ ] **Step 5: Commit per audited stem**
 
 ```bash
-git add tests/fixtures/photos/REPLACE_STEM.board.txt
+git add tests/fixtures/boards/REPLACE_STEM/board.txt
 git commit -m "$(cat <<'EOF'
 Audit board.txt for REPLACE_STEM against the photo.
 
@@ -315,7 +315,7 @@ If any intersection could not be resolved confidently from the image, stop and a
 ### Task 3: Corners + fixture lists for exact preference
 
 **Files:**
-- Create as needed: `tests/fixtures/photos/<stem>.corners.json`
+- Create as needed: `tests/fixtures/boards/<stem>/corners.json`
 - Modify as needed: `src/lib/vision/photo-fixtures.ts` (`savedCornerFixtures`, `imperfectPhotoFixtures`, `deferredDisagreementFixtures`)
 
 **Interfaces:**
@@ -330,7 +330,7 @@ Message the user with the stem name and instructions:
 2. Open the fixture JPEG in the photo flow
 3. Place the four corner circles just outside the last grid line
 4. Click **Save corners**
-5. Save/download as `tests/fixtures/photos/<stem>.corners.json`
+5. Save/download as `tests/fixtures/boards/<stem>/corners.json`
 
 Do not invent corner coordinates.
 
@@ -386,7 +386,7 @@ Expected: every non-imperfect new stem PASS; imperfect names do not appear as fa
 - [ ] **Step 6: Commit corners and list updates**
 
 ```bash
-git add tests/fixtures/photos/*.corners.json src/lib/vision/photo-fixtures.ts
+git add tests/fixtures/boards/*/corners.json src/lib/vision/photo-fixtures.ts
 git commit -m "$(cat <<'EOF'
 Add saved corners and fixture list updates for new 19x19 photos.
 

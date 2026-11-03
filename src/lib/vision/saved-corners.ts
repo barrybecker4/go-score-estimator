@@ -73,10 +73,8 @@ export function cornersOnImage(
   );
 }
 
-export function cornersDownloadName(filename: string): string {
-  const base = filename.split(/[/\\]/).pop() ?? 'board';
-  const stem = base.replace(/\.(jpe?g|png|webp|gif|heic)$/i, '');
-  return `${stem || 'board'}.corners.json`;
+export function cornersDownloadName(_filename?: string): string {
+  return 'corners.json';
 }
 
 function optionalPositive(value: unknown): number | undefined {

@@ -15,7 +15,7 @@ import { classifyBoard } from './stones/classify';
 import { warpBoard } from './warp';
 
 const require = createRequire(import.meta.url);
-const fixtures = fileURLToPath(new URL('../../../tests/fixtures/photos', import.meta.url));
+const fixtures = fileURLToPath(new URL('../../../tests/fixtures/boards', import.meta.url));
 const out = '/tmp/go-9x9-warped';
 let cv: CV;
 
@@ -45,7 +45,7 @@ it('dumps 9x9 warped fixtures', () => {
     'card-9x9-complete-a',
     'card-9x9-complete-b'
   ]) {
-    const raw = decode(readFileSync(join(fixtures, `${name}.jpg`)), { formatAsRGBA: true });
+    const raw = decode(readFileSync(join(fixtures, name, `${name}.jpg`)), { formatAsRGBA: true });
     const image = new ImageData(new Uint8ClampedArray(raw.data), raw.width, raw.height);
     const detected = detectBoardCorners(cv, image);
     const aligned = alignPhoto(image, detected);
