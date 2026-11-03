@@ -66,7 +66,9 @@ export const imperfectPhotoFixtures = [
   'paper-19x19-partial-late',
   'paper-19x19-partial-opening',
   'wood-19x19-counting-uclib-glare',
+  'wood-19x19-earlygame-jaiying',
   'wood-19x19-earlygame-oldboard',
+  'wood-19x19-earlygame-sherwood',
   'wood-19x19-lategame-handmade'
 ] as const;
 
