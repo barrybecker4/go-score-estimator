@@ -36,13 +36,8 @@
   });
 
   const uncertainKeys = $derived(new Set(uncertain));
-  const hasUnsure = $derived(
-    Object.values(statuses).some(
-      (mark) => mark === 'unsure-alive' || mark === 'unsure-dead' || mark === 'ambiguous'
-    )
-  );
   const mode = $derived(
-    Object.keys(territory).length > 0 ? 'score' : onToggleChain || hasUnsure ? 'groups' : 'stones'
+    Object.keys(territory).length > 0 ? 'score' : onToggleChain ? 'groups' : 'stones'
   );
   const groups = $derived(groupsFromStatuses(board, statuses));
   const lowConfidencePoints = $derived(

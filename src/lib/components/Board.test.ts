@@ -60,6 +60,22 @@ describe('Board', () => {
     expect(svgHtml(container)).toMatchSnapshot();
   });
 
+  it('draws unsure-group rings in stones mode but not focused rings or score mode', () => {
+    const base = { boardSize: 9 as const, stones, size: 1000, groups: [unsureGroup, focusedGroup] };
+    const stonesView = render(Board, { ...base, mode: 'stones', focusedGroupId: '3,2' });
+    const unsureRings = [...stonesView.container.querySelectorAll('.ring.unsure-group')];
+    expect(unsureRings).toHaveLength(2);
+    for (const ring of unsureRings) {
+      expect(ring.getAttribute('stroke-width')).toBe('2');
+      expect(ring.getAttribute('stroke-dasharray')).toBe('6 4');
+    }
+    expect(stonesView.container.querySelector('.ring.focused')).toBeNull();
+    stonesView.unmount();
+
+    const scoreView = render(Board, { ...base, mode: 'score', focusedGroupId: '3,2' });
+    expect(scoreView.container.querySelector('.ring')).toBeNull();
+  });
+
   it('snapshots groups mode', () => {
     const { container } = render(Board, {
       boardSize: 9,

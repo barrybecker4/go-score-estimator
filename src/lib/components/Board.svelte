@@ -84,9 +84,10 @@
     if (mode === 'stones') {
       for (const p of lowConfidencePoints) out.push({ ...p, kind: 'uncertain' });
       if (selectedPoint) out.push({ ...selectedPoint, kind: 'selected' });
-    } else if (mode === 'groups') {
+    }
+    if (mode === 'stones' || mode === 'groups') {
       for (const group of groups) {
-        const focused = group.id === focusedGroupId;
+        const focused = mode === 'groups' && group.id === focusedGroupId;
         if (!focused && !group.unsure) continue;
         for (const p of group.points) {
           if (stones[p.y]?.[p.x]) out.push({ ...p, kind: focused ? 'focused' : 'unsure' });
