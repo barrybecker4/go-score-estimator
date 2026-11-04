@@ -2958,5 +2958,92 @@
     "crop": "tests/stone-disagreements/wood-9x9-complete/4-8.ppm",
     "class": "white",
     "note": "white; CNN said empty."
+  },
+
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-angle-lighting/14-17.ppm",
+    "class": "white",
+    "note": "white; CNN said empty."
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-bad-lighting/11-2.ppm",
+    "class": "black",
+    "note": "black; CNN said white."
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-bad-lighting/2-13.ppm",
+    "class": "white",
+    "note": "white; CNN said empty."
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-bad-lighting/12-15.ppm",
+    "class": "white",
+    "note": "white; CNN said empty."
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-9x9-complete/5-0.ppm",
+    "class": "white",
+    "note": "white; CNN said empty."
+  },
+
+  {
+    "crop": "tests/stone-disagreements/wood-9x9-complete/0-1.ppm",
+    "class": "white",
+    "note": "white; CNN said empty."
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-9x9-complete/4-1.ppm",
+    "class": "white",
+    "note": "white; CNN said empty."
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-9x9-complete/0-2.ppm",
+    "class": "white",
+    "note": "white; CNN said empty."
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-9x9-complete/3-2.ppm",
+    "class": "white",
+    "note": "white; CNN said empty."
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-9x9-complete/0-3.ppm",
+    "class": "white",
+    "note": "white; CNN said empty."
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-9x9-complete/0-4.ppm",
+    "class": "white",
+    "note": "white; CNN said empty."
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-9x9-complete/0-5.ppm",
+    "class": "white",
+    "note": "white; CNN said empty."
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-9x9-complete/4-6.ppm",
+    "class": "white",
+    "note": "white; CNN said empty."
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-9x9-complete/2-7.ppm",
+    "class": "white",
+    "note": "white; CNN said empty."
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-9x9-complete/3-7.ppm",
+    "class": "white",
+    "note": "white; CNN said empty."
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-9x9-complete/5-7.ppm",
+    "class": "white",
+    "note": "white; CNN said empty."
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-9x9-complete/1-8.ppm",
+    "class": "white",
+    "note": "white; CNN said empty."
   }
 ]
