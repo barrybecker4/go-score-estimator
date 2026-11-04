@@ -3,9 +3,14 @@ export function formatPoints(value: number): string {
 }
 
 export function outcomeText(winner: 'black' | 'white' | 'tie', margin: number): string {
-  if (winner === 'tie') return 'The game is a tie';
+  if (winner === 'tie') return 'Jigo';
   const name = winner === 'black' ? 'Black' : 'White';
   return `${name} wins by ${formatPoints(margin)}`;
+}
+
+export function rulesKomiLine(ruleset: 'japanese' | 'chinese', komi: number): string {
+  const rules = ruleset === 'japanese' ? 'Japanese territory' : 'Chinese area';
+  return `${rules} · komi ${formatPoints(komi)}`;
 }
 
 export function parseDecimal(value: string): number | null {

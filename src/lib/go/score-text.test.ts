@@ -7,9 +7,10 @@ describe('score text', () => {
     expect(formatPoints(6.5)).toBe('6.5');
   });
 
-  it('names the winner or a tie', () => {
-    expect(outcomeText('tie', 0)).toBe('The game is a tie');
+  it('names the winner or Jigo for a tie', () => {
+    expect(outcomeText('tie', 0)).toBe('Jigo');
     expect(outcomeText('black', 6.5)).toBe('Black wins by 6.5');
+    expect(outcomeText('white', 22.5)).toBe('White wins by 22.5');
   });
 
   it('rejects blank and non-numeric input', () => {

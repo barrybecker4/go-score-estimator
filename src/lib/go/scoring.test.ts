@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { createBoard, updateStone } from './board';
 import { removeDeadStones, scorePosition } from './scoring';
 import type { Board, BoardSize, Point, ScoreResult, Stone } from './types';
 
@@ -161,6 +162,36 @@ describe('scorePosition', () => {
       expect(result.whiteTerritory).not.toContainEqual(point);
       expect(result.neutral).not.toContainEqual(point);
     }
+  });
+
+  it('matches the screenshot Japanese totals (25/8 territory, 13/25 dead, komi 6.5)', () => {
+    const { board, deadPoints } = screenshotScoreFixture();
+    const japanese = scorePosition(board, {
+      ruleset: 'japanese',
+      komi: 6.5,
+      deadPoints,
+      captured: { black: 0, white: 0 }
+    });
+
+    expect(japanese.black.territory).toBe(25);
+    expect(japanese.white.territory).toBe(8);
+    expect(japanese.black.prisoners).toBe(25);
+    expect(japanese.white.prisoners).toBe(13);
+    expect(japanese.black.total).toBe(50);
+    expect(japanese.white.total).toBe(27.5);
+    expect(japanese.margin).toBe(22.5);
+    expect(japanese.winner).toBe('black');
+
+    const chinese = scorePosition(board, {
+      ruleset: 'chinese',
+      komi: 6.5,
+      deadPoints,
+      captured: { black: 0, white: 0 }
+    });
+    expect(chinese.black.total).toBe(chinese.black.stones + chinese.black.territory);
+    expect(chinese.white.total).toBe(chinese.white.stones + chinese.white.territory + 6.5);
+    expect(chinese.black.prisoners).toBe(0);
+    expect(chinese.white.prisoners).toBe(0);
   });
 
   it('puts removed dead points into the capturing player territory list', () => {
@@ -404,6 +435,49 @@ describe('scorePosition', () => {
     expect(result.blackTerritory).toContainEqual({ x: 1, y: 1 });
   });
 });
+
+/** 25 dead white in a black eye, 8 dead black in a white eye, 5 dead black in dame. */
+function screenshotScoreFixture(): { board: Board; deadPoints: Point[] } {
+  let board = createBoard(19);
+  const deadPoints: Point[] = [];
+
+  for (let y = 0; y < 19; y += 1) {
+    for (let x = 0; x < 19; x += 1) {
+      board = updateStone(board, { x, y }, 'black');
+    }
+  }
+
+  // 5×5 white stones → 25 black territory + 25 black prisoners after removal.
+  for (let y = 2; y <= 6; y += 1) {
+    for (let x = 2; x <= 6; x += 1) {
+      board = updateStone(board, { x, y }, 'white');
+      deadPoints.push({ x, y });
+    }
+  }
+
+  // White collar (10..15 × 10..13) with 2×4 dead black interior (11..14 × 11..12).
+  for (let y = 10; y <= 13; y += 1) {
+    for (let x = 10; x <= 15; x += 1) {
+      board = updateStone(board, { x, y }, 'white');
+    }
+  }
+  for (let y = 11; y <= 12; y += 1) {
+    for (let x = 11; x <= 14; x += 1) {
+      board = updateStone(board, { x, y }, 'black');
+      deadPoints.push({ x, y });
+    }
+  }
+
+  // 5 dead black between black (x=7) and white (x=9) → dame after removal.
+  for (let i = 0; i < 5; i += 1) {
+    const y = 2 + i;
+    board = updateStone(board, { x: 9, y }, 'white');
+    board = updateStone(board, { x: 8, y }, 'black');
+    deadPoints.push({ x: 8, y });
+  }
+
+  return { board, deadPoints };
+}
 
 function embed(diagram: string): Board {
   const pattern = diagram
