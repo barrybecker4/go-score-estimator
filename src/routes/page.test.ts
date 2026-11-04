@@ -79,12 +79,12 @@ describe('manual position editor', () => {
     render(Page);
     await openScore();
 
-    expect(screen.getByText(/White wins by 6\.5/)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /White wins by 6\.5/ })).toBeInTheDocument();
     expect(screen.getByText('Estimate')).toBeInTheDocument();
-    expect(screen.queryByText('The game is a tie')).not.toBeInTheDocument();
+    expect(screen.queryByText('Jigo')).not.toBeInTheDocument();
     expect(screen.getByRole('radio', { name: 'Japanese territory' })).toBeChecked();
-    expect(screen.getByLabelText('Captured black stones')).toBeInTheDocument();
-    expect(screen.getByText('Dead stones').parentElement).toHaveTextContent('0 black, 0 white');
+    expect(screen.getByLabelText('Increase black captured')).toBeInTheDocument();
+    expect(screen.getByText(/Dead stones removed before counting: 0 black, 0 white/)).toBeInTheDocument();
   });
 
   it('paints territory ownership on the score board', async () => {
@@ -122,10 +122,9 @@ describe('manual position editor', () => {
     }
 
     await fireEvent.click(screen.getByRole('button', { name: /See score/ }));
-    expect(
-      screen.getByRole('button', { name: 'Row 2, column 2: empty, black territory' })
-    ).toBeInTheDocument();
-    expect(screen.getByText('Territory').parentElement).toHaveTextContent(/black/);
+    expect(screen.getByRole('img', { name: /score view/i })).toBeInTheDocument();
+    expect(document.querySelector('.territory-black')).toBeTruthy();
+    expect(screen.getByText('Territory')).toBeInTheDocument();
   });
 
   it('recalculates when the rules or komi change', async () => {
@@ -133,17 +132,20 @@ describe('manual position editor', () => {
     await openScore();
 
     await fireEvent.click(screen.getByRole('radio', { name: 'Chinese area' }));
-    expect(screen.queryByLabelText('Captured black stones')).not.toBeInTheDocument();
-    expect(screen.getByText('Area')).toBeInTheDocument();
+    expect(screen.getByRole('row', { name: /Stones/ })).toBeInTheDocument();
+    expect(screen.queryByRole('row', { name: /Prisoners/ })).not.toBeInTheDocument();
 
     await fireEvent.click(screen.getByRole('radio', { name: 'Japanese territory' }));
-    await fireEvent.input(screen.getByLabelText('Komi'), { target: { value: '0.5' } });
-    expect(screen.getByText(/White wins by 0\.5/)).toBeInTheDocument();
+    // Komi 6.5 → 0.5 requires twelve −0.5 steps.
+    for (let i = 0; i < 12; i += 1) {
+      await fireEvent.click(screen.getByRole('button', { name: 'Decrease komi' }));
+    }
+    expect(screen.getByRole('heading', { name: /White wins by 0\.5/ })).toBeInTheDocument();
 
-    await fireEvent.input(screen.getByLabelText('Captured white stones'), {
-      target: { value: '3' }
-    });
-    expect(screen.getByText(/Black wins by 2\.5/)).toBeInTheDocument();
+    await fireEvent.click(screen.getByRole('button', { name: 'Increase white captured' }));
+    await fireEvent.click(screen.getByRole('button', { name: 'Increase white captured' }));
+    await fireEvent.click(screen.getByRole('button', { name: 'Increase white captured' }));
+    expect(screen.getByRole('heading', { name: /Black wins by 2\.5/ })).toBeInTheDocument();
   });
 
   it('enables photo buttons with the default board size', () => {
@@ -188,19 +190,17 @@ describe('manual position editor', () => {
     expect(screen.queryByLabelText(/Ambiguity/)).not.toBeInTheDocument();
 
     await fireEvent.click(screen.getByRole('button', { name: /See score/ }));
-    expect(screen.getByText(/White wins by 8\.5/)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /White wins by 8\.5/ })).toBeInTheDocument();
     expect(screen.getByText('Estimate')).toBeInTheDocument();
-    expect(screen.getByText('Dead stones').parentElement).toHaveTextContent('2 black, 0 white');
-
-    await fireEvent.click(screen.getByRole('button', { name: 'Row 1, column 1: black, dead' }));
-
     expect(
-      screen.getByRole('button', { name: 'Row 1, column 1: black, alive' })
+      screen.getByText(/Dead stones removed before counting: 2 black, 0 white/)
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole('button', { name: 'Row 1, column 2: black, alive' })
-    ).toBeInTheDocument();
-    expect(screen.getByText(/Black wins by 72\.5/)).toBeInTheDocument();
+
+    await fireEvent.click(screen.getByRole('button', { name: 'Review groups' }));
+    await fireEvent.click(screen.getByRole('radio', { name: 'All groups' }));
+    await fireEvent.click(screen.getByRole('radio', { name: 'Alive' }));
+    await fireEvent.click(screen.getByRole('button', { name: /See score/ }));
+    expect(screen.getByRole('heading', { name: /Black wins by 72\.5/ })).toBeInTheDocument();
   });
 
   it('keeps stones and group choices when moving backward', async () => {
@@ -291,9 +291,9 @@ describe('manual position editor', () => {
     await startOver();
     await fireEvent.click(screen.getByRole('button', { name: 'Clear position' }));
     await openScore();
-    expect(screen.getByRole('button', { name: 'Row 1, column 1: empty' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /White wins by 6\.5/ })).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: 'Japanese territory' })).toBeChecked();
-    expect(screen.getByText(/White wins by 6\.5/)).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: /score view/i })).toBeInTheDocument();
   });
 
   it('keeps the last selected size after start over', async () => {

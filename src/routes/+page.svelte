@@ -1,12 +1,10 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import AppShell from '#lib/components/AppShell.svelte';
-  import BoardEditor from '#lib/components/BoardEditor.svelte';
   import CaptureStep from '#lib/components/CaptureStep.svelte';
-  import GroupsStep from '#lib/components/GroupsStep.svelte';
-  import InstallBanner from '#lib/components/InstallBanner.svelte';
+  import GroupsStep from '#lib/components/GroupsStep.svelte';  import InstallBanner from '#lib/components/InstallBanner.svelte';
   import PhotoCapture from '#lib/components/PhotoCapture.svelte';
-  import ScorePanel from '#lib/components/ScorePanel.svelte';
+  import ScoreStep from '#lib/components/ScoreStep.svelte';
   import StonesStep from '#lib/components/StonesStep.svelte';
   import { isReadStonesDisabled } from '#lib/components/align-action';
   import { isDevToolsEnabled, previousStep, stepName, type StepId } from '#lib/components/steps';
@@ -92,7 +90,6 @@
     }
     return marks;
   });
-  const showBoard = $derived(step === 'score');
   const uncertain = $derived(
     uncertainPoints(confidence, new Set(manual), confidenceThreshold).map(
       (point) => `${point.x},${point.y}`
@@ -110,15 +107,7 @@
         })
       : null
   );
-  const territory = $derived.by(() => {
-    if (!scoreResult) return {};
-    const marks: Record<string, 'black' | 'white'> = {};
-    for (const point of scoreResult.blackTerritory) marks[`${point.x},${point.y}`] = 'black';
-    for (const point of scoreResult.whiteTerritory) marks[`${point.x},${point.y}`] = 'white';
-    return marks;
-  });
-
-  const showBottomBar = $derived(step !== 'capture' && step !== 'review');
+  const showBottomBar = $derived(step !== 'capture' && step !== 'review' && step !== 'score');
   const backStep = $derived.by((): StepId | null => {
     if (step === 'correct' && !hasPhoto) return 'capture';
     return previousStep(step);
@@ -134,6 +123,7 @@
   const groupsBackLabel = $derived(
     `Back to ${stepName(previousStep('review') ?? 'correct')}`
   );
+  const scoreBackLabel = $derived(`Back to ${stepName(previousStep('score') ?? 'review')}`);
 
   function markCompleted(...ids: StepId[]) {
     completedSteps = [...new Set([...completedSteps, ...ids])];
@@ -234,6 +224,11 @@
   function openScore() {
     markCompleted('review', 'score');
     step = 'score';
+  }
+
+  function openGroupsFromScore() {
+    step = 'review';
+    confirmReset = false;
   }
 
   function goBack() {
@@ -457,26 +452,20 @@
     />
   {/if}
 
-  {#if showBoard}
-    <BoardEditor
+  {#if step === 'score' && scoreResult}
+    <ScoreStep
       {board}
-      {uncertain}
-      {confidence}
+      result={scoreResult}
       {statuses}
-      territory={territory}
-      onchange={updateBoard}
-      onToggleChain={toggleGroup}
+      deadPoints={removedStones}
+      bind:ruleset
+      bind:komi
+      bind:capturedBlack
+      bind:capturedWhite
+      onBack={goBack}
+      onReviewGroups={openGroupsFromScore}
+      backLabel={scoreBackLabel}
     />
   {/if}
-
-  <ScorePanel
-    {board}
-    deadPoints={removedStones}
-    result={scoreResult}
-    bind:ruleset
-    bind:komi
-    bind:capturedBlack
-    bind:capturedWhite
-  />
 </AppShell>
 

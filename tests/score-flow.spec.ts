@@ -9,32 +9,31 @@ test('scores a manual board under both rules and downloads an SGF', async ({ pag
   await page.getByRole('button', { name: 'Row 1, column 2: empty' }).click();
   await page.getByRole('button', { name: 'Review groups' }).click();
 
-  const stone = page.getByRole('button', { name: /Row 1, column 1: black/ });
-  await expect
-    .poll(async () => stone.getAttribute('aria-label'), { timeout: 15000 })
-    .toMatch(/alive|dead|unsure/);
-
-  for (let attempt = 0; attempt < 3; attempt += 1) {
-    const label = (await stone.getAttribute('aria-label')) ?? '';
-    if (label.includes('dead')) break;
-    await stone.click();
+  await expect(page.getByRole('region', { name: 'Group review' })).toBeVisible({ timeout: 15000 });
+  await page.getByRole('radio', { name: 'All groups' }).click();
+  const dead = page.getByRole('radio', { name: 'Dead' });
+  await expect(dead).toBeVisible();
+  if ((await dead.getAttribute('aria-checked')) !== 'true') {
+    await dead.click();
   }
+  await expect(dead).toHaveAttribute('aria-checked', 'true');
 
-  await expect(stone).toHaveAttribute('aria-label', /dead/);
-  await page.getByRole('button', { name: 'See score' }).click();
+  await page.getByRole('button', { name: /See score/ }).click();
   await expect(page.getByRole('radio', { name: 'Japanese territory' })).toBeChecked();
-  await expect(page.getByText(/White wins by 8\.5/)).toBeVisible();
+  await expect(page.getByRole('heading', { name: /White wins by 8\.5/ })).toBeVisible();
   await expect(page.getByText('Estimate')).toBeVisible();
-  await expect(page.getByText(/a photo does not show them/)).toBeVisible();
+  await expect(page.getByText(/A photo can't show them/)).toBeVisible();
 
   await page.getByRole('radio', { name: 'Chinese area' }).click();
-  await expect(page.getByText(/White wins by 6\.5/)).toBeVisible();
-  await expect(page.getByLabel('Captured black stones')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: /White wins by 6\.5/ })).toBeVisible();
+  await expect(page.getByText('Stones')).toBeVisible();
 
   await page.getByRole('radio', { name: 'Japanese territory' }).click();
   await page.getByRole('button', { name: /Back to/ }).click();
-  await expect(stone).toHaveAttribute('aria-label', /dead/);
-  await page.getByRole('button', { name: 'See score' }).click();
+  await expect(page.getByRole('region', { name: 'Group review' })).toBeVisible();
+  await page.getByRole('radio', { name: 'All groups' }).click();
+  await expect(page.getByRole('radio', { name: 'Dead' })).toHaveAttribute('aria-checked', 'true');
+  await page.getByRole('button', { name: /See score/ }).click();
 
   const downloadPromise = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Save SGF' }).click();
