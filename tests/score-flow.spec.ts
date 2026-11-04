@@ -26,7 +26,7 @@ test('scores a manual board under both rules and downloads an SGF', async ({ pag
 
   await page.getByRole('radio', { name: 'Chinese area' }).click();
   await expect(page.getByRole('heading', { name: /White wins by 6\.5/ })).toBeVisible();
-  await expect(page.getByText('Stones')).toBeVisible();
+  await expect(page.getByRole('rowheader', { name: 'Stones' })).toBeVisible();
 
   await page.getByRole('radio', { name: 'Japanese territory' }).click();
   await page.getByRole('button', { name: /Back to/ }).click();

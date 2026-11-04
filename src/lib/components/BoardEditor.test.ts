@@ -119,45 +119,6 @@ it('shows recognition confidence on hover and in the accessible name', () => {
   );
 });
 
-it('toggles a chain from the board without changing the stone', async () => {
-  const board = updateStone(
-    updateStone(createBoard(9), { x: 0, y: 0 }, 'black'),
-    { x: 1, y: 0 },
-    'black'
-  );
-  const onchange = vi.fn();
-  const onToggleChain = vi.fn();
-  render(BoardEditor, {
-    board,
-    onchange,
-    onToggleChain,
-    statuses: { '0,0': 'alive', '1,0': 'alive' }
-  });
-
-  await fireEvent.click(screen.getByRole('button', { name: 'Row 1, column 1: black, alive' }));
-
-  expect(onToggleChain).toHaveBeenCalledWith({ x: 0, y: 0 });
-  expect(onchange).not.toHaveBeenCalled();
-  expect(screen.getByRole('button', { name: 'Row 1, column 2: black, alive' })).toBeInTheDocument();
-});
-
-it('ignores empty intersections while group toggle mode is active', async () => {
-  const board = updateStone(createBoard(9), { x: 0, y: 0 }, 'black');
-  const onchange = vi.fn();
-  const onToggleChain = vi.fn();
-  render(BoardEditor, {
-    board,
-    onchange,
-    onToggleChain,
-    statuses: { '0,0': 'alive' }
-  });
-
-  await fireEvent.click(screen.getByRole('button', { name: 'Row 1, column 2: empty' }));
-
-  expect(onchange).not.toHaveBeenCalled();
-  expect(onToggleChain).not.toHaveBeenCalled();
-});
-
 it('marks an unsure group and says how it is counted', () => {
   const board = updateStone(
     updateStone(createBoard(9), { x: 0, y: 0 }, 'black'),

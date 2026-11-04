@@ -265,7 +265,7 @@
   }
 
   .size-card.selected .size-desc {
-    color: #eadbc3;
+    color: var(--on-primary-muted);
   }
 
   .photo-actions {

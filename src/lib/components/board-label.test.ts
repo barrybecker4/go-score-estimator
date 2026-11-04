@@ -33,12 +33,4 @@ describe('intersectionLabel', () => {
     );
   });
 
-  it('includes inferred territory ownership', () => {
-    expect(intersectionLabel(0, 0, null, { territory: 'black' })).toBe(
-      'Row 1, column 1: empty, black territory'
-    );
-    expect(intersectionLabel(1, 1, 'white', { territory: 'black', status: 'dead' })).toBe(
-      'Row 2, column 2: white, dead, black territory'
-    );
-  });
 });

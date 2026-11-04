@@ -11,9 +11,27 @@
   --step-done: #8a6a3e;
   --step-todo: #e2d8c6;
   --check: #5b3fa8;
+  --check-wash: #f1ecfa;
+  --check-halo: rgba(91, 63, 168, 0.25);
   --handle: #2f6fdb;
   --wood: #d2a55b;
   --grid: #3a2a12;
+
+  --stone-black: #1a1612;
+  --stone-black-hi: #58544c;
+  --stone-black-lo: #151311;
+  --stone-white: #ffffff;
+  --stone-white-lo: #e5e0d4;
+  --stone-ring: #b3a995;
+  --shadow-flood: #000000;
+
+  --territory-black: rgba(28, 20, 12, 0.294);
+  --territory-white: rgba(255, 255, 255, 0.385);
+  --score-bar-black: #1c1814;
+  --on-black: #f7f2ea;
+  --on-primary-muted: #eadbc3;
+  --focus-wash: rgba(255, 255, 255, 0.35);
+  --inset-line: rgba(0, 0, 0, 0.08);
 
   --radius-button: 14px;
   --radius-card: 16px;

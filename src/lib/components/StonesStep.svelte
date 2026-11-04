@@ -372,7 +372,7 @@
   .tool-seg.selected,
   .view-seg.selected {
     background: var(--surface);
-    box-shadow: 0 1px 2px rgb(49 31 12 / 12%);
+    box-shadow: 0 1px 2px color-mix(in srgb, var(--ink) 12%, transparent);
   }
 
   .view-seg:disabled {
@@ -387,12 +387,12 @@
   }
 
   .stone-dot.black {
-    background: #1a1612;
+    background: var(--stone-black);
   }
 
   .stone-dot.white {
-    background: #fff;
-    border: 1px solid #b3a995;
+    background: var(--stone-white);
+    border: 1px solid var(--stone-ring);
   }
 
   .icon-btn {

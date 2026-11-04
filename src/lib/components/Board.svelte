@@ -120,18 +120,30 @@
 >
   <defs>
     <radialGradient id="board-stone-black" cx="35%" cy="30%" r="75%">
-      <stop offset="0%" stop-color="#58544c" />
-      <stop offset="100%" stop-color="#151311" />
+      <stop offset="0%" stop-color="var(--stone-black-hi)" />
+      <stop offset="100%" stop-color="var(--stone-black-lo)" />
     </radialGradient>
     <radialGradient id="board-stone-white" cx="35%" cy="30%" r="75%">
-      <stop offset="0%" stop-color="#ffffff" />
-      <stop offset="100%" stop-color="#e5e0d4" />
+      <stop offset="0%" stop-color="var(--stone-white)" />
+      <stop offset="100%" stop-color="var(--stone-white-lo)" />
     </radialGradient>
     <filter id="board-stone-shadow" x="-30%" y="-30%" width="160%" height="160%">
-      <feDropShadow dx="0" dy="1.5" stdDeviation="1.5" flood-color="#000000" flood-opacity="0.35" />
+      <feDropShadow
+        dx="0"
+        dy="1.5"
+        stdDeviation="1.5"
+        flood-color="var(--shadow-flood)"
+        flood-opacity="0.35"
+      />
     </filter>
     <filter id="board-wood-shadow" x="-5%" y="-5%" width="110%" height="110%">
-      <feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#000000" flood-opacity="0.3" />
+      <feDropShadow
+        dx="0"
+        dy="2"
+        stdDeviation="2"
+        flood-color="var(--shadow-flood)"
+        flood-opacity="0.3"
+      />
     </filter>
     <filter id="board-halo-blur" x="-50%" y="-50%" width="200%" height="200%">
       <feGaussianBlur stdDeviation="3" />
@@ -219,7 +231,7 @@
         cx={c.cx}
         cy={c.cy}
         r={r + 4}
-        fill="rgba(91,63,168,0.25)"
+        fill="var(--check-halo)"
         filter="url(#board-halo-blur)"
       />
       <circle
@@ -281,16 +293,16 @@
   }
 
   .territory-black {
-    fill: rgba(28, 20, 12, 0.294);
+    fill: var(--territory-black);
   }
 
   .territory-white {
-    fill: rgba(255, 255, 255, 0.385);
+    fill: var(--territory-white);
   }
 
   .stone-ring {
     fill: none;
-    stroke: #b3a995;
+    stroke: var(--stone-ring);
     stroke-width: 1;
     pointer-events: none;
   }

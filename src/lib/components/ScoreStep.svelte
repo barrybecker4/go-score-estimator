@@ -389,19 +389,19 @@
   }
 
   .legend-terr.black {
-    background: rgba(28, 20, 12, 0.294);
+    background: var(--territory-black);
   }
 
   .legend-terr.white {
-    background: rgba(255, 255, 255, 0.385);
-    box-shadow: inset 0 0 0 1px rgb(0 0 0 / 8%);
+    background: var(--territory-white);
+    box-shadow: inset 0 0 0 1px var(--inset-line);
   }
 
   .legend-dead {
     width: 12px;
     height: 12px;
     border-radius: 50%;
-    background: #1a1612;
+    background: var(--stone-black);
     opacity: 0.38;
   }
 
@@ -462,8 +462,8 @@
   }
 
   .bar-black {
-    background: #1c1814;
-    color: #f7f2ea;
+    background: var(--score-bar-black);
+    color: var(--on-black);
   }
 
   .bar-white {
@@ -560,7 +560,7 @@
 
   .rules-seg.selected {
     background: var(--surface);
-    box-shadow: 0 1px 2px rgb(49 31 12 / 12%);
+    box-shadow: 0 1px 2px color-mix(in srgb, var(--ink) 12%, transparent);
   }
 
   .steppers {

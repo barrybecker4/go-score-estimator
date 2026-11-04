@@ -14,22 +14,6 @@ export function parsePointKey(key: string): Point | null {
   return { x: Number(match[1]), y: Number(match[2]) };
 }
 
-export function territoryLists(
-  territory: Readonly<Record<string, 'black' | 'white'>>
-): { black: Point[]; white: Point[] } {
-  const black: Point[] = [];
-  const white: Point[] = [];
-  for (const [key, owner] of Object.entries(territory)) {
-    const point = parsePointKey(key);
-    if (!point) continue;
-    if (owner === 'black') black.push(point);
-    else white.push(point);
-  }
-  black.sort((a, b) => a.y - b.y || a.x - b.x);
-  white.sort((a, b) => a.y - b.y || a.x - b.x);
-  return { black, white };
-}
-
 export function groupsFromStatuses(
   board: Board,
   statuses: Readonly<Record<string, GroupMark>>

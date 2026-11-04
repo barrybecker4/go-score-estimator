@@ -4,7 +4,7 @@
   import type { Board, GroupMark, Point, Stone } from '#lib/go/types';
   import BoardView from './Board.svelte';
   import { DEFAULT_LOGICAL_SIZE, cellSize, hitRadius, pointToPixel } from './board-geometry';
-  import { groupsFromStatuses, parsePointKey, territoryLists } from './board-groups';
+  import { groupsFromStatuses, parsePointKey } from './board-groups';
   import { arrowDelta } from './arrow-delta';
   import { confidenceLabel, intersectionLabel } from './board-label';
   import { applyStoneTool, type StoneTool } from './stone-tool';
@@ -14,27 +14,23 @@
     uncertain = [],
     confidence = [],
     statuses = {},
-    territory = {},
     tool = undefined,
     selectedPoint: selectedPointProp = undefined,
     photoUrl = null,
     photoOpacity = 0.5,
     showStones = true,
-    onchange = () => {},
-    onToggleChain
+    onchange = () => {}
   }: {
     readonly board: Board;
     uncertain?: readonly string[];
     confidence?: readonly (readonly number[])[];
     statuses?: Readonly<Record<string, GroupMark>>;
-    territory?: Readonly<Record<string, 'black' | 'white'>>;
     tool?: StoneTool;
     selectedPoint?: Point | null;
     photoUrl?: string | null;
     photoOpacity?: number;
     showStones?: boolean;
     onchange?: (board: Board) => void;
-    onToggleChain?: (point: Point) => void;
   } = $props();
 
   const s = DEFAULT_LOGICAL_SIZE;
@@ -47,9 +43,6 @@
   });
 
   const uncertainKeys = $derived(new Set(uncertain));
-  const mode = $derived(
-    Object.keys(territory).length > 0 ? 'score' : onToggleChain ? 'groups' : 'stones'
-  );
   const groups = $derived(groupsFromStatuses(board, statuses));
   const lowConfidencePoints = $derived(
     uncertain.flatMap((key) => {
@@ -58,20 +51,16 @@
     })
   );
   const selectedPoint = $derived.by(() => {
-    if (mode !== 'stones') return null;
     if (selectedPointProp !== undefined) return selectedPointProp;
     return { x: activeX, y: activeY };
   });
-  const territoryProp = $derived(territoryLists(territory));
   const hitR = $derived(hitRadius(cellSize(s, board.size), board.size));
   const confidenceAt = (x: number, y: number) => confidence[y]?.[x];
-  const territoryAt = (x: number, y: number) => territory[`${x},${y}`];
   const labelFor = (x: number, y: number, stone: Stone) =>
     intersectionLabel(x, y, stone, {
       review: uncertainKeys.has(`${x},${y}`),
       status: statuses[`${x},${y}`],
-      confidence: confidenceAt(x, y),
-      territory: territoryAt(x, y)
+      confidence: confidenceAt(x, y)
     });
   const hoverTitle = (x: number, y: number) => {
     const value = confidenceAt(x, y);
@@ -80,10 +69,6 @@
   };
 
   function activate(point: Point) {
-    if (onToggleChain) {
-      if (board.intersections[point.y][point.x]) onToggleChain(point);
-      return;
-    }
     if (tool) {
       const next = applyStoneTool(board, point, tool);
       if (next) onchange(next);
@@ -129,11 +114,10 @@
   <BoardView
     boardSize={board.size}
     stones={board.intersections}
-    {mode}
+    mode="stones"
     {groups}
     {lowConfidencePoints}
     {selectedPoint}
-    territory={territoryProp}
     size={s}
     {photoUrl}
     {photoOpacity}
@@ -170,7 +154,7 @@
     width: 100%;
     overflow: hidden;
     border-radius: var(--radius-card);
-    box-shadow: 0 0.2rem 0.8rem rgb(49 31 12 / 20%);
+    box-shadow: 0 0.2rem 0.8rem color-mix(in srgb, var(--ink) 20%, transparent);
   }
 
   .board-viewport :global(svg.board) {
@@ -200,7 +184,7 @@
   }
 
   .board-a11y [role='button']:focus .tap-target {
-    fill: rgb(255 255 255 / 35%);
+    fill: var(--focus-wash);
     stroke: var(--handle);
     stroke-width: 6;
   }

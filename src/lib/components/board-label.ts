@@ -13,7 +13,6 @@ export function intersectionLabel(
     review?: boolean;
     status?: GroupMark;
     confidence?: number;
-    territory?: 'black' | 'white';
   }
 ): string {
   const confidence =
@@ -31,6 +30,5 @@ export function intersectionLabel(
             : options.status === 'ambiguous'
               ? ', unsure'
               : '';
-  const territory = options.territory ? `, ${options.territory} territory` : '';
-  return `Row ${y + 1}, column ${x + 1}: ${stone ?? 'empty'}${confidence}${review}${decision}${territory}`;
+  return `Row ${y + 1}, column ${x + 1}: ${stone ?? 'empty'}${confidence}${review}${decision}`;
 }

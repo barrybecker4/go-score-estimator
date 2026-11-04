@@ -98,7 +98,7 @@
     border: 1px solid var(--line);
     border-radius: var(--radius-card);
     background: var(--surface);
-    box-shadow: 0 8px 24px rgb(35 28 16 / 12%);
+    box-shadow: 0 8px 24px color-mix(in srgb, var(--ink) 12%, transparent);
   }
 
   .panel button {

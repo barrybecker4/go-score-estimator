@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createBoard, updateStone } from '#lib/go/board';
-import { groupsFromStatuses, parsePointKey, territoryLists } from './board-groups';
+import { groupsFromStatuses, parsePointKey } from './board-groups';
 
 describe('groupsFromStatuses', () => {
   it('builds one group per orthogonal chain with stable id', () => {
@@ -57,15 +57,8 @@ describe('groupsFromStatuses', () => {
 });
 
 describe('helpers', () => {
-  it('parses point keys and splits territory lists', () => {
+  it('parses point keys', () => {
     expect(parsePointKey('3,4')).toEqual({ x: 3, y: 4 });
     expect(parsePointKey('bad')).toBeNull();
-    expect(territoryLists({ '0,0': 'black', '1,2': 'white', '2,2': 'black' })).toEqual({
-      black: [
-        { x: 0, y: 0 },
-        { x: 2, y: 2 }
-      ],
-      white: [{ x: 1, y: 2 }]
-    });
   });
 });
