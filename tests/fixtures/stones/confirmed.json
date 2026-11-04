@@ -2117,7 +2117,7 @@
   {
     "crop": "tests/stone-disagreements/card-19x19-earlygame/17-10.ppm",
     "class": "empty",
-    "note": "empty corner intersection; CNN said white"
+    "note": "empty; CNN said white"
   },
   {
     "crop": "tests/stone-disagreements/card-9x9-complete-a/0-0.ppm",
@@ -2776,6 +2776,186 @@
   },
   {
     "crop": "tests/stone-disagreements/paper-19x19-partial-late/5-17.ppm",
+    "class": "white",
+    "note": "white; CNN said empty."
+  },
+  {
+    "crop": "tests/stone-disagreements/card-19x19-earlygame/18-10.ppm",
+    "class": "empty",
+    "note": "empty edge intersection; CNN said white."
+  },
+  {
+    "crop": "tests/stone-disagreements/card-19x19-earlygame/18-11.ppm",
+    "class": "empty",
+    "note": "empty edge intersection; CNN said white."
+  },
+  {
+    "crop": "tests/stone-disagreements/card-19x19-lategame/16-0.ppm",
+    "class": "empty",
+    "note": "empty edge intersection; CNN said white."
+  },
+  {
+    "crop": "tests/stone-disagreements/card-19x19-lategame/18-5.ppm",
+    "class": "empty",
+    "note": "empty edge intersection; CNN said white."
+  },
+  {
+    "crop": "tests/stone-disagreements/card-9x9-partial-diagonal/5-0.ppm",
+    "class": "white",
+    "note": "white; CNN said empty."
+  },
+  {
+    "crop": "tests/stone-disagreements/card-9x9-partial-diagonal/8-0.ppm",
+    "class": "empty",
+    "note": "empty; CNN said white."
+  },
+  {
+    "crop": "tests/stone-disagreements/card-9x9-partial-rows/6-0.ppm",
+    "class": "empty",
+    "note": "empty edge intersection; CNN said white."
+  },
+  {
+    "crop": "tests/stone-disagreements/card-9x9-partial-rows/6-3.ppm",
+    "class": "empty",
+    "note": "empty edge intersection; CNN said white."
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-13x13-early-game/8-7.ppm",
+    "class": "white",
+    "note": "white; CNN said empty."
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-almost-complete-newbie/4-4.ppm",
+    "class": "white",
+    "note": "white; CNN said empty."
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-almost-complete-newbie/8-4.ppm",
+    "class": "empty",
+    "note": "empty; CNN said black."
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-almost-complete-newbie/17-9.ppm",
+    "class": "white",
+    "note": "white; CNN said empty."
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-almost-complete-newbie/18-12.ppm",
+    "class": "white",
+    "note": "white; CNN said empty."
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-angle-lighting/11-13.ppm",
+    "class": "empty",
+    "note": "empty; CNN said white."
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-angle-lighting/11-14.ppm",
+    "class": "empty",
+    "note": "empty; CNN said white."
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-bad-lighting/15-0.ppm",
+    "class": "empty",
+    "note": "empty; CNN said white."
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-bad-lighting/17-0.ppm",
+    "class": "empty",
+    "note": "empty; CNN said white."
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-bad-lighting/18-0.ppm",
+    "class": "empty",
+    "note": "empty corner; CNN said white."
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-bad-lighting/17-2.ppm",
+    "class": "empty",
+    "note": "empty; CNN said white."
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-bad-lighting/18-6.ppm",
+    "class": "black",
+    "note": "black; CNN said empty."
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-small-shutterstock/18-1.ppm",
+    "class": "empty",
+    "note": "empty; CNN said white."
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-small-shutterstock/0-18.ppm",
+    "class": "empty",
+    "note": "empty; CNN said white."
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-complete-small-shutterstock/16-18.ppm",
+    "class": "empty",
+    "note": "empty; CNN said white."
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-counting-uclib-glare/0-8.ppm",
+    "class": "black",
+    "note": "black; CNN said empty."
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-earlygame-jaiying/3-0.ppm",
+    "class": "empty",
+    "note": "empty; CNN said white."
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-earlygame-jaiying/2-1.ppm",
+    "class": "white",
+    "note": "white; CNN said empty."
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-earlygame-jaiying/3-1.ppm",
+    "class": "white",
+    "note": "white; CNN said empty."
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-lategame-handmade/7-0.ppm",
+    "class": "empty",
+    "note": "empty; CNN said white."
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-lategame-handmade/7-1.ppm",
+    "class": "empty",
+    "note": "empty; CNN said white."
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-lategame-handmade/18-12.ppm",
+    "class": "empty",
+    "note": "empty; CNN said white."
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-19x19-lategame-handmade/18-17.ppm",
+    "class": "empty",
+    "note": "empty; CNN said white."
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-9x9-complete/4-0.ppm",
+    "class": "white",
+    "note": "white; CNN said empty."
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-9x9-complete/2-3.ppm",
+    "class": "white",
+    "note": "white; CNN said empty."
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-9x9-complete/1-4.ppm",
+    "class": "white",
+    "note": "white; CNN said empty."
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-9x9-complete/0-8.ppm",
+    "class": "white",
+    "note": "white; CNN said empty."
+  },
+  {
+    "crop": "tests/stone-disagreements/wood-9x9-complete/4-8.ppm",
     "class": "white",
     "note": "white; CNN said empty."
   }
