@@ -6,7 +6,8 @@
     primaryDisabled = false,
     primaryBusy = false,
     onPrimary,
-    showArrow = true
+    showArrow = true,
+    showDownloadIcon = false
   }: {
     backLabel: string;
     onBack: () => void;
@@ -15,6 +16,7 @@
     primaryBusy?: boolean;
     onPrimary?: () => void;
     showArrow?: boolean;
+    showDownloadIcon?: boolean;
   } = $props();
 
   const shownLabel = $derived(primaryBusy ? 'Reading…' : primaryLabel);
@@ -43,7 +45,18 @@
       onclick={() => onPrimary?.()}
     >
       <span>{shownLabel}</span>
-      {#if showArrow && !primaryBusy}
+      {#if showDownloadIcon && !primaryBusy}
+        <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+          <path
+            d="M9 3.5v8M5.5 8.5 9 12l3.5-3.5M4 14.5h10"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
+      {:else if showArrow && !primaryBusy}
         <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
           <path
             d="M6.5 4.5 12 9l-5.5 4.5"
