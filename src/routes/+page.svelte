@@ -3,14 +3,15 @@
   import AppShell from '#lib/components/AppShell.svelte';
   import BoardEditor from '#lib/components/BoardEditor.svelte';
   import CaptureStep from '#lib/components/CaptureStep.svelte';
+  import GroupsStep from '#lib/components/GroupsStep.svelte';
   import InstallBanner from '#lib/components/InstallBanner.svelte';
   import PhotoCapture from '#lib/components/PhotoCapture.svelte';
   import ScorePanel from '#lib/components/ScorePanel.svelte';
   import StonesStep from '#lib/components/StonesStep.svelte';
   import { isReadStonesDisabled } from '#lib/components/align-action';
-  import { isDevToolsEnabled, previousStep, type StepId } from '#lib/components/steps';
+  import { isDevToolsEnabled, previousStep, stepName, type StepId } from '#lib/components/steps';
   import { assessChains } from '#lib/go/assess';
-  import { readAmbiguityStrictness, writeAmbiguityStrictness } from '#lib/go/ambiguity-threshold';
+  import { readAmbiguityStrictness } from '#lib/go/ambiguity-threshold';
   import { createBoard, selectBoardSize } from '#lib/go/board';
   import {
     chainKey,
@@ -82,7 +83,6 @@
       : null
   );
   const decisions = $derived(chains ? decisionsWithOverrides(chains, overrides) : []);
-  const unsureCount = $derived(decisions.filter((chain) => chain.status === 'ambiguous').length);
   const removedStones = $derived(deadPoints(decisions));
   const statuses = $derived.by(() => {
     const marks: Record<string, GroupMark> = {};
@@ -92,16 +92,13 @@
     }
     return marks;
   });
-  const markingGroups = $derived(ownership !== null && (step === 'review' || step === 'score'));
-  const showBoard = $derived(step === 'review' || step === 'score');
+  const showBoard = $derived(step === 'score');
   const uncertain = $derived(
     uncertainPoints(confidence, new Set(manual), confidenceThreshold).map(
       (point) => `${point.x},${point.y}`
     )
   );
   const confidencePercent = $derived(Math.round(confidenceThreshold * 100));
-  const ambiguityPercent = $derived(Math.round(ambiguityStrictness * 100));
-  const showAmbiguity = $derived(markingGroups);
   const scoreResult = $derived(
     step === 'score'
       ? scorePosition(board, {
@@ -121,7 +118,7 @@
     return marks;
   });
 
-  const showBottomBar = $derived(step !== 'capture');
+  const showBottomBar = $derived(step !== 'capture' && step !== 'review');
   const backStep = $derived.by((): StepId | null => {
     if (step === 'correct' && !hasPhoto) return 'capture';
     return previousStep(step);
@@ -129,11 +126,13 @@
   const primaryLabel = $derived.by(() => {
     if (step === 'align') return confidence.length > 0 ? 'Re-read stones' : 'Read stones';
     if (step === 'correct') return 'Review groups';
-    if (step === 'review') return 'See score';
     return null;
   });
   const primaryDisabled = $derived(
     step === 'align' ? isReadStonesDisabled({ busy: alignBusy, photoReady: hasPhoto }) : false
+  );
+  const groupsBackLabel = $derived(
+    `Back to ${stepName(previousStep('review') ?? 'correct')}`
   );
 
   function markCompleted(...ids: StepId[]) {
@@ -191,12 +190,6 @@
     const next = Math.min(1, Math.max(0, percent / 100));
     confidenceThreshold = next;
     writeConfidenceThreshold(next);
-  }
-
-  function setAmbiguityStrictness(percent: number) {
-    const next = Math.min(1, Math.max(0, percent / 100));
-    ambiguityStrictness = next;
-    writeAmbiguityStrictness(next);
   }
 
   function photoChanged(loaded: boolean, previewUrl = '') {
@@ -368,7 +361,6 @@
   function handlePrimary() {
     if (step === 'align') void runReadStones();
     else if (step === 'correct') openReview();
-    else if (step === 'review') openScore();
   }
 
   function handleSaveCorners() {
@@ -434,48 +426,6 @@
     onCornersChange={cornersEdited}
   />
 
-  {#if analysisMessage && (step === 'review' || step === 'score')}
-    <p
-      class="review-note"
-      class:quiet={analysisMessage === 'Group reading finished.'}
-      role="status"
-      aria-busy={analysisMessage.startsWith('Checking')}
-    >
-      {analysisMessage}
-    </p>
-  {/if}
-
-  {#if markingGroups}
-    <p class="review-note">
-      Purple dashed rings are groups the reader was unsure about. The score uses the best guess for
-      each one. Use the slider to show fewer or more unsure groups — all the way left accepts every
-      best guess. Tap any stone in a purple group to flip the whole group between alive and dead.
-      Groups counted as dead look faded.
-    </p>
-  {/if}
-
-  {#if showAmbiguity}
-    <div class="threshold">
-      <label for="ambiguity-threshold">
-        Ambiguity {ambiguityPercent}%
-        {#if unsureCount > 0}
-          · {unsureCount} unsure
-        {:else}
-          · accepting best guesses
-        {/if}
-      </label>
-      <input
-        id="ambiguity-threshold"
-        type="range"
-        min="0"
-        max="100"
-        step="1"
-        value={ambiguityPercent}
-        oninput={(event) => setAmbiguityStrictness(Number(event.currentTarget.value))}
-      />
-    </div>
-  {/if}
-
   {#if step === 'correct'}
     <StonesStep
       {board}
@@ -494,15 +444,28 @@
     />
   {/if}
 
+  {#if step === 'review'}
+    <GroupsStep
+      {board}
+      {statuses}
+      analysisReady={ownership !== null}
+      {analysisMessage}
+      onToggleGroup={toggleGroup}
+      onBack={goBack}
+      onSeeScore={openScore}
+      backLabel={groupsBackLabel}
+    />
+  {/if}
+
   {#if showBoard}
     <BoardEditor
       {board}
       {uncertain}
       {confidence}
       {statuses}
-      territory={step === 'score' ? territory : {}}
+      territory={territory}
       onchange={updateBoard}
-      onToggleChain={step === 'review' || step === 'score' ? toggleGroup : undefined}
+      onToggleChain={toggleGroup}
     />
   {/if}
 
@@ -517,42 +480,3 @@
   />
 </AppShell>
 
-<style>
-  .review-note {
-    margin: 0.65rem 0 0;
-    color: var(--muted);
-    line-height: 1.5;
-  }
-
-  .threshold {
-    display: grid;
-    gap: 0.35rem;
-    max-width: 34rem;
-    margin: 0.65rem 0 0;
-  }
-
-  .threshold label {
-    color: var(--muted);
-    font-size: 0.9rem;
-    font-weight: 650;
-    line-height: 1.4;
-  }
-
-  .threshold input[type='range'] {
-    width: 100%;
-    margin: 0;
-    accent-color: var(--primary);
-  }
-
-  .quiet {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    margin: -1px;
-    padding: 0;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-    border: 0;
-  }
-</style>

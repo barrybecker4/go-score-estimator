@@ -108,18 +108,20 @@ describe('manual position editor', () => {
     }
 
     await fireEvent.click(screen.getByRole('button', { name: 'Review groups' }));
-    for (const [x, y] of surround) {
-      const label = `Row ${y + 1}, column ${x + 1}: black`;
-      const button = screen
-        .getAllByRole('button')
-        .find((node) => node.getAttribute('aria-label')?.startsWith(label));
-      expect(button).toBeTruthy();
-      if (button?.getAttribute('aria-label')?.includes('dead')) {
-        await fireEvent.click(button);
-      }
+    expect(await screen.findByRole('region', { name: 'Group review' })).toBeInTheDocument();
+    await fireEvent.click(screen.getByRole('radio', { name: 'All groups' }));
+    for (const dead of screen.getAllByRole('radio', { name: 'Dead' })) {
+      if (dead.getAttribute('aria-checked') !== 'true') continue;
+      const track = dead.closest('[role="radiogroup"]');
+      const aliveBtn = track
+        ? Array.from(track.querySelectorAll('[role="radio"]')).find(
+            (el) => el.textContent?.trim() === 'Alive'
+          )
+        : null;
+      if (aliveBtn) await fireEvent.click(aliveBtn);
     }
 
-    await fireEvent.click(screen.getByRole('button', { name: 'See score' }));
+    await fireEvent.click(screen.getByRole('button', { name: /See score/ }));
     expect(
       screen.getByRole('button', { name: 'Row 2, column 2: empty, black territory' })
     ).toBeInTheDocument();
@@ -179,15 +181,13 @@ describe('manual position editor', () => {
     await fireEvent.click(screen.getByRole('button', { name: 'Row 1, column 2: empty' }));
     await fireEvent.click(screen.getByRole('button', { name: 'Review groups' }));
 
-    expect(
-      await screen.findByRole('button', { name: 'Row 1, column 1: black, dead' })
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole('button', { name: 'Row 1, column 2: black, dead' })
-    ).toBeInTheDocument();
-    expect(screen.queryByRole('region', { name: 'Group review' })).not.toBeInTheDocument();
+    expect(await screen.findByRole('region', { name: 'Group review' })).toBeInTheDocument();
+    await fireEvent.click(screen.getByRole('radio', { name: 'All groups' }));
+    expect(screen.getByText(/Black · 2 stones/)).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Dead' })).toBeChecked();
+    expect(screen.queryByLabelText(/Ambiguity/)).not.toBeInTheDocument();
 
-    await fireEvent.click(screen.getByRole('button', { name: 'See score' }));
+    await fireEvent.click(screen.getByRole('button', { name: /See score/ }));
     expect(screen.getByText(/White wins by 8\.5/)).toBeInTheDocument();
     expect(screen.getByText('Estimate')).toBeInTheDocument();
     expect(screen.getByText('Dead stones').parentElement).toHaveTextContent('2 black, 0 white');
@@ -208,22 +208,22 @@ describe('manual position editor', () => {
     await placeStones();
     await fireEvent.click(screen.getByRole('button', { name: 'Row 1, column 1: empty' }));
     await fireEvent.click(screen.getByRole('button', { name: 'Review groups' }));
-    expect(
-      await screen.findByRole('button', { name: 'Row 1, column 1: black, dead' })
-    ).toBeInTheDocument();
+    expect(await screen.findByRole('region', { name: 'Group review' })).toBeInTheDocument();
+    await fireEvent.click(screen.getByRole('radio', { name: 'All groups' }));
+    expect(screen.getByRole('radio', { name: 'Dead' })).toBeChecked();
 
-    await fireEvent.click(screen.getByRole('button', { name: 'See score' }));
+    await fireEvent.click(screen.getByRole('button', { name: /See score/ }));
     expect(screen.getByText(/White wins by 7\.5/)).toBeInTheDocument();
     expect(screen.getByText('Estimate')).toBeInTheDocument();
 
     await goBack();
-    expect(
-      screen.getByRole('button', { name: 'Row 1, column 1: black, dead' })
-    ).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Group review' })).toBeInTheDocument();
+    await fireEvent.click(screen.getByRole('radio', { name: 'All groups' }));
+    expect(screen.getByRole('radio', { name: 'Dead' })).toBeChecked();
 
     await goBack();
     expect(
-      screen.getByRole('button', { name: 'Row 1, column 1: black, dead' })
+      screen.getByRole('button', { name: /Row 1, column 1: black/ })
     ).toBeInTheDocument();
 
     await goBack();
@@ -231,7 +231,7 @@ describe('manual position editor', () => {
 
     await placeStones();
     expect(
-      screen.getByRole('button', { name: 'Row 1, column 1: black, dead' })
+      screen.getByRole('button', { name: /Row 1, column 1: black/ })
     ).toBeInTheDocument();
   });
 
@@ -240,20 +240,19 @@ describe('manual position editor', () => {
     await placeStones();
     await fireEvent.click(screen.getByRole('button', { name: 'Row 1, column 1: empty' }));
     await fireEvent.click(screen.getByRole('button', { name: 'Review groups' }));
-    expect(
-      await screen.findByRole('button', { name: 'Row 1, column 1: black, dead' })
-    ).toBeInTheDocument();
+    expect(await screen.findByRole('region', { name: 'Group review' })).toBeInTheDocument();
 
-    await fireEvent.click(screen.getByRole('button', { name: 'Row 1, column 2: empty' }));
+    const hit = document.querySelector('[data-hit="1,0"]');
+    expect(hit).toBeTruthy();
+    await fireEvent.click(hit!);
 
-    expect(screen.getByRole('button', { name: 'Row 1, column 2: empty' })).toBeInTheDocument();
-    expect(
-      screen.getByRole('button', { name: 'Row 1, column 1: black, dead' })
-    ).toBeInTheDocument();
-    expect(screen.getByLabelText(/Ambiguity/)).toBeInTheDocument();
+    await fireEvent.click(screen.getByRole('radio', { name: 'All groups' }));
+    expect(screen.getByText(/Black · 1 stone/)).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Dead' })).toBeChecked();
+    expect(screen.queryByLabelText(/Ambiguity/)).not.toBeInTheDocument();
   });
 
-  it('reclassifies groups when the ambiguity slider moves', async () => {
+  it('keeps Unsure/All filter and has no ambiguity slider', async () => {
     vi.mocked(readOwnership).mockImplementation(async (signboard) =>
       signboard.map((row) => row.map((value) => (value === 0 ? 0 : value * 0.5)))
     );
@@ -263,26 +262,15 @@ describe('manual position editor', () => {
     await fireEvent.click(screen.getByRole('button', { name: 'Row 1, column 1: empty' }));
     await fireEvent.click(screen.getByRole('button', { name: 'Review groups' }));
 
-    expect(
-      await screen.findByRole('button', { name: 'Row 1, column 1: black, alive' })
-    ).toBeInTheDocument();
-    expect(screen.getByLabelText(/Ambiguity 55%/)).toBeInTheDocument();
+    expect(await screen.findByRole('region', { name: 'Group review' })).toBeInTheDocument();
+    expect(screen.queryByRole('slider')).not.toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Unsure' })).toBeChecked();
+    // Default strictness treats 0.5 ownership as a sure alive guess → empty Unsure list.
+    expect(screen.getByText('0 groups to check')).toBeInTheDocument();
 
-    const slider = screen.getByRole('slider', { name: /Ambiguity/ });
-    await fireEvent.input(slider, { target: { value: '100' } });
-
-    expect(
-      await screen.findByRole('button', {
-        name: 'Row 1, column 1: black, unsure, counted as alive'
-      })
-    ).toBeInTheDocument();
-    expect(screen.getByLabelText(/Ambiguity 100% · 1 unsure/)).toBeInTheDocument();
-
-    await fireEvent.input(slider, { target: { value: '0' } });
-    expect(
-      await screen.findByRole('button', { name: 'Row 1, column 1: black, alive' })
-    ).toBeInTheDocument();
-    expect(screen.getByLabelText(/Ambiguity 0% · accepting best guesses/)).toBeInTheDocument();
+    await fireEvent.click(screen.getByRole('radio', { name: 'All groups' }));
+    expect(screen.getByText('1 groups to check')).toBeInTheDocument();
+    expect(screen.getByText(/Black · 1 stone/)).toBeInTheDocument();
   });
 
   it('asks before clearing a position and resets to Japanese scoring', async () => {
