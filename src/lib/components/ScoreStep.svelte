@@ -70,10 +70,6 @@
     return () => mq.removeEventListener('change', sync);
   });
 
-  function bumpKomi(delta: number) {
-    komi = Math.max(0, Math.round((komi + delta) * 2) / 2);
-  }
-
   function bumpCaptured(side: 'black' | 'white', delta: number) {
     if (side === 'black') {
       capturedBlack = Math.max(0, capturedBlack + delta);
@@ -228,15 +224,16 @@
           </button>
         </div>
 
+        <div class="komi-field">
+          <label class="stepper-label" for="komi">Komi</label>
+          <select id="komi" class="komi-select" bind:value={komi}>
+            <option value={0.5}>0.5 (handicap game)</option>
+            <option value={6.5}>6.5 (even game)</option>
+            <option value={7.5}>7.5 (even AGA game)</option>
+          </select>
+        </div>
+
         <div class="steppers">
-          <div class="stepper">
-            <span class="stepper-label">Komi</span>
-            <div class="stepper-control">
-              <button type="button" aria-label="Decrease komi" onclick={() => bumpKomi(-0.5)}>−</button>
-              <span class="stepper-value">{formatPoints(komi)}</span>
-              <button type="button" aria-label="Increase komi" onclick={() => bumpKomi(0.5)}>+</button>
-            </div>
-          </div>
           <div class="stepper">
             <label class="stepper-label" for="black-captured">Black captured</label>
             <div class="stepper-control">
@@ -604,9 +601,28 @@
     box-shadow: 0 1px 2px color-mix(in srgb, var(--ink) 12%, transparent);
   }
 
+  .komi-field {
+    margin-top: 14px;
+  }
+
+  .komi-select {
+    display: block;
+    width: 100%;
+    height: 44px;
+    padding: 0 12px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--bg);
+    color: var(--ink);
+    font-size: 16px;
+    font-weight: 800;
+    font-family: inherit;
+    cursor: pointer;
+  }
+
   .steppers {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
     margin-top: 14px;
   }
@@ -761,6 +777,7 @@
 
   .review-link:focus-visible,
   .rules-seg:focus-visible,
+  .komi-select:focus-visible,
   .stepper-control button:focus-visible,
   .groups-btn:focus-visible,
   .save-btn:focus-visible {

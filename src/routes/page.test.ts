@@ -159,10 +159,9 @@ describe('manual position editor', () => {
     expect(screen.queryByRole('row', { name: /Prisoners/ })).not.toBeInTheDocument();
 
     await fireEvent.click(screen.getByRole('radio', { name: 'Japanese territory' }));
-    // Komi 6.5 → 0.5 requires twelve −0.5 steps.
-    for (let i = 0; i < 12; i += 1) {
-      await fireEvent.click(screen.getByRole('button', { name: 'Decrease komi' }));
-    }
+    await fireEvent.change(screen.getByRole('combobox', { name: 'Komi' }), {
+      target: { value: '0.5' }
+    });
     expect(screen.getByRole('heading', { name: /White wins by 0\.5/ })).toBeInTheDocument();
 
     const whiteCaptured = screen.getByRole('textbox', { name: 'White captured' });

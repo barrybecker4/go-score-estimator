@@ -99,6 +99,15 @@ describe('ScoreStep', () => {
     expect(screen.getByRole('img', { name: /score view/i })).toBeInTheDocument();
   });
 
+  it('exposes a komi dropdown with handicap, even, and AGA options', () => {
+    render(ScoreStep, baseProps());
+    const komi = screen.getByRole('combobox', { name: 'Komi' });
+    expect(komi).toHaveValue('6.5');
+    expect(screen.getByRole('option', { name: '0.5 (handicap game)' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: '6.5 (even game)' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: '7.5 (even AGA game)' })).toBeInTheDocument();
+  });
+
   it('exposes editable Black and White captured fields', () => {
     render(ScoreStep, baseProps());
     expect(screen.getByRole('textbox', { name: 'Black captured' })).toHaveValue('0');
