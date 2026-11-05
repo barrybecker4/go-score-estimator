@@ -235,7 +235,7 @@
 
         <div class="steppers">
           <div class="stepper">
-            <label class="stepper-label" for="black-captured">Black captured</label>
+            <label class="stepper-label" for="black-captured">Black stones captured</label>
             <div class="stepper-control">
               <button
                 type="button"
@@ -261,7 +261,7 @@
             </div>
           </div>
           <div class="stepper">
-            <label class="stepper-label" for="white-captured">White captured</label>
+            <label class="stepper-label" for="white-captured">White stones captured</label>
             <div class="stepper-control">
               <button
                 type="button"
