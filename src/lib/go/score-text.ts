@@ -18,3 +18,8 @@ export function parseDecimal(value: string): number | null {
   const next = Number(value);
   return Number.isFinite(next) ? next : null;
 }
+
+export function parseNonNegativeInt(value: string): number | null {
+  if (!/^\d+$/.test(value)) return null;
+  return Number(value);
+}

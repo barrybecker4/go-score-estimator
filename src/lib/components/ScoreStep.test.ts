@@ -98,4 +98,20 @@ describe('ScoreStep', () => {
     expect(screen.queryByRole('group', { name: /editable board/i })).not.toBeInTheDocument();
     expect(screen.getByRole('img', { name: /score view/i })).toBeInTheDocument();
   });
+
+  it('exposes editable Black and White captured fields', () => {
+    render(ScoreStep, baseProps());
+    expect(screen.getByRole('textbox', { name: 'Black captured' })).toHaveValue('0');
+    expect(screen.getByRole('textbox', { name: 'White captured' })).toHaveValue('0');
+  });
+
+  it('reverts an invalid captured draft on blur', async () => {
+    render(ScoreStep, baseProps({ capturedWhite: 2 }));
+    const whiteCaptured = screen.getByRole('textbox', { name: 'White captured' });
+    expect(whiteCaptured).toHaveValue('2');
+    await fireEvent.input(whiteCaptured, { target: { value: 'nope' } });
+    expect(whiteCaptured).toHaveValue('nope');
+    await fireEvent.blur(whiteCaptured);
+    expect(whiteCaptured).toHaveValue('2');
+  });
 });

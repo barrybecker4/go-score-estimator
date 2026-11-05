@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatPoints, outcomeText, parseDecimal } from './score-text';
+import { formatPoints, outcomeText, parseDecimal, parseNonNegativeInt } from './score-text';
 
 describe('score text', () => {
   it('formats integers without a decimal', () => {
@@ -17,5 +17,16 @@ describe('score text', () => {
     expect(parseDecimal('')).toBeNull();
     expect(parseDecimal('nope')).toBeNull();
     expect(parseDecimal('6.5')).toBe(6.5);
+  });
+
+  it('parses non-negative integers and rejects other text', () => {
+    expect(parseNonNegativeInt('0')).toBe(0);
+    expect(parseNonNegativeInt('50')).toBe(50);
+    expect(parseNonNegativeInt('')).toBeNull();
+    expect(parseNonNegativeInt(' 3 ')).toBeNull();
+    expect(parseNonNegativeInt('6.5')).toBeNull();
+    expect(parseNonNegativeInt('-1')).toBeNull();
+    expect(parseNonNegativeInt('+2')).toBeNull();
+    expect(parseNonNegativeInt('nope')).toBeNull();
   });
 });

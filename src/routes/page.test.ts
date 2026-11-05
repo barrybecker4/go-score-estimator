@@ -165,10 +165,17 @@ describe('manual position editor', () => {
     }
     expect(screen.getByRole('heading', { name: /White wins by 0\.5/ })).toBeInTheDocument();
 
-    await fireEvent.click(screen.getByRole('button', { name: 'Increase white captured' }));
-    await fireEvent.click(screen.getByRole('button', { name: 'Increase white captured' }));
-    await fireEvent.click(screen.getByRole('button', { name: 'Increase white captured' }));
+    const whiteCaptured = screen.getByRole('textbox', { name: 'White captured' });
+    await fireEvent.input(whiteCaptured, { target: { value: '3' } });
     expect(screen.getByRole('heading', { name: /Black wins by 2\.5/ })).toBeInTheDocument();
+
+    await fireEvent.click(screen.getByRole('button', { name: 'Increase white captured' }));
+    expect(screen.getByRole('heading', { name: /Black wins by 3\.5/ })).toBeInTheDocument();
+    expect(whiteCaptured).toHaveValue('4');
+
+    await fireEvent.click(screen.getByRole('button', { name: 'Decrease white captured' }));
+    expect(screen.getByRole('heading', { name: /Black wins by 2\.5/ })).toBeInTheDocument();
+    expect(whiteCaptured).toHaveValue('3');
   });
 
   it('enables photo buttons with the default board size', () => {

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { formatPoints, outcomeText, rulesKomiLine } from '#lib/go/score-text';
+  import { formatPoints, outcomeText, parseNonNegativeInt, rulesKomiLine } from '#lib/go/score-text';
   import { shouldShowNeutralAttention } from '#lib/go/neutral-attention';
   import { toSgf } from '#lib/go/sgf';
   import type { Board, GroupMark, Point, Ruleset, ScoreResult } from '#lib/go/types';
@@ -56,6 +56,8 @@
   });
 
   let wide = $state(false);
+  let blackCapturedDraft = $state(String(capturedBlack));
+  let whiteCapturedDraft = $state(String(capturedWhite));
 
   onMount(() => {
     if (typeof window.matchMedia !== 'function') return;
@@ -73,8 +75,27 @@
   }
 
   function bumpCaptured(side: 'black' | 'white', delta: number) {
-    if (side === 'black') capturedBlack = Math.max(0, capturedBlack + delta);
-    else capturedWhite = Math.max(0, capturedWhite + delta);
+    if (side === 'black') {
+      capturedBlack = Math.max(0, capturedBlack + delta);
+      blackCapturedDraft = String(capturedBlack);
+    } else {
+      capturedWhite = Math.max(0, capturedWhite + delta);
+      whiteCapturedDraft = String(capturedWhite);
+    }
+  }
+
+  function onCapturedInput(side: 'black' | 'white', value: string) {
+    if (side === 'black') blackCapturedDraft = value;
+    else whiteCapturedDraft = value;
+    const next = parseNonNegativeInt(value);
+    if (next === null) return;
+    if (side === 'black') capturedBlack = next;
+    else capturedWhite = next;
+  }
+
+  function onCapturedBlur(side: 'black' | 'white') {
+    if (side === 'black') blackCapturedDraft = String(capturedBlack);
+    else whiteCapturedDraft = String(capturedWhite);
   }
 
   async function saveSgf() {
@@ -217,14 +238,24 @@
             </div>
           </div>
           <div class="stepper">
-            <span class="stepper-label">Black captured</span>
+            <label class="stepper-label" for="black-captured">Black captured</label>
             <div class="stepper-control">
               <button
                 type="button"
                 aria-label="Decrease black captured"
                 onclick={() => bumpCaptured('black', -1)}>−</button
               >
-              <span class="stepper-value">{capturedBlack}</span>
+              <input
+                id="black-captured"
+                class="stepper-value"
+                type="text"
+                inputmode="numeric"
+                autocomplete="off"
+                aria-label="Black captured"
+                value={blackCapturedDraft}
+                oninput={(event) => onCapturedInput('black', event.currentTarget.value)}
+                onblur={() => onCapturedBlur('black')}
+              />
               <button
                 type="button"
                 aria-label="Increase black captured"
@@ -233,14 +264,24 @@
             </div>
           </div>
           <div class="stepper">
-            <span class="stepper-label">White captured</span>
+            <label class="stepper-label" for="white-captured">White captured</label>
             <div class="stepper-control">
               <button
                 type="button"
                 aria-label="Decrease white captured"
                 onclick={() => bumpCaptured('white', -1)}>−</button
               >
-              <span class="stepper-value">{capturedWhite}</span>
+              <input
+                id="white-captured"
+                class="stepper-value"
+                type="text"
+                inputmode="numeric"
+                autocomplete="off"
+                aria-label="White captured"
+                value={whiteCapturedDraft}
+                oninput={(event) => onCapturedInput('white', event.currentTarget.value)}
+                onblur={() => onCapturedBlur('white')}
+              />
               <button
                 type="button"
                 aria-label="Increase white captured"
@@ -599,9 +640,28 @@
   }
 
   .stepper-value {
+    width: 100%;
+    min-width: 0;
+    border: 0;
+    background: transparent;
+    color: var(--ink);
     text-align: center;
     font-size: 16px;
     font-weight: 800;
+    font-family: inherit;
+  }
+
+  input.stepper-value {
+    height: 44px;
+    padding: 0;
+    border-radius: 0;
+    -moz-appearance: textfield;
+    appearance: textfield;
+  }
+
+  input.stepper-value:focus {
+    outline: none;
+    background: color-mix(in srgb, var(--check) 8%, transparent);
   }
 
   .caption {
