@@ -34,4 +34,21 @@ describe('HeaderMenu', () => {
     await fireEvent.click(item);
     expect(onSaveCorners).toHaveBeenCalledOnce();
   });
+
+  it('disables Save corners until a board image is loaded', async () => {
+    const onSaveCorners = vi.fn();
+    render(HeaderMenu, {
+      showSaveCorners: true,
+      saveCornersDisabled: true,
+      onStartOver: vi.fn(),
+      onSaveCorners
+    });
+
+    await fireEvent.click(screen.getByRole('button', { name: 'More options' }));
+    const item = screen.getByRole('menuitem', { name: 'Save corners' });
+    expect(item).toBeDisabled();
+
+    await fireEvent.click(item);
+    expect(onSaveCorners).not.toHaveBeenCalled();
+  });
 });

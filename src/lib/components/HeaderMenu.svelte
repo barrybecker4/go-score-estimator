@@ -1,10 +1,12 @@
 <script lang="ts">
   let {
     showSaveCorners = false,
+    saveCornersDisabled = false,
     onStartOver,
     onSaveCorners
   }: {
     showSaveCorners?: boolean;
+    saveCornersDisabled?: boolean;
     onStartOver: () => void;
     onSaveCorners: () => void;
   } = $props();
@@ -25,6 +27,7 @@
   }
 
   function saveCorners() {
+    if (saveCornersDisabled) return;
     close();
     onSaveCorners();
   }
@@ -51,7 +54,9 @@
     <div class="panel" role="menu" aria-label="More options">
       <button type="button" role="menuitem" onclick={startOver}>Start over</button>
       {#if showSaveCorners}
-        <button type="button" role="menuitem" onclick={saveCorners}>Save corners</button>
+        <button type="button" role="menuitem" disabled={saveCornersDisabled} onclick={saveCorners}>
+          Save corners
+        </button>
       {/if}
     </div>
   {/if}
@@ -114,7 +119,12 @@
     cursor: pointer;
   }
 
-  .panel button:hover {
+  .panel button:hover:not(:disabled) {
     background: var(--track);
+  }
+
+  .panel button:disabled {
+    cursor: not-allowed;
+    opacity: 0.45;
   }
 </style>

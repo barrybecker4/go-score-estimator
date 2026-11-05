@@ -388,6 +388,7 @@
   onStartOver={requestReset}
   onSaveCorners={handleSaveCorners}
   showSaveCorners={showDevTools}
+  saveCornersDisabled={!hasPhoto}
   {confirmReset}
   onConfirmReset={applyReset}
   onCancelReset={() => (confirmReset = false)}

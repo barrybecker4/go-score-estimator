@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { isDevToolsEnabled } from '#lib/components/steps';
 import { AMBIGUITY_THRESHOLD_KEY } from '#lib/go/ambiguity-threshold';
 import { readOwnership } from '#lib/workers/ownership-client';
 import Page from './+page.svelte';
@@ -43,6 +44,28 @@ async function goBack() {
 }
 
 describe('manual position editor', () => {
+  it('keeps Save corners disabled until a board image is loaded', async () => {
+    render(Page);
+    await fireEvent.click(screen.getByRole('button', { name: 'More options' }));
+
+    const beforePhoto = screen.queryByRole('menuitem', { name: 'Save corners' });
+    if (isDevToolsEnabled()) {
+      expect(beforePhoto).toBeDisabled();
+    } else {
+      expect(beforePhoto).not.toBeInTheDocument();
+    }
+
+    await fireEvent.click(screen.getByRole('menuitem', { name: 'Start over' }));
+    await placeStones();
+    await fireEvent.click(screen.getByRole('button', { name: 'More options' }));
+    const afterHandPlace = screen.queryByRole('menuitem', { name: 'Save corners' });
+    if (isDevToolsEnabled()) {
+      expect(afterHandPlace).toBeDisabled();
+    } else {
+      expect(afterHandPlace).not.toBeInTheDocument();
+    }
+  });
+
   it('undo and redo restore the previous matrix', async () => {
     render(Page);
     await placeStones();

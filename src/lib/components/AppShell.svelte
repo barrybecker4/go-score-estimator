@@ -16,6 +16,7 @@
     onStartOver,
     onSaveCorners,
     showSaveCorners = false,
+    saveCornersDisabled = false,
     confirmReset = false,
     onConfirmReset,
     onCancelReset,
@@ -36,6 +37,7 @@
     onStartOver: () => void;
     onSaveCorners: () => void;
     showSaveCorners?: boolean;
+    saveCornersDisabled?: boolean;
     confirmReset?: boolean;
     onConfirmReset?: () => void;
     onCancelReset?: () => void;
@@ -68,7 +70,7 @@
         {#if boardSize !== null}
           <span class="size-chip">{boardSize}×{boardSize}</span>
         {/if}
-        <HeaderMenu {showSaveCorners} {onStartOver} {onSaveCorners} />
+        <HeaderMenu {showSaveCorners} {saveCornersDisabled} {onStartOver} {onSaveCorners} />
       </div>
     </header>
 
