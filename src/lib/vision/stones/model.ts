@@ -48,12 +48,12 @@ async function createStoneModel(): Promise<LoadedStoneModel> {
 
 async function loadOrt(): Promise<OrtModule> {
   // Node uses the package's built-in wasm paths. The browser loads extern wasm
-  // from /models so the service worker caches it with stones.onnx.
+  // from <base>/models so the service worker caches it with stones.onnx.
   if (typeof document === 'undefined') {
     return (await import('onnxruntime-web')) as unknown as OrtModule;
   }
   const ort = await import('onnxruntime-web/wasm');
-  ort.env.wasm.wasmPaths = '/models/';
+  ort.env.wasm.wasmPaths = modelUrl('models/');
   ort.env.wasm.numThreads = 1;
   return ort;
 }
@@ -65,7 +65,7 @@ async function readModelBytes(): Promise<Uint8Array> {
     const path = fileURLToPath(new URL('../../../../static/models/stones.onnx', import.meta.url));
     return new Uint8Array(readFileSync(path));
   }
-  const response = await fetch('/models/stones.onnx');
+  const response = await fetch(modelUrl('models/stones.onnx'));
   if (!response.ok) throw new Error('The stone model could not be loaded.');
   return new Uint8Array(await response.arrayBuffer());
 }
@@ -77,9 +77,14 @@ async function readMeta(): Promise<StoneModelMeta> {
     const path = fileURLToPath(new URL('../../../../static/models/stones.json', import.meta.url));
     return parseMeta(JSON.parse(readFileSync(path, 'utf8')));
   }
-  const response = await fetch('/models/stones.json');
+  const response = await fetch(modelUrl('models/stones.json'));
   if (!response.ok) throw new Error('The stone model metadata could not be loaded.');
   return parseMeta(await response.json());
+}
+
+/** Root-relative URL under the Vite/SvelteKit base path (trailing slash when path ends with /). */
+function modelUrl(path: string): string {
+  return `${import.meta.env.BASE_URL}${path}`;
 }
 
 function parseMeta(value: unknown): StoneModelMeta {

@@ -3,13 +3,15 @@ import { assets, immutable, prerendered } from '$app/manifest';
 import { self } from '$app/service-worker';
 
 const CACHE = `go-score-${version}`;
+// SW is served at /<base>/service-worker.js; manifest paths are relative to that base.
+const BASE = self.location.pathname.replace(/\/[^/]*$/, '');
 
 // Only the built app is cached. Photos are session data URLs and never enter this list.
 const SHELL = [
   ...new Set(
     [...immutable, ...assets, ...prerendered].map((file) => {
       const path = file.path.startsWith('/') ? file.path : `/${file.path}`;
-      return new URL(path, self.location.origin).pathname;
+      return `${BASE}${path}`;
     })
   )
 ];

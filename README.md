@@ -12,19 +12,30 @@ A phone-first web app for a finished Go game. Photograph the board or place the 
 
 ```bash
 npm install
-npm run dev          # http://127.0.0.1:5173
+npm run dev          # http://127.0.0.1:5173/go-score-estimator/
 npm run check
 npm run lint
 npm run test:unit
 npm run test:e2e
 npm run build        # static site in build/
-npm run preview      # http://127.0.0.1:4173
+npm run preview      # http://127.0.0.1:4173/go-score-estimator/
 npm run vision:diagnose       # fixture accuracy report
 npm run vision:disagreements  # crops where CNN ≠ board.txt
 npm run vision:train          # retrain stones.onnx (needs trainer/.venv)
 ```
 
-`npm run build` writes a static site. The app has no server, account, database, or analytics.
+`npm run build` writes a static site under the `/go-score-estimator/` base path. The app has no server, account, database, or analytics.
+
+## Live site
+
+The app is published at https://barrybecker4.github.io/go-score-estimator/
+
+To publish (or update) with GitHub Pages:
+
+1. On GitHub, open Settings, then Pages, and choose "GitHub Actions" as the source. You only have to do this once.
+2. Open Actions, pick "Publish the website", and press "Run workflow".
+
+That is also how you publish a new version. It never happens by itself, and only if the unit tests pass.
 
 Committed model files live in `static/models/` (`stones.onnx`, `stones.json`, ORT wasm). Retrain with:
 
